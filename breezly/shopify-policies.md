@@ -7,7 +7,7 @@ The same text is already live on your store as pages: /pages/shipping, /pages/re
 
 ## SHIPPING POLICY
 
-We ship within Australia and to selected international destinations.
+We ship within Australia and worldwide.
 
 **Processing time**
 Orders are processed within 1–2 business days (Monday to Friday, excluding public holidays). Orders placed on weekends or public holidays are processed the next business day.
@@ -19,7 +19,7 @@ Once shipped, delivery takes 5–10 business days depending on your location:
 - Remote areas: up to 10 business days.
 
 **International delivery**
-We ship to New Zealand, the United States, Canada, the United Kingdom, much of Europe, and selected countries in Asia and the Middle East. Available countries are shown at checkout. International orders usually arrive in 10–20 business days depending on the destination.
+We ship to most countries worldwide; available countries are shown at checkout. International orders usually arrive in 10–20 business days, and can take longer to remote destinations. We are unable to ship to countries under international trade sanctions.
 
 International orders may be subject to import duties, taxes or customs fees charged by the destination country. These are the buyer's responsibility and are not included in our prices or shipping costs.
 
@@ -28,9 +28,10 @@ Delivery times are estimates, not guarantees. Carrier delays, customs checks, se
 **Shipping costs**
 - Australia – Standard: $11, or free on orders of $60 or more.
 - Australia – Express: $15.
-- International – Standard: $20.
+- New Zealand, US, Canada, UK, Europe and selected Asian countries: $20.
+- All other countries: $25.
 
-All shipping costs are shown at checkout before you pay.
+All prices are in AUD. Shipping costs are shown at checkout before you pay.
 
 **Tracking**
 When your order ships you'll receive an email with a tracking number. Tracking can take 24–48 hours to update after it's issued.
