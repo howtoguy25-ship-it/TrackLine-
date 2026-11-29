@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FlatList, Keyboard, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { Pressable, View } from "@/components/ui/Surface";
 import { SurfaceScheme } from "@/components/ui/surfaceScheme";
@@ -7,9 +7,10 @@ import type { IconName } from "@/components/ui/Icon";
 import { DRIVE_TILE } from "@/theme/colors";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, TextInput } from "@/components/AppText";
-import { Button } from "@/components/ui/Button";
+import { Button, Chip } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ALONG_CATEGORIES, detourText, searchAlongRoute, type AlongCategory, type AlongResult } from "@/places/alongRoute";
+import { AUTOCOMPLETE_DEBOUNCE_MS } from "@/services/searchRanking";
 import { placesErrorText } from "@/services/routingErrors";
 import { formatDistance } from "@/utils/navFormat";
 import type { LatLng } from "@/utils/polyline";
@@ -42,11 +43,20 @@ interface Props {
   /** Go straight there instead (it becomes the destination). */
   onGo: (r: AlongResult) => void;
   onClose: () => void;
+  /** Fix pass 8 §1: the current results (for their pins along the route on the map). */
+  onResults?: (results: AlongResult[], category: AlongCategory | null) => void;
+  /** A pin tapped on the map: that row is highlighted and scrolled to. */
+  highlightedId?: string | null;
+}
+
+/** Distance shown on a row: along the road from you when Google gave it, else straight-line. */
+export function alongDistance(r: AlongResult): number {
+  return r.aheadMeters ?? r.distanceMeters;
 }
 
 type State = { status: "loading" } | { status: "ok"; results: AlongResult[] } | { status: "error"; message: string };
 
-export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, onAddStop, onGo, onClose }: Props) {
+export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, onAddStop, onGo, onClose, onResults, highlightedId }: Props) {
   const insets = useSafeAreaInsets();
   const panel = useSheetPanelStyle();
   const { height } = useWindowDimensions();
@@ -54,6 +64,9 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
   const [query, setQuery] = useState("");
   const [state, setState] = useState<State>({ status: "loading" });
   const [retry, setRetry] = useState(0);
+  // The place card (tap a row): the full details with Add stop and Go.
+  const [picked, setPicked] = useState<AlongResult | null>(null);
+  const listRef = useRef<FlatList<AlongResult>>(null);
   const q = query.trim();
   const cat = ALONG_CATEGORIES.find((c) => c.key === category) ?? null;
   const ask = q.length >= 2 ? { query: q, type: undefined } : cat ? { query: cat.query, type: cat.type } : null;
@@ -69,7 +82,7 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
           .then((results) => !cancelled && setState({ status: "ok", results }))
           .catch((err) => !cancelled && setState({ status: "error", message: placesErrorText("places along your route", err) }));
       },
-      q.length >= 2 ? 400 : 0
+      q.length >= 2 ? AUTOCOMPLETE_DEBOUNCE_MS : 0
     );
     return () => {
       cancelled = true;
@@ -77,6 +90,18 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what's being searched
   }, [key]);
+  // The results go up for their pins on the map (and are cleared on a new search / error).
+  const results = state.status === "ok" ? state.results : null;
+  useEffect(() => {
+    onResults?.(results ?? [], q.length >= 2 ? null : category);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reported when the results change
+  }, [results]);
+  // A pin tapped on the map: scroll its row into view.
+  useEffect(() => {
+    if (!highlightedId || !results) return;
+    const i = results.findIndex((r) => r.placeId === highlightedId);
+    if (i >= 0) listRef.current?.scrollToIndex({ index: i, viewPosition: 0.3, animated: true });
+  }, [highlightedId, results]);
 
   return (
     <SurfaceScheme value="dark">
@@ -97,7 +122,9 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
             testID="search-along-input"
           />
         </View>
-        <Button variant="secondary" label="Back" onPress={onClose} accessibilityLabel="Close search and go back to navigation" testID="search-along-close" />
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Cancel search and go back to navigation" hitSlop={12} style={styles.cancel} testID="search-along-close">
+          <Text style={styles.cancelText}>Cancel</Text>
+        </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tiles} style={styles.tilesScroll} keyboardShouldPersistTaps="handled">
         {ALONG_CATEGORIES.map((c) => (
@@ -109,6 +136,7 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
             selected={category === c.key && q.length < 2}
             onPress={() => {
               setQuery("");
+              setPicked(null);
               setCategory(c.key);
             }}
             testID={`search-along-${c.key}`}
@@ -129,17 +157,48 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
         </Pressable>
       ) : state.results.length === 0 ? (
         <Text style={styles.note}>Nothing found along your route. Try another search.</Text>
+      ) : picked ? (
+        // The place card: everything about it, and the two choices.
+        <View style={styles.card} testID={`search-along-card-${picked.placeId}`}>
+          <Text style={styles.cardName} numberOfLines={2}>
+            {picked.name}
+          </Text>
+          <Text style={styles.address} numberOfLines={2}>
+            {picked.address}
+          </Text>
+          <Text style={styles.cardMeta}>
+            {[detourText(picked.detourSeconds), `${formatDistance(alongDistance(picked), unit)} away`, picked.openNow === true ? "Open now" : picked.openNow === false ? "Closed now" : null, picked.rating != null ? `★ ${picked.rating.toFixed(1)}` : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+          <View style={styles.cardButtons}>
+            <Button variant="secondary" label="Add stop" onPress={() => onAddStop(picked)} accessibilityLabel={`Add ${picked.name} as a stop`} style={styles.flex} testID={`search-along-card-add-${picked.placeId}`} />
+            <Button variant="primary" label="Go" onPress={() => onGo(picked)} accessibilityLabel={`Go to ${picked.name} instead`} style={styles.flex} testID={`search-along-go-${picked.placeId}`} />
+          </View>
+          <Pressable onPress={() => setPicked(null)} accessibilityRole="button" hitSlop={8} testID="search-along-card-back">
+            <Text style={styles.backLink}>Back to results</Text>
+          </Pressable>
+        </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={state.results}
           keyExtractor={(r) => r.placeId}
           keyboardShouldPersistTaps="handled"
+          getItemLayout={(_, index) => ({ length: ROW_HEIGHT + StyleSheet.hairlineWidth, offset: (ROW_HEIGHT + StyleSheet.hairlineWidth) * index, index })}
+          onScrollToIndexFailed={() => {}}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => {
             const disc = DRIVE_TILE[q.length < 2 && category ? category : "addStop"];
             const extra = detourText(item.detourSeconds);
             return (
-              <View style={styles.row} testID={`search-along-row-${item.placeId}`}>
+              <Pressable
+                onPress={() => setPicked(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${extra ?? ""} ${formatDistance(alongDistance(item), unit)}. Opens details`}
+                style={[styles.row, item.placeId === highlightedId && styles.rowHighlighted]}
+                testID={`search-along-row-${item.placeId}`}
+              >
                 <View style={[styles.disc, { backgroundColor: disc.fill }]}>
                   <Icon name={q.length < 2 && category ? CATEGORY_ICON[category] : "location"} size={18} color={disc.glyph} />
                 </View>
@@ -153,13 +212,10 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
                 </View>
                 <View style={styles.right}>
                   {extra ? <Text style={styles.detour}>{extra}</Text> : null}
-                  <Text style={styles.address}>{formatDistance(item.distanceMeters, unit)}</Text>
+                  <Text style={styles.address}>{formatDistance(alongDistance(item), unit)}</Text>
                 </View>
-                <View style={styles.rowButtons}>
-                  <Button variant="secondary" label="Add stop" onPress={() => onAddStop(item)} accessibilityLabel={`Add ${item.name} as a stop`} testID={`search-along-add-${item.placeId}`} />
-                  <Button variant="primary" label="Go" onPress={() => onGo(item)} accessibilityLabel={`Go to ${item.name} instead`} testID={`search-along-go-${item.placeId}`} />
-                </View>
-              </View>
+                <Chip label="Add stop" tone="action" onPress={() => onAddStop(item)} accessibilityLabel={`Add ${item.name} as a stop`} testID={`search-along-add-${item.placeId}`} />
+              </Pressable>
             );
           }}
         />
@@ -168,6 +224,9 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
     </SurfaceScheme>
   );
 }
+
+/** Fix pass 8 §1: 72pt rows. */
+export const ROW_HEIGHT = 72;
 
 const styles = StyleSheet.create({
   sheet: {
@@ -189,13 +248,20 @@ const styles = StyleSheet.create({
   tilesScroll: { flexGrow: 0 },
   disc: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   right: { alignItems: "flex-end", minWidth: 56 },
-  rowButtons: { gap: 6 },
+  cancel: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs },
+  cancelText: { fontSize: 16, fontWeight: "700", color: colors.text },
+  rowHighlighted: { backgroundColor: colors.surfaceMuted },
+  card: { paddingVertical: spacing.md, gap: spacing.sm },
+  cardName: { fontSize: 20, fontWeight: "800", color: colors.text },
+  cardMeta: { fontSize: 15, fontWeight: "600", color: colors.text },
+  cardButtons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
+  backLink: { fontSize: 15, fontWeight: "600", color: colors.textMuted, textAlign: "center", paddingVertical: spacing.sm },
   input: { flex: 1, fontSize: 16, color: colors.text },
   note: { fontSize: 15, color: colors.textMuted, paddingVertical: spacing.lg, textAlign: "center" },
   error: { fontSize: 15, color: colors.danger, paddingVertical: spacing.lg, textAlign: "center" },
   skeleton: { height: 60, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, marginBottom: spacing.sm },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 68 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, height: ROW_HEIGHT },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },
   address: { fontSize: 13, color: colors.textMuted },
   detour: { fontSize: 15, fontWeight: "800", color: colors.text },

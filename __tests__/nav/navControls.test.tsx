@@ -102,7 +102,7 @@ describe("search along route", () => {
   ];
   const place = (id: string, detourSeconds: number | null): AlongResult => ({
     placeId: id, name: `Place ${id}`, address: "Stacey St", suburb: null, location: ROUTE[0], distanceMeters: 500,
-    rating: null, ratingCount: null, priceLevel: null, openNow: null, photoName: null, googleFuel: {}, detourSeconds,
+    rating: null, ratingCount: null, priceLevel: null, openNow: null, photoName: null, googleFuel: {}, detourSeconds, aheadMeters: null,
   });
 
   it("detour = both legs minus the drive you'd do anyway; sorted by it; '+3 min'", () => {
@@ -122,10 +122,13 @@ describe("search along route", () => {
     await waitFor(() => expect(screen.getByText("+3 min")).toBeTruthy());
     await fireEvent.press(screen.getByTestId("search-along-add-p1"));
     expect(onAddStop).toHaveBeenCalledWith(expect.objectContaining({ placeId: "p1" }));
+    // Go lives on the place card (tap the row): fix pass 8 §1.
+    await fireEvent.press(screen.getByTestId("search-along-row-p1"));
     await fireEvent.press(screen.getByTestId("search-along-go-p1"));
     expect(onGo).toHaveBeenCalledWith(expect.objectContaining({ placeId: "p1" }));
     // Every category has a tile, Toilets included, and each asks Places for its own type.
     for (const c of ["fuel", "food", "coffee", "parking", "ev", "toilets"]) expect(screen.getByTestId(`search-along-${c}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("search-along-card-back"));
     await fireEvent.press(screen.getByTestId("search-along-toilets"));
     await waitFor(() => expect(mockSearch).toHaveBeenLastCalledWith(expect.objectContaining({ query: "public toilet", type: "public_bathroom" })));
     await fireEvent.press(screen.getByTestId("search-along-close"));

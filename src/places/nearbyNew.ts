@@ -4,6 +4,7 @@
 // filtering and sorting are pure and tested directly (__tests__/places/nearbyNew.test.ts).
 import { env } from "@/config/env";
 import { netFetch } from "@/services/netFetch";
+import { logPlacesRequest } from "@/places/placesLog";
 import { distanceKm } from "@/utils/geo";
 import type { LatLng } from "@/utils/polyline";
 
@@ -189,12 +190,21 @@ export class PlacesNewError extends Error {
 }
 
 async function post(path: string, body: object): Promise<any[]> {
-  const res = await netFetch("places", `https://places.googleapis.com/v1/${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": env.googlePlacesApiKey, "X-Goog-FieldMask": FIELD_MASK },
-    body: JSON.stringify(body),
-  });
+  const b = body as { includedTypes?: string[]; includedType?: string; textQuery?: string };
+  const asked = { endpoint: `places.googleapis.com/v1/${path}`, fieldMask: FIELD_MASK, kind: (path.endsWith("searchNearby") ? "nearby" : "text") as "nearby" | "text", types: b.includedTypes ?? (b.includedType ? [b.includedType] : undefined), query: b.textQuery };
+  let res: Response;
+  try {
+    res = await netFetch("places", `https://places.googleapis.com/v1/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": env.googlePlacesApiKey, "X-Goog-FieldMask": FIELD_MASK },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    logPlacesRequest({ ...asked, status: "network-error", error: err instanceof Error ? err.message : String(err) });
+    throw err;
+  }
   const json = await res.json().catch(() => null);
+  logPlacesRequest({ ...asked, status: res.status, results: Array.isArray(json?.places) ? json.places.length : 0, error: res.ok ? undefined : json?.error?.message });
   if (!res.ok) {
     const msg = json?.error?.message ?? `HTTP ${res.status}`;
     throw new PlacesNewError(res.status, res.status === 403 ? `Google Places refused the request (${msg})` : msg);

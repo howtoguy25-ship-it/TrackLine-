@@ -267,6 +267,7 @@ import { startVoiceSearch, VOICE_SEARCH_MESSAGES, type VoiceSearchSession } from
 import { pickShortcut, shortcutText, slowTrafficAhead, throughPointsAhead, withSideStreets, type ShortcutKind } from "@/nav/shortcuts";
 import { ReportIcon } from "@/components/icons/MapControlIcons";
 import { SearchAlongRouteSheet } from "@/components/SearchAlongRouteSheet";
+import { alongPinIcon, type AlongCategory, type AlongResult } from "@/places/alongRoute";
 import { altDeltaLabel, pickAlternatives } from "@/nav/navAlternatives";
 import { presencesToShow, othersOnly } from "@/map/presenceFilter";
 import { rememberOwnUid } from "@/services/ownUids";
@@ -3849,6 +3850,10 @@ export function MapScreen() {
   const [addingStopDuringNav, setAddingStopDuringNav] = useState(false);
   // Search along route (the bar's Search button) and the Routes button's alternatives.
   const [searchAlongOpen, setSearchAlongOpen] = useState(false);
+  // Fix pass 8 §1: the along-route results as pins on the map; a tapped pin highlights its row.
+  const [alongPins, setAlongPins] = useState<{ category: AlongCategory | null; results: AlongResult[] }>({ category: null, results: [] });
+  const [alongHighlight, setAlongHighlight] = useState<string | null>(null);
+  const onAlongResults = useCallback((results: AlongResult[], category: AlongCategory | null) => setAlongPins({ category, results }), []);
   const [navAlternatives, setNavAlternatives] = useState<Route[] | null>(null);
   // Real preview step, per explicit request -- picking a place no longer applies the reroute
   // immediately; it computes the route through that stop and holds it here so it can be drawn
@@ -6474,6 +6479,13 @@ export function MapScreen() {
       venueLayer("hotel", hotelViewportClusters);
     }
     if (parkingSheetOpen) listPins("parking", nearbyPins.parking);
+    if (searchAlongOpen) {
+      const icon = alongPinIcon(alongPins.category);
+      for (const r of alongPins.results) {
+        const pin: NearbyPin = { id: r.placeId, lat: r.location.latitude, lng: r.location.longitude, name: r.name, label: r.name, onPress: () => setAlongHighlight(r.placeId) };
+        add({ id: `along:${r.placeId}`, coordinate: r.location, icon, caption: r.name, size: r.placeId === alongHighlight ? 1.25 : 1, priority: 12 }, { kind: "fuelPin", pin });
+      }
+    }
     {
       for (const incident of visibleIncidents(settings, nearbyTrafficIncidents)) {
         const st = incidentStyle(incident);
@@ -6537,6 +6549,9 @@ export function MapScreen() {
     inRouteSelection,
     savedPlaces,
     parkingSpot,
+    searchAlongOpen,
+    alongPins,
+    alongHighlight,
   ]);
   // Waze-match §1: a clean route-preview map (previewOverlays.ts).
   const mapOverlays = useMemo(
@@ -7360,7 +7375,13 @@ export function MapScreen() {
           origin={currentLatLng}
           remainingSeconds={remainingDurationSeconds}
           unit={settings.distanceUnit}
-          onClose={() => setSearchAlongOpen(false)}
+          onClose={() => {
+            setSearchAlongOpen(false);
+            setAlongPins({ category: null, results: [] });
+            setAlongHighlight(null);
+          }}
+          onResults={onAlongResults}
+          highlightedId={alongHighlight}
           onAddStop={(r) => {
             setSearchAlongOpen(false);
             onStopSelectedDuringNav({ placeId: r.placeId, name: r.name, address: r.address, location: r.location });
