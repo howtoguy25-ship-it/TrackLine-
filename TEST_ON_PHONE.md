@@ -816,3 +816,26 @@ Delete TrackLine first, then install the new build so every permission is asked 
 16. The street-name callout for the next turn sits beside the turn on its outside (left of a right turn), with a little tail to the corner — never on top of the turn or the arrow; shop/place names hide while it shows.
 17. You never see your own Tracky on the map — only the arrow.
 18. Home screen: the ad bar spans the full width and nothing is cut off at the bottom (above the home indicator).
+
+## 55. Fix pass 8 + Waze review sweep — NEEDS DEVICE TEST
+
+**Home and route fit**
+1. Open the app: the map leans about 45°, follows your heading, the arrow sits low and straight in the middle, no crooked or drifting start. Back lanes and car-park lanes only show when you zoom right in.
+2. Pick somewhere 45 km away (e.g. Penrith from the city): the whole route fits on screen above the sheet. Drag the sheet up and down: it re-fits, never stuck half-way. Traffic colours sit on the purple line at the same width.
+
+**Speed controls**
+3. Driving: the speedometer (bigger, 64 pt) bottom left, the speed-limit sign right beside it, same bottom line. Nothing overlaps them, portrait or landscape.
+
+**Places**
+4. Where to? › Food: real restaurants near you, with pins on the map. Type "pizza": real results as you type.
+5. While driving: search (magnifier) › Food: places along the route with how far ahead and the real extra time. Tap a row: a card with [Add stop] [Go]. Tap a pin: its row lights up. Add stop: the route goes via it.
+
+**Waze review sweep** (things Waze users complain about — should never happen here)
+6. A speed camera on a motorway: the warning comes at about 600 m at 110 km/h (not at 200–300 m). Police the same.
+7. Settings › Voice › Less chatty (or voice off): a camera or police warning still makes a chime.
+8. Drive from NSW into Queensland in summer (or plan a drive to Brisbane / Perth / Adelaide): the arrival time shows their clock with the state, e.g. "1:00 pm (QLD)".
+9. While you're coming up to a turn or exit, no "faster route" offer pops up; if one is found, it waits until you've made the turn.
+10. With other Trackys nearby, a speed camera or police icon is always drawn on top of them.
+11. Settings › Reports: a switch at the top turns every alert off (and back on, keeping your choices). Each alert row has its own switch — turn speed bumps off in one tap.
+12. Plan to check: arriving at a house that backs onto a main road — does it take you to the street the house is on? (Not changed yet; tell me if it's wrong.)
+

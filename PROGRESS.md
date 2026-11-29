@@ -6,6 +6,21 @@ Items 1-6 DONE in code (items 1-4 earlier; item 5 owner dashboard + account reco
 branch `admin`, merged; item 6 FINAL_STATUS.md + BLOCKED.md). Final checks pasted in
 FINAL_STATUS.md. Web ships with each iOS/Android build via Actions > "Deploy web app (main website)" (DEPLOY.md > Web app). **Next step:** owner sets the real Mapbox `pk.` token in EAS `MAPBOX_PUBLIC_TOKEN` (BLOCKED.md #23 -- it currently holds placeholder text), then Claude ships it with `eas update --channel production --environment production` and checks Diagnostics. TestFlight build 203 has the map/routing fixes + Diagnostics.
 
+## Fix pass 8 + Waze review sweep — 2026-11-29
+
+Merged to `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §55). Simulator recording:
+`.eas/workflows/proof-recording.yml` (EAS iOS simulator build + Maestro, `record_screen: true`),
+flows in `.maestro/`. Its first build failed (ML Kit has no Apple-silicon simulator slice) → the
+simulator profile leaves `rn-mlkit-ocr` out (`react-native.config.js`); phone builds unchanged.
+
+| § | What | Root cause → fix | Tests |
+|---|---|---|---|
+| 3 | Long routes not fitted | The fit was a camera animation and a separate declarative `padding` prop on `<Camera>`: any later prop change (sheet height) cancelled the fit midway, and a cancelled Mapbox animation stays where it got to. One writer now: padding travels inside every `setCamera` stop, the prop is gone. Traffic drawn on the selected line at the same width, square ends | `__tests__/fixPass8/longRouteFit.test.ts` (2 / 20 / 45 / 150 km real routes, both sheet heights) |
+| 4 | Home view crooked / off-centre | Same interrupted-glide cause on the follow camera; the heading interval now always sends the calm centre with the heading. Zoom 16.5, tilt 45°, heading-up. Service lanes only from street level | `homeCentre.test.ts`, `mapV2.test.ts` |
+| 2 | Speed controls | Speedometer 64 pt, sign 48 pt to its right, 10 pt apart, same baseline; no overlaps on any phone or landscape | `speedPair.test.ts`, `navControls.test.tsx` |
+| 1 | Places | Along the route: Places API (New) search-along-route with routing summaries (road distance and real detour), place card with [Add stop] [Go], one Add stop pill per row, pins that highlight their row, request log in Sentry (never the key or position). CI fails on any hard-coded place list | `placesSearch.test.tsx`, `noFakePlaces.test.ts` |
+| W | Waze review sweep | 1,488 real App Store reviews of Waze (AU/US/UK, May–Nov 2026) ranked with the `replica-entrepreneur` skill (`replica/fixes.md`). Fixed in TrackLine: cameras/police warned at max(500 m, 20 s) and never silent (chime when the voice won't say it); arrival shown in the destination's clock ("1:00 pm (QLD)"); no route offer while approaching a turn/exit; cameras and police drawn above other drivers' Trackys; one switch for all alerts + a switch on every alert row | `__tests__/wazeSweep/wazeSweep.test.tsx` |
+
 ## Fix pass 7 — exit gates, calm arrow, map scale on every screen, nav overlaps — 2026-11-25
 
 All in code, tested, merged to `claude/go-session-0d5bup`; TestFlight build 228 (227 had everything except the exit-gate fixes found by the last renders). NEEDS DEVICE TEST (TEST_ON_PHONE §54). Proof renders on real tiles with real OSM and route data: `docs/fix-pass-6` (`scripts/fix-pass-7-proof.ts`, measured values in `shots.json`).
