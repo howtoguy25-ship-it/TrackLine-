@@ -54,7 +54,10 @@ export const LABEL_MIN_ZOOM: Record<RoadClass, number> = {
 export const ROAD_LINE_MIN_ZOOM = 9;
 /** Motorways show from further out (the whole network across a city / state), thin until z9. */
 export const MOTORWAY_LINE_MIN_ZOOM = 6;
-export const lineMinZoom = (cls: RoadClass) => (cls === "motorway" ? MOTORWAY_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
+/** Fix pass 8 §4: service lanes, car parks and driveways only from street level (Mapbox 16 = the
+ *  app's zoom 17), so the home view at 16.5 shows the roads you drive on, not every back lane. */
+export const SERVICE_LINE_MIN_ZOOM = 16;
+export const lineMinZoom = (cls: RoadClass) => (cls === "motorway" ? MOTORWAY_LINE_MIN_ZOOM : cls === "service" ? SERVICE_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
 /** px between repeated labels of one road. */
 export const LABEL_SPACING_PX = 250;
 /** Lower wins when labels compete for space. */

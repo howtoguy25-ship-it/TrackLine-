@@ -52,7 +52,7 @@
       "type": "line",
       "source": "composite",
       "source-layer": "road",
-      "minzoom": 9,
+      "minzoom": 16,
       "filter": [
         "match",
         [
@@ -361,7 +361,7 @@
       "type": "line",
       "source": "composite",
       "source-layer": "road",
-      "minzoom": 9,
+      "minzoom": 16,
       "filter": [
         "match",
         [

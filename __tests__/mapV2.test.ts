@@ -9,6 +9,7 @@ import {
   LABEL_SPACING_PX,
   LIGHT_PALETTE,
   ROAD_LINE_MIN_ZOOM,
+  SERVICE_LINE_MIN_ZOOM,
   MOTORWAY_LINE_MIN_ZOOM,
   SATELLITE_LABEL_PALETTE,
   SHIELD_PLATES,
@@ -105,9 +106,10 @@ describe("map style", () => {
 
   it("road lines are drawn from zoom 9 up; motorways from zoom 6, so the network shows zoomed out", () => {
     for (const l of light.layers.filter((x) => x.id.startsWith("road-") && x.type === "line")) {
-      expect(l.minzoom).toBe(/-motorway$/.test(l.id) ? MOTORWAY_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
+      expect(l.minzoom).toBe(/-motorway$/.test(l.id) ? MOTORWAY_LINE_MIN_ZOOM : /-service$/.test(l.id) ? SERVICE_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
     }
     expect(ROAD_LINE_MIN_ZOOM).toBe(9);
+    expect(SERVICE_LINE_MIN_ZOOM).toBe(16); // fix pass 8 §4: no back lanes in the home view (app zoom 16.5)
     expect(MOTORWAY_LINE_MIN_ZOOM).toBe(6);
   });
 
