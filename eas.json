@@ -44,6 +44,18 @@
         "image": "latest",
         "buildConfiguration": "Debug"
       }
+    },
+    "simulator": {
+      "ios": {
+        "simulator": true,
+        "image": "latest",
+        "resourceClass": "large"
+      },
+      "environment": "production",
+      "channel": "production",
+      "env": {
+        "RCT_USE_PREBUILT_RNCORE": "0"
+      }
     }
   },
   "submit": {

@@ -1,0 +1,23 @@
+# Fix pass 8 proof: build the app for the iOS simulator and drive it with Maestro, recording the
+# screen. Run: npx eas-cli workflow:run .eas/workflows/proof-recording.yml
+name: Proof recording (iOS simulator)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  record:
+    name: Record the proof run
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/proof.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
