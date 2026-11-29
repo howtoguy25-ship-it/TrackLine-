@@ -256,7 +256,7 @@ import { tiltForZoom } from "@/map/tiltCurve";
 import { PREVIEW_FIT_MS, drawnRouteIndices, previewEdgePadding, previewFitCamera, previewFitCoordinates, previewFitLines } from "@/nav/previewCamera";
 import { routeAheadOf } from "@/map-v2/geo";
 import { NAV_START_MS, navCameraBearing, navFollowPadding, navFollowPose, navStartBearing, navZoomForSpeed, showManoeuvreCallout } from "@/nav/navCamera";
-import { AHEAD_BANNER_HEIGHT, REPORT_SIZE, SIDE_MARGIN, SPEEDOMETER_SIZE, aheadRoom as aheadRoomFor, controlsBottom, exitCardPlacement, navControlFrames, topBadgeLane } from "@/nav/navControlsLayout";
+import { AHEAD_BANNER_HEIGHT, REPORT_SIZE, SIDE_MARGIN, aheadRoom as aheadRoomFor, controlsBottom, exitCardPlacement, topBadgeLane } from "@/nav/navControlsLayout";
 import { chipRemainingM, featureChipText, shouldSpeakFeature } from "@/nav/roadFeatureAlerts";
 import { ARRIVAL_CARD_MS, HOME_RESET_MS, homeCameraAfterDrive, type ArrivalInfo, type EndReason } from "@/nav/endDrive";
 import { parseNavVoiceCommand } from "@/nav/voiceCommand";
@@ -5681,22 +5681,6 @@ export function MapScreen() {
   const [aheadBannerHeight, setAheadBannerHeight] = useState(AHEAD_BANNER_HEIGHT);
   const aheadBannerUp = !!aheadState.alert;
   const mapScheme = useMapScheme();
-  // On a short phone the raised column puts the sign beside the dial (same maths as the layout test).
-  const aheadSignBeside = useMemo(() => {
-    if (!route || !aheadBannerUp) return false;
-    const f = navControlFrames({
-      width: windowWidth,
-      height: windowHeight,
-      safeTop: insets.top,
-      safeBottom: insets.bottom,
-      bottomBarHeight,
-      topBarHeight: instructionCardHeight,
-      showSpeedLimit: !!speedLimitKmh,
-      showRecenter: false,
-      dropBy: aheadRoomFor(aheadBannerHeight),
-    });
-    return !!f.speedLimit && f.speedLimit.x > SIDE_MARGIN + SPEEDOMETER_SIZE / 2;
-  }, [route, aheadBannerUp, windowWidth, windowHeight, insets.top, insets.bottom, bottomBarHeight, instructionCardHeight, speedLimitKmh, aheadBannerHeight]);
   /** Tap while stopped: the full card for a report or an official incident (else it just stays). */
   const openAheadCard = useCallback(() => {
     const a = aheadState.alert;
@@ -6882,7 +6866,6 @@ export function MapScreen() {
         (!!route || whereToSheetIndex === 0) && (
         <Reanimated.View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <LiveSpeedometer
-          signBeside={aheadSignBeside}
           speedKmh={liveSpeed.speedKmh}
           speedLimitKmh={resolvedLimit?.kmh ?? null}
           unit={signUnit}

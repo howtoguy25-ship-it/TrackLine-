@@ -13,8 +13,15 @@ import { NAV_ARROW_FRACTION } from "@/nav/navCamera";
 
 export const CONTROL_GAP = 12;
 export const SIDE_MARGIN = 16;
-export const SPEED_SIGN_SIZE = 56;
-export const SPEEDOMETER_SIZE = 84;
+// Fix pass 8 §2: a smaller, neater pair, side by side: the dial 64, the sign 48 to its right,
+// 10 apart, bottoms level (they used to be 84 and 56, the sign stacked on top).
+export const SPEED_SIGN_SIZE = 48;
+export const SPEEDOMETER_SIZE = 64;
+export const SPEED_SIGN_GAP = 10;
+/** The street chip needs this much room between the bottom columns, else it rides above them. */
+export const MIN_CHIP_LANE = 80;
+/** The info banner ("Hazard ahead · 800 m") needs this much, else it rides above the speed pair. */
+export const MIN_INFO_LANE = 110;
 export const REPORT_SIZE = 56;
 export const RECENTER_SIZE = 52;
 /** Re-centre: a round button above Report in the right column (fix pass 7 §4). */
@@ -120,30 +127,26 @@ export function navControlFrames(i: NavLayoutInput): Partial<Record<NavControl, 
   const leftBase = base;
   out.speedometer = { x: SIDE_MARGIN, y: leftBase - SPEEDOMETER_SIZE, width: SPEEDOMETER_SIZE, height: SPEEDOMETER_SIZE };
   const top = topColumnTop(i.safeTop, i.topBarHeight) + (i.dropBy ?? 0);
-  const topBarBottom = i.safeTop + i.topBarHeight;
-  // While a banner has pushed everything up on a short phone, the sign goes beside the
-  // speedometer instead of on top of it when stacking would reach the compass / top bar.
-  const stackedSignTop = leftBase - SPEEDOMETER_SIZE - CONTROL_GAP - SPEED_SIGN_SIZE;
   const compassWanted = i.showCompass !== false;
-  const raisedIntoTop = (i.raiseBy ?? 0) > 0 && stackedSignTop - CONTROL_GAP < (compassWanted ? top + COMPASS_SIZE : topBarBottom);
-  // The ahead banner under the top bar reaching down to the stacked sign (a 4-inch phone).
-  const bannerReaches = (i.dropBy ?? 0) > 0 && stackedSignTop - CONTROL_GAP < topBarBottom + (i.dropBy ?? 0);
-  const signBeside = !!i.showSpeedLimit && (raisedIntoTop || bannerReaches);
-  if (i.showSpeedLimit) {
-    out.speedLimit = signBeside
-      ? { x: SIDE_MARGIN + SPEEDOMETER_SIZE + CONTROL_GAP, y: leftBase - SPEED_SIGN_SIZE, width: SPEED_SIGN_SIZE, height: SPEED_SIGN_SIZE }
-      : {
-          x: SIDE_MARGIN + (SPEEDOMETER_SIZE - SPEED_SIGN_SIZE) / 2,
-          y: stackedSignTop,
-          width: SPEED_SIGN_SIZE,
-          height: SPEED_SIGN_SIZE,
-        };
-  }
+  // Fix pass 8 §2: the sign always sits to the RIGHT of the dial, 10 apart, bottoms level.
+  const signBeside = !!i.showSpeedLimit;
+  if (i.showSpeedLimit) out.speedLimit = { x: SIDE_MARGIN + SPEEDOMETER_SIZE + SPEED_SIGN_GAP, y: leftBase - SPEED_SIGN_SIZE, width: SPEED_SIGN_SIZE, height: SPEED_SIGN_SIZE };
   out.report = { x: i.width - SIDE_MARGIN - REPORT_SIZE, y: base - REPORT_SIZE, width: REPORT_SIZE, height: REPORT_SIZE };
   const recenterY = base - REPORT_SIZE - CONTROL_GAP - RECENTER_BUTTON;
   if (i.showRecenter) out.recenter = { x: i.width - SIDE_MARGIN - RECENTER_BUTTON, y: recenterY, width: RECENTER_BUTTON, height: RECENTER_BUTTON };
-  // The left column's highest point (the stacked sign, or the speedometer).
-  const leftTop = out.speedLimit && !signBeside ? out.speedLimit.y : out.speedometer.y;
+  // The left column's highest point (the dial; the sign beside it is lower).
+  const lane = centreLane(i.width);
+  if (signBeside) lane.left = SIDE_MARGIN + SPEEDOMETER_SIZE + SPEED_SIGN_GAP + SPEED_SIGN_SIZE + CONTROL_GAP;
+  // On a narrow phone the gap left between the speed pair and Report is too small for the street
+  // chip: it rides above the speed pair instead, across to Report's column.
+  const laneWidth = lane.right - lane.left;
+  const chipAbove = i.width > 0 && laneWidth < MIN_CHIP_LANE;
+  // Above the speed pair, from the left edge across to Report's column (narrow phones only).
+  const infoAbove = !!i.showInfoBanner && (chipAbove || laneWidth < MIN_INFO_LANE);
+  let aboveY = out.speedometer.y;
+  if (chipAbove && i.showStreetChip) aboveY -= CONTROL_GAP + STREET_CHIP_HEIGHT;
+  if (infoAbove) aboveY -= CONTROL_GAP + INFO_BANNER_HEIGHT;
+  const leftTop = aboveY;
   // The compass keeps its place unless a raised column leaves no room (a 4-inch phone with a
   // banner up): then it steps aside until the banner has gone.
   if (compassWanted && top + COMPASS_SIZE + CONTROL_GAP <= leftTop) out.compass = { x: SIDE_MARGIN, y: top, width: COMPASS_SIZE, height: COMPASS_SIZE };
@@ -167,13 +170,18 @@ export function navControlFrames(i: NavLayoutInput): Partial<Record<NavControl, 
     }
     // Neither fits (not possible on any phone we support; checked in the tests): left out.
   }
-  const lane = centreLane(i.width);
-  if (signBeside) lane.left += SPEED_SIGN_SIZE + CONTROL_GAP;
-  const chipBottom = base;
-  if (i.showStreetChip) out.streetChip = { x: lane.left, y: chipBottom - STREET_CHIP_HEIGHT, width: lane.right - lane.left, height: STREET_CHIP_HEIGHT };
+  const chipLeft = chipAbove ? SIDE_MARGIN : lane.left;
+  const chipBottom = chipAbove ? out.speedometer.y - CONTROL_GAP : base;
+  if (i.showStreetChip) out.streetChip = { x: chipLeft, y: chipBottom - STREET_CHIP_HEIGHT, width: lane.right - chipLeft, height: STREET_CHIP_HEIGHT };
   if (i.showInfoBanner) {
-    const bannerBottom = i.showStreetChip ? chipBottom - STREET_CHIP_HEIGHT - CONTROL_GAP : chipBottom;
-    out.infoBanner = { x: lane.left, y: bannerBottom - INFO_BANNER_HEIGHT, width: lane.right - lane.left, height: INFO_BANNER_HEIGHT };
+    // In the lane: above the chip. Above the speed pair: over the chip if it's up there too.
+    const infoLeft = infoAbove ? SIDE_MARGIN : lane.left;
+    const bannerBottom = infoAbove
+      ? (chipAbove && i.showStreetChip ? chipBottom - STREET_CHIP_HEIGHT : out.speedometer.y) - CONTROL_GAP
+      : i.showStreetChip
+        ? chipBottom - STREET_CHIP_HEIGHT - CONTROL_GAP
+        : chipBottom;
+    out.infoBanner = { x: infoLeft, y: bannerBottom - INFO_BANNER_HEIGHT, width: lane.right - infoLeft, height: INFO_BANNER_HEIGHT };
   }
   return out;
 }
@@ -196,12 +204,15 @@ export function overlaps(frames: Partial<Record<NavControl, Frame>>): string[] {
 
 /** Pairs closer than the 12pt gap (touching controls count as crowded too). */
 export function crowded(frames: Partial<Record<NavControl, Frame>>, gap = CONTROL_GAP): string[] {
-  const grow = (f: Frame): Frame => ({ x: f.x - gap / 2 + 0.5, y: f.y - gap / 2 + 0.5, width: f.width + gap - 1, height: f.height + gap - 1 });
+  // The speed pair is one unit, 10pt apart by design (fix pass 8 §2); every other pair needs `gap`.
+  const pairGap = (a: NavControl, b: NavControl) => ((a === "speedometer" && b === "speedLimit") || (a === "speedLimit" && b === "speedometer") ? Math.min(gap, SPEED_SIGN_GAP) : gap);
+  const growBy = (f: Frame, g: number): Frame => ({ x: f.x - g / 2 + 0.5, y: f.y - g / 2 + 0.5, width: f.width + g - 1, height: f.height + g - 1 });
   const entries = (Object.entries(frames) as [NavControl, Frame][]).filter(([k]) => k !== "bottomBar" && k !== "topBar");
   const bad: string[] = [];
   for (let a = 0; a < entries.length; a++) {
     for (let b = a + 1; b < entries.length; b++) {
-      if (intersects(grow(entries[a][1]), grow(entries[b][1]))) bad.push(`${entries[a][0]} × ${entries[b][0]}`);
+      const g = pairGap(entries[a][0], entries[b][0]);
+      if (intersects(growBy(entries[a][1], g), growBy(entries[b][1], g))) bad.push(`${entries[a][0]} × ${entries[b][0]}`);
     }
   }
   return bad;
@@ -232,7 +243,8 @@ export const ARROW_HALF = 22;
  * Re-centre, and on an 844 pt phone its bottom edge (y 592) clipped the arrow (586-630).
  */
 export function exitCardBottom(i: { windowHeight: number; safeBottom: number; bottomBarHeight: number; reservedBottom?: number }): number {
-  const leftColumn = SPEEDOMETER_SIZE + CONTROL_GAP + SPEED_SIGN_SIZE;
+  // The speed pair, plus the street chip when a narrow phone puts it above them.
+  const leftColumn = SPEEDOMETER_SIZE + CONTROL_GAP + STREET_CHIP_HEIGHT;
   const rightColumn = REPORT_SIZE + CONTROL_GAP + RECENTER_BUTTON;
   const aboveControls = controlsBottom(i.safeBottom, i.bottomBarHeight) + Math.max(leftColumn, rightColumn) + CONTROL_GAP;
   const mapHeight = i.windowHeight - (i.reservedBottom ?? 0);

@@ -123,17 +123,20 @@ describe("navigation", () => {
 });
 
 describe("speedometer", () => {
-  it("the speed limit sign sits above the dial with an 8pt gap", async () => {
+  // Fix pass 8 §2: a smaller, neater pair -- dial 64, sign 48 to its RIGHT, 10pt apart, bottoms level.
+  it("the speed limit sign sits beside the dial: right of it, 10pt apart, bottoms level (64 / 48)", async () => {
     await render(
       <LiveSpeedometer speedKmh={62} speedLimitKmh={60} unit="km/h" signStyle="ring" schoolZone={null} visible showLimit chimeEnabled={false} />
     );
     const tree = JSON.stringify(screen.toJSON());
-    // Sign first (above), dial second, in a column with an 8pt gap.
     expect(tree.indexOf("speedometer-limit")).toBeGreaterThan(-1);
-    expect(tree.indexOf("speedometer-limit")).toBeLessThan(tree.indexOf("speedometer-dial"));
-    const column = screen.getByTestId("speedometer-limit").parent;
-    let node = column;
-    while (node && StyleSheet.flatten(node.props.style)?.flexDirection !== "column") node = node.parent;
-    expect(StyleSheet.flatten(node!.props.style)).toMatchObject({ flexDirection: "column", gap: SIGN_GAP });
+    const row = screen.getByTestId("speedometer-limit").parent;
+    let node = row;
+    while (node && StyleSheet.flatten(node.props.style)?.flexDirection !== "row-reverse") node = node.parent;
+    // row-reverse with the sign first: dial on the left, sign on the right.
+    expect(StyleSheet.flatten(node!.props.style)).toMatchObject({ flexDirection: "row-reverse", alignItems: "flex-end", gap: SIGN_GAP });
+    expect(SIGN_GAP).toBe(10);
+    expect(StyleSheet.flatten(screen.getByTestId("speedometer-dial").props.style)).toMatchObject({ width: 64, height: 64 });
+    expect(StyleSheet.flatten(screen.getByTestId("speedometer-limit").props.style)).toMatchObject({ width: 48, height: 48 });
   });
 });

@@ -63,7 +63,7 @@ describe("driving controls never overlap", () => {
   it("the components use the shared layout (re-centre pill from the layout, 12pt column gap)", () => {
     expect(readFileSync("src/components/NavBottomBar.tsx", "utf8")).not.toMatch(/recenter|onRecenter/i);
     expect(readFileSync("src/components/NavMapControls.tsx", "utf8")).toMatch(/f\.recenter/);
-    expect(readFileSync("src/components/LiveSpeedometer.tsx", "utf8")).toMatch(/SIGN_GAP = CONTROL_GAP/);
+    expect(readFileSync("src/components/LiveSpeedometer.tsx", "utf8")).toMatch(/SIGN_GAP = SPEED_SIGN_GAP/);
     expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/controlsBottom\(insets\.bottom, bottomBarHeight\)/);
   });
 });

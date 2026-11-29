@@ -1,5 +1,5 @@
 import type { SignStyle } from "@/speedLimits/resolveLimit";
-import { CONTROL_GAP, SIDE_MARGIN } from "@/nav/navControlsLayout";
+import { SIDE_MARGIN, SPEED_SIGN_GAP, SPEED_SIGN_SIZE, SPEEDOMETER_SIZE } from "@/nav/navControlsLayout";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { shadow } from "@/theme/tokens";
 import React, { useEffect, useRef, useState } from "react";
@@ -43,8 +43,6 @@ interface Props {
   onPressSign?: () => void;
   /** Settings > Speedometer > Speed limit: whether the sign is drawn right now (the chime doesn't depend on it). */
   showLimit?: boolean;
-  /** A banner has raised the controls on a short phone: the sign sits beside the dial (nav/navControlsLayout.ts). */
-  signBeside?: boolean;
 }
 
 const CHIME_TRIGGER_OVER_KMH = 3;
@@ -68,7 +66,6 @@ export function LiveSpeedometer({
   bottom,
   onPressSign,
   showLimit = true,
-  signBeside = false,
 }: Props) {
   const overBy = speedLimitKmh != null ? speedKmh - speedLimitKmh : 0;
   const shownSpeed = unit === "mph" ? Math.round(speedKmh / 1.609344) : Math.round(speedKmh);
@@ -146,10 +143,10 @@ export function LiveSpeedometer({
   return (
     <Animated.View
       pointerEvents={onPressSign && visible ? "box-none" : "none"}
-      style={[styles.wrap, signBeside && styles.wrapBeside, { opacity }, bottom != null && { bottom }]}
+      style={[styles.wrap, { opacity }, bottom != null && { bottom }]}
       accessibilityLabel={`Current speed ${shownSpeed} ${unit === "mph" ? "miles" : "kilometers"} per hour`}
     >
-      {/* The limit sign sits ABOVE the dial with an 8pt gap, never touching it. */}
+      {/* Fix pass 8 §2: the limit sign sits to the RIGHT of the dial, 10pt apart, bottoms level. */}
       {speedLimitKmh != null && showLimit && (
         <Pressable onPress={onPressSign} disabled={!onPressSign} accessibilityRole={onPressSign ? "button" : undefined} accessibilityHint={onPressSign ? "Report a wrong limit or a school zone" : undefined} hitSlop={8} style={styles.signBox} testID="speedometer-limit">
           <View style={styles.signScale}>
@@ -172,23 +169,22 @@ export function LiveSpeedometer({
   );
 }
 
-// Waze-style dial: an 84pt dark circle with a thin ring, the speed big and bold, "km/h" under it.
-export const DIAL_SIZE = 84;
-export const SIGN_SIZE = 56;
-/** 12pt between the limit sign and the dial (nav controls column, nav/navControlsLayout.ts). */
-export const SIGN_GAP = CONTROL_GAP;
+// The dial: a 64pt dark circle with a thin ring, the speed bold, "km/h" under it; the sign 48pt
+// beside it (sizes shared with the layout, nav/navControlsLayout.ts).
+export const DIAL_SIZE = SPEEDOMETER_SIZE;
+export const SIGN_SIZE = SPEED_SIGN_SIZE;
+export const SIGN_GAP = SPEED_SIGN_GAP;
 
 const styles = StyleSheet.create({
   wrap: {
     position: "absolute",
     left: SIDE_MARGIN,
     bottom: 24,
-    flexDirection: "column",
-    alignItems: "center",
+    // The sign is the first child: row-reverse puts the dial on the left, the sign to its right.
+    flexDirection: "row-reverse",
+    alignItems: "flex-end",
     gap: SIGN_GAP,
   },
-  // Dial on the left, the sign to its right, bottoms aligned.
-  wrapBeside: { flexDirection: "row-reverse", alignItems: "flex-end" },
   signBox: { width: SIGN_SIZE, height: SIGN_SIZE, alignItems: "center", justifyContent: "center" },
   signScale: { transform: [{ scale: SIGN_SIZE / 64 }] },
   dial: {
@@ -196,7 +192,7 @@ const styles = StyleSheet.create({
     height: DIAL_SIZE,
     borderRadius: DIAL_SIZE / 2,
     backgroundColor: "#1C1D20",
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
@@ -204,13 +200,13 @@ const styles = StyleSheet.create({
   },
   dialOver: { borderColor: "#FF4D55", borderWidth: 4 },
   dialValue: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: "800",
-    lineHeight: 36,
+    lineHeight: 27,
     color: "#FFFFFF",
   },
   dialUnit: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: "600",
     color: "#C9CCD1",
     marginTop: -2,
