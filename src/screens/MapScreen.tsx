@@ -217,7 +217,10 @@ import { aheadSourcesFrom } from "@/nav/ahead/aheadSources";
 import { aheadClipKey, roadAtAlong } from "@/nav/ahead/aheadText";
 import type { AheadRow, ParkingSection } from "@/screens/NavOptionsSheet";
 import { spokenLine } from "@/nav/ahead/aheadKinds";
-import { MAP_ICONS_AHEAD_M, MAX_MAP_ICONS, warnDistanceM } from "@/nav/ahead/aheadTiming";
+import { EARLY_WARN_KINDS, MAP_ICONS_AHEAD_M, MAX_MAP_ICONS, warnDistanceM } from "@/nav/ahead/aheadTiming";
+import { aheadChime } from "@/nav/ahead/aheadSound";
+import { arrivalClock } from "@/nav/arrivalTime";
+import { routeOfferAllowed } from "@/nav/routeOffer";
 import { useEffectiveMapTheme, useMapScheme } from "@/components/ui/uiScheme";
 import { routeColoursFor } from "@/map-v2/styles/mapAppearance";
 import { noteNightPosition } from "@/map/nightClock";
@@ -280,7 +283,7 @@ import {
   shouldSpeakStep,
   type NavPhrase,
 } from "@/services/navSpeechPlan";
-import { formatArrivalClock, formatDurationText, formatDistance, extractRoundaboutExitNumber } from "@/utils/navFormat";
+import { formatDurationText, formatDistance, extractRoundaboutExitNumber } from "@/utils/navFormat";
 import {
   subscribeVisibleAlerts,
   submitReport,
@@ -1719,6 +1722,7 @@ export function MapScreen() {
   // green chip and ease back out, or catch a miss and reroute. The state machine decides; this
   // only carries out its effects on the camera, the chip and the reroute.
   const [approach, setApproach] = useState<ApproachState>(INITIAL_APPROACH);
+  const approachPhaseRef = useLatest(approach.phase);
   const [manoeuvreChip, setManoeuvreChip] = useState<{ text: string; tone: ChipTone } | null>(null);
   const chipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set when the approach machine sees a missed manoeuvre; the reroute effect below acts on it.
@@ -3978,6 +3982,7 @@ export function MapScreen() {
     const interval = setInterval(async () => {
       if (trafficSuggestionRouteRef.current || trafficCheckInFlightRef.current) return;
       if (otherFlowActiveRef.current) return;
+      if (!routeOfferAllowed(approachPhaseRef.current)) return;
       if (Date.now() - trafficSuggestionDismissedAtRef.current < TRAFFIC_SUGGESTION_COOLDOWN_MS) return;
       const latLng = currentLatLngRef.current;
       if (!latLng) return;
@@ -4012,7 +4017,7 @@ export function MapScreen() {
           currentAhead: ahead,
           candidates: [...alts, ...side.map((r) => ({ ...r, viaSideStreets: true }))],
         });
-        if (shortcut) {
+        if (shortcut && routeOfferAllowed(approachPhaseRef.current)) {
           setTrafficSuggestionRoute(shortcut.route);
           setTrafficSuggestionSavedSeconds(shortcut.savedSeconds);
           setTrafficSuggestionInfo({ kind: shortcut.kind, road: shortcut.road, slowAhead, arriveAtMs: Date.now() + routeSeconds(shortcut.route) * 1000 });
@@ -4025,7 +4030,7 @@ export function MapScreen() {
       }
     }, TRAFFIC_CHECK_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [route, destinationLatLng, travelMode, announcePhrase, currentLatLngRef, reportSettingsRef, routeAvoidRef]);
+  }, [route, destinationLatLng, travelMode, announcePhrase, currentLatLngRef, reportSettingsRef, routeAvoidRef, approachPhaseRef]);
 
   // Ahead alerts' live traffic (nav/ahead): your own road re-timed every 30 s (one request), so
   // "Heavy traffic ahead" follows conditions; the speeds come from that fresh route, projected onto
@@ -4134,9 +4139,9 @@ export function MapScreen() {
     () =>
       shortcutText(
         { kind: trafficSuggestionInfo.kind, road: trafficSuggestionInfo.road, savedSeconds: trafficSuggestionSavedSeconds },
-        formatArrivalClock(trafficSuggestionInfo.arriveAtMs)
+        arrivalClock(trafficSuggestionInfo.arriveAtMs, destinationLatLng)
       ),
-    [trafficSuggestionInfo, trafficSuggestionSavedSeconds]
+    [trafficSuggestionInfo, trafficSuggestionSavedSeconds, destinationLatLng]
   );
 
   const acceptTrafficSuggestion = useCallback(() => {
@@ -5648,7 +5653,7 @@ export function MapScreen() {
   useEffect(() => {
     aheadCtl.setOnShow((a: AheadAlert, reminder: boolean) => {
       if (reminder) return;
-      if (a.critical) {
+      if (aheadChime(a, { enabled: navVoiceRef.current.enabled, mode: navVoiceRef.current.mode })) {
         try {
           chimePlayer.seekTo(0);
           chimePlayer.play();
@@ -5813,8 +5818,8 @@ export function MapScreen() {
     return () => clearInterval(t);
   }, [route]);
   const arrivalClockText = useMemo(
-    () => (route ? formatArrivalClock(clockNow + remainingDurationSeconds * 1000) : ""),
-    [route, remainingDurationSeconds, clockNow]
+    () => (route ? arrivalClock(clockNow + remainingDurationSeconds * 1000, destinationLatLng) : ""),
+    [route, remainingDurationSeconds, clockNow, destinationLatLng]
   );
 
   // Keeps the real native Live Activity (Lock Screen/Dynamic Island, started in confirmRoute)
@@ -6412,6 +6417,7 @@ export function MapScreen() {
           size: size / 30,
           anchor: mid ? "center" : "bottom",
           priority: selectedAlert?.id === alert.id ? 31 : 30,
+          aboveTrackys: alert.type === "police" || alert.type === "camera",
         },
         { kind: "alert", alert }
       );
@@ -6423,7 +6429,7 @@ export function MapScreen() {
     // Off a drive: cameras (and traffic lights at street level) in view, as road-sign icons.
     for (const f of homeRoadSignList) {
       add(
-        { id: `road-sign:${f.key}`, coordinate: { latitude: f.lat, longitude: f.lng }, icon: signIcon(f.item, mapZoom), priority: signKind(f.item) === "other" ? 3 : 6 },
+        { id: `road-sign:${f.key}`, coordinate: { latitude: f.lat, longitude: f.lng }, icon: signIcon(f.item, mapZoom), priority: signKind(f.item) === "other" ? 3 : 6, aboveTrackys: signKind(f.item) === "camera" },
         {
           kind: "osm",
           osm: f.item === "trafficLights" ? "traffic_light" : f.item === "speedCamera" ? "speed_camera" : (f.item as OsmFeatureKind),
@@ -6435,7 +6441,7 @@ export function MapScreen() {
     // pins at their exact spot. Reports and Live Traffic NSW already have their own pins; these
     // are the mapped road features and live traffic, which have none.
     for (const a of aheadFeedNow.filter((x) => (x.source === "map" || x.source === "traffic") && x.aheadM <= MAP_ICONS_AHEAD_M).slice(0, MAX_MAP_ICONS)) {
-      const pin = { id: `ahead:${a.key}`, coordinate: { latitude: a.lat, longitude: a.lng }, icon: `ahead:${a.kind}`, anchor: "bottom" as const, priority: 7 };
+      const pin = { id: `ahead:${a.key}`, coordinate: { latitude: a.lat, longitude: a.lng }, icon: `ahead:${a.kind}`, anchor: "bottom" as const, priority: 7, aboveTrackys: EARLY_WARN_KINDS.has(a.kind) };
       if (a.source === "traffic" || !a.item) add(pin);
       else
         add(pin, {

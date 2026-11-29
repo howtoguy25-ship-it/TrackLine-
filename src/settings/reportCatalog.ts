@@ -248,6 +248,7 @@ export function drawnOnMap(settings: Pick<AppSettings, "reportPrefs"> & Partial<
 export function alertsWhileDriving(settings: Pick<AppSettings, "reportPrefs"> & Partial<AppSettings>, id: ReportItemId): boolean {
   const item = REPORT_ITEM_BY_ID[id];
   if (!item.alert) return false;
+  if (settings.reportAlertsOff) return false;
   const legacy = LEGACY[id]?.alert;
   if (legacy && typeof settings[legacy] === "boolean") return settings[legacy] as boolean;
   return settings.reportPrefs?.[id]?.alert ?? item.alertDefault ?? true;

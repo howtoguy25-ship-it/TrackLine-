@@ -21,6 +21,19 @@ export interface MapPin {
   priority?: number;
   /** Degrees, relative to the screen (a Tracky's lean into a bend). */
   rotate?: number;
+  /**
+   * Waze sweep: drawn above other drivers' Trackys. Speed cameras and police were being covered
+   * by road users' icons ("Sometimes gets blocked by other road user icons", replica/fixes.md).
+   */
+  aboveTrackys?: boolean;
+}
+
+/** The pins for the layer under the Trackys and the one above them. */
+export function splitPinsByLayer(pins: readonly MapPin[]): { base: MapPin[]; top: MapPin[] } {
+  const base: MapPin[] = [];
+  const top: MapPin[] = [];
+  for (const p of pins) (p.aboveTrackys ? top : base).push(p);
+  return { base, top };
 }
 
 /** The pins as GeoJSON, ready for a ShapeSource. */

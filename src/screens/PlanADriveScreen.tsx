@@ -36,6 +36,7 @@ import {
   type PlannedPlace,
 } from "@/travel/plannedDrives";
 import { formatArrivalClock, formatDistance, formatDurationText } from "@/utils/navFormat";
+import { arrivalClock } from "@/nav/arrivalTime";
 import { colors, radius, spacing, pressedOpacity } from "@/theme/tokens";
 import { GREEN, TRAFFIC } from "@/theme/colors";
 import { Segmented } from "@/components/ui/Segmented";
@@ -145,7 +146,7 @@ export function PlanADriveScreen() {
           onDelete={(d) => uid && deletePlannedDrive(uid, d.id)}
           onEdit={(d) => startPlanning({ place: placeOf(d.to), time: { mode: d.mode, targetMs: d.targetMs }, edit: d })}
           onShare={(d) => {
-            Share.share({ message: `I'm driving to ${d.to.name}${d.to.address ? `, ${d.to.address}` : ""}. Leaving ${formatArrivalClock(d.leaveAtMs)}, arriving about ${formatArrivalClock(d.leaveAtMs + d.durationSeconds * 1000)}.` }).catch(() => {});
+            Share.share({ message: `I'm driving to ${d.to.name}${d.to.address ? `, ${d.to.address}` : ""}. Leaving ${formatArrivalClock(d.leaveAtMs)}, arriving about ${arrivalClock(d.leaveAtMs + d.durationSeconds * 1000, { latitude: d.to.lat, longitude: d.to.lng })}.` }).catch(() => {});
           }}
           onCalendarPick={(place, startMs) => startPlanning({ place, time: { mode: "arrive", targetMs: startMs } })}
           remindersOn={remindersOn}
@@ -350,7 +351,7 @@ function DriveCard({ drive, onStart, onEdit, onShare, onDelete }: { drive: Plann
             </Text>
           ) : null}
           <Text style={styles.driveFrom} numberOfLines={1}>
-            {drive.mode === "arrive" ? `Arrive by ${formatArrivalClock(drive.targetMs)}` : `Arrive about ${formatArrivalClock(drive.leaveAtMs + drive.durationSeconds * 1000)}`} · from {drive.from.name}
+            {drive.mode === "arrive" ? `Arrive by ${formatArrivalClock(drive.targetMs)}` : `Arrive about ${arrivalClock(drive.leaveAtMs + drive.durationSeconds * 1000, { latitude: drive.to.lat, longitude: drive.to.lng })}`} · from {drive.from.name}
             {drive.recheckedAt ? " · traffic re-checked" : ""}
           </Text>
         </View>

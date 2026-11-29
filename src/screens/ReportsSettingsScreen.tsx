@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Text } from "@/components/AppText";
@@ -7,6 +7,7 @@ import { ReportItemIcon } from "@/components/settings/ReportItemIcon";
 import { useSettings } from "@/context/SettingsContext";
 import { SettingsPage, SettingsRow, SettingsSection } from "@/components/settings/SettingsKit";
 import { useSettingsColours } from "@/components/settings/settingsScheme";
+import { BLUE, WHITE } from "@/theme/colors";
 import {
   DATA_SOURCE_LABELS,
   REPORT_ITEM_BY_ID,
@@ -35,9 +36,22 @@ function stateText(settings: ReturnType<typeof useSettings>["settings"], id: Rep
 
 export function ReportsSettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { settings } = useSettings();
+  const { settings, updateSettings } = useSettings();
+  const c = useSettingsColours();
+  const allOff = !!settings.reportAlertsOff;
   return (
     <SettingsPage title="Reports" testID="reports-settings">
+      {/* Waze sweep: one switch for every alert, and each alert's own switch right on its row
+          -- no going into each item to turn it off ("you have to go layers deep", replica/fixes.md). */}
+      <SettingsSection footer="Turns off every alert on this page while you drive. Directions and the speedometer aren't affected. Your choices below are kept.">
+        <SettingsRow
+          icon="volume-high"
+          meaning="sound"
+          title="Alerts while driving"
+          searchKey="Alerts while driving"
+          toggle={{ value: !allOff, onValueChange: (v) => updateSettings({ reportAlertsOff: !v }), testID: "toggle-all-alerts" }}
+        />
+      </SettingsSection>
       {SECTION_ORDER.map((section) => (
         <SettingsSection key={section} title={SECTION_TITLES[section]}>
           {itemsIn(section).map((item) => (
@@ -46,9 +60,23 @@ export function ReportsSettingsScreen() {
               leading={<ReportItemIcon id={item.id} size={32} />}
               title={item.title}
               subtitle={item.description}
-              value={stateText(settings, item.id)}
+              value={item.alert ? (item.show && isShown(settings, item.id) ? "On map" : null) : stateText(settings, item.id)}
               onPress={() => navigation.navigate("ReportItemSettings", { id: item.id })}
               testID={`report-row-${item.id}`}
+              right={
+                item.alert ? (
+                  <Switch
+                    value={alertsWhileDriving(settings, item.id)}
+                    onValueChange={(v) => updateSettings(prefPatch(settings, item.id, "alert", v))}
+                    disabled={allOff}
+                    trackColor={{ true: BLUE, false: c.switchOff }}
+                    thumbColor={WHITE}
+                    ios_backgroundColor={c.switchOff}
+                    accessibilityLabel={`Alert for ${item.title}`}
+                    testID={`report-alert-${item.id}`}
+                  />
+                ) : undefined
+              }
             />
           ))}
         </SettingsSection>

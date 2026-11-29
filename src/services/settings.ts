@@ -199,6 +199,9 @@ export interface AppSettings {
   // Settings > Map information & overlays > Reports: per-item "Show on map" / "Alert while
   // driving" (settings/reportCatalog.ts). Missing = that item's default.
   reportPrefs: ReportPrefs;
+  // Waze sweep: one switch at the top of Settings > Reports that silences every report alert
+  // while driving (the per-item choices are kept for when it's turned back on).
+  reportAlertsOff: boolean;
   // Speedometer section.
   showSpeedometer: boolean;
   /** The limit sign next to the speedometer: only when over the limit, never, or always. */
@@ -275,6 +278,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showNameOnReports: false,
   showTrackysOnMap: true,
   reportPrefs: {},
+  reportAlertsOff: false,
   showSpeedometer: true,
   speedLimitDisplay: "always",
   speedingThresholdPercent: null,

@@ -14,7 +14,7 @@ import { MapIcons, type IconExtras } from "@/map-v2/layers/MapIcons";
 import { UserArrow } from "@/map-v2/layers/UserArrow";
 import { PresenceLayerV2, presenceIconName } from "@/map-v2/layers/PresenceLayerV2";
 import { type LatLng } from "@/map-v2/geo";
-import { iconsUsed, type MapPin } from "@/map-v2/pins";
+import { iconsUsed, splitPinsByLayer, type MapPin } from "@/map-v2/pins";
 import { BADGE_CATEGORIES, badgeIconName } from "@/map/poiBadges";
 import type { PresenceDoc } from "@/services/presence";
 import type { MapMarkerStyleKey } from "@/utils/mapMarkerStyles";
@@ -138,6 +138,7 @@ export function MapboxLayers(props: Props) {
   const start = selection?.start ?? null;
   const finish = selection?.destination ?? null;
   const arrival = props.arrival;
+  const pinLayers = useMemo(() => splitPinsByLayer(props.pins), [props.pins]);
   const destinationPins = useMemo<MapPin[]>(() => {
     const out: MapPin[] = [];
     if (start) out.push({ id: "route-start", coordinate: start, icon: "start", priority: 50 });
@@ -233,7 +234,7 @@ export function MapboxLayers(props: Props) {
         />
       ))}
 
-      <PinLayer id="pins" pins={props.pins} onPress={props.onPinPress} />
+      <PinLayer id="pins" pins={pinLayers.base} onPress={props.onPinPress} />
       <PinLayer id="route-ends" pins={destinationPins} />
       <PresenceLayerV2
         presences={props.presences}
@@ -241,6 +242,8 @@ export function MapboxLayers(props: Props) {
         onSelect={props.onSelectPresence}
         onClusterPress={props.onPresenceCluster}
       />
+      {/* Cameras and police above the Trackys, so another driver never hides one. */}
+      <PinLayer id="pins-top" pins={pinLayers.top} onPress={props.onPinPress} />
 
       {user && (
         <UserArrow coordinate={user.coordinate} heading={user.heading} accuracyMeters={user.accuracyMeters} markerIcon={markerIcon} fixTimeMs={user.fixTimeMs} turret={user.turret} />

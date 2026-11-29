@@ -39,7 +39,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { title: "Your map marker", category: "mapDisplay", keywords: ["car icon", "arrow", "vehicle icon", "marker"] },
   { title: "Alert icons", category: "mapDisplay", keywords: ["icon pack", "report icons"] },
   // Map information & overlays
-  { title: "Reports", category: "mapInfo", keywords: ["cameras", "speed cameras", "police", "hazards", "school zones", "road features"] },
+  { title: "Reports", category: "mapInfo", keywords: ["cameras", "speed cameras", "police", "hazards", "school zones", "road features", "turn off alerts", "all alerts", "speed bumps", "potholes"] },
   { title: "Show within", category: "mapInfo", keywords: ["radius", "openstreetmap", "traffic lights", "distance"] },
   { title: "Traffic incidents", category: "mapInfo", keywords: ["live traffic", "nsw", "crashes", "roadworks"] },
   { title: "Traffic cameras", category: "mapInfo", keywords: ["live cameras", "cctv", "nsw"] },
