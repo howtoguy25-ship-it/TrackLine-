@@ -185,7 +185,15 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
 
   useImperativeHandle(ref, () => ({
     animateCamera(camera, options) {
-      cameraRef.current?.setCamera(cameraStopFrom(camera, options?.duration));
+      // Fix pass 8 §3 root cause (long routes not fitting, again): the padding was only the
+      // <Camera padding> prop. Every time it changed (route screen opening, the sheet changing
+      // height) rnmapbox sent its own 300 ms padding animation, and the app's moves -- sent
+      // without padding -- cancelled it or were cancelled by it mid-flight. Mapbox leaves a
+      // cancelled animation where it got to: padding half-way, zoom part-way. A short route
+      // barely changes zoom, so it looked fine; a 45-150 km fit (zoom ~16 -> ~9) was left zoomed in
+      // on the middle. Now every move carries the current padding, so whichever call lands last
+      // sets padding, centre and zoom together.
+      cameraRef.current?.setCamera(cameraStopFrom(camera, options?.duration, mapboxPadding()));
     },
     animateToRegion(region, duration = 500) {
       const { ne, sw } = boundsOfRegion(region);
@@ -364,7 +372,9 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
           centerCoordinate: [props.initialCenter.longitude, props.initialCenter.latitude],
           zoomLevel: Math.max(0, props.initialZoom - 1),
         }}
-        padding={{ paddingTop: props.padding.top, paddingRight: props.padding.right, paddingBottom: props.padding.bottom, paddingLeft: props.padding.left }}
+        // No declarative `padding` here (fix pass 8 §3): it made rnmapbox send its own padding
+        // animation on every change, racing the app's camera moves -- whichever was cut short was
+        // left half-way. The padding travels with every move instead (animateCamera / fits).
         animationDuration={300}
       />
       {/* Australian suburb names with postcodes (official ABS data), zoom 11-15. */}

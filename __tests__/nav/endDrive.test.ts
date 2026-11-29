@@ -53,7 +53,7 @@ describe("one end-of-drive reset", () => {
     expect(homeCameraAfterDrive(here, 75, true)!.heading).toBe(0);
     expect(homeCameraAfterDrive(null, 75, false)).toBeNull();
     expect(HOME_PITCH).toBe(45);
-    expect(HOME_FOLLOW_ZOOM).toBe(16);
+    expect(HOME_FOLLOW_ZOOM).toBe(16.5); // fix pass 8 §4
     expect(HOME_RESET_MS).toBe(1200);
     expect(ARRIVAL_CARD_MS).toBe(5000);
   });

@@ -245,10 +245,21 @@ export function googleZoomFromMapbox(zoom: number): number {
 /** What the old map's animateCamera() call asked for (Google zoom), as a Mapbox camera stop. */
 export function cameraStopFrom(
   camera: Partial<CameraLike>,
-  durationMs: number | undefined
-): { centerCoordinate?: Position; heading?: number; pitch?: number; zoomLevel?: number; animationDuration: number; animationMode: "easeTo" | "none" } {
+  durationMs: number | undefined,
+  padding?: { paddingTop: number; paddingRight: number; paddingBottom: number; paddingLeft: number }
+): {
+  centerCoordinate?: Position;
+  heading?: number;
+  pitch?: number;
+  zoomLevel?: number;
+  padding?: { paddingTop: number; paddingRight: number; paddingBottom: number; paddingLeft: number };
+  animationDuration: number;
+  animationMode: "easeTo" | "none";
+} {
   const duration = durationMs ?? 500;
   return {
+    // Fix pass 8 §3: the padding goes in every move (see TrackLineMap animateCamera).
+    ...(padding ? { padding } : {}),
     ...(camera.center ? { centerCoordinate: toPosition(camera.center) } : {}),
     ...(camera.heading != null ? { heading: ((camera.heading % 360) + 360) % 360 } : {}),
     ...(camera.pitch != null ? { pitch: Math.max(0, Math.min(85, camera.pitch)) } : {}),

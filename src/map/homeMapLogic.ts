@@ -119,11 +119,23 @@ export function arrowScreenY(mapHeight: number, padding: MapPadding): number {
 }
 
 /**
- * The zoom the home map opens and re-centres at (Google scale; Mapbox draws it at 15). Fix pass 7
- * §3: a big, open view -- several streets around you, not one warehouse filling the screen
- * (it was 18, and 17 before that).
+ * The zoom the home map opens and re-centres at (Google scale; Mapbox draws it at 15.5). Fix pass
+ * 8 §4: a few streets each way (16.5; fix pass 7 had 16, 18 and 17 before that).
  */
-export const HOME_FOLLOW_ZOOM = 16;
+export const HOME_FOLLOW_ZOOM = 16.5;
+
+/**
+ * Fix pass 8 §4: every heading-up camera move on the home map carries the arrow's position too.
+ * Root cause of the arrow sitting off-centre with the map at an odd angle until you dragged it:
+ * the heading-up timer sent `{ heading }` alone every 100 ms while the compass settled; each
+ * Mapbox camera call cancels the one in flight, so it cut the 500 ms follow glide short, and with
+ * no position in it the camera stayed wherever the glide stopped. Parked, the position is locked
+ * (fix pass 7 §2), so nothing re-centred again. With the centre in every move, any move that
+ * interrupts another still ends on the arrow.
+ */
+export function homeHeadingMove(center: { latitude: number; longitude: number } | null, heading: number): { center?: { latitude: number; longitude: number }; heading: number } {
+  return center ? { center, heading } : { heading };
+}
 
 // ---------------------------------------------------------------------------------------------
 // Zoom and alert pins

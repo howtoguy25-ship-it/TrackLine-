@@ -87,7 +87,7 @@ describe("layout by window size", () => {
 
 describe("a big, open view (fix pass 7 §3)", () => {
   it("home opens at zoom 16, leaning 45°", () => {
-    expect(HOME_FOLLOW_ZOOM).toBe(16);
+    expect(HOME_FOLLOW_ZOOM).toBe(16.5); // fix pass 8 §4
     expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(45);
   });
 
@@ -107,7 +107,7 @@ describe("a big, open view (fix pass 7 §3)", () => {
   // the app's (Google) scale -- Mapbox 15, where the motorway was only ~9 px.
   it("at the home view (zoom 16 = Mapbox 15) a motorway is 10-12 px including its edge, clearly wider than a street, never a giant band", () => {
     const z = mapboxZoomFromGoogle(HOME_FOLLOW_ZOOM);
-    expect(z).toBe(15);
+    expect(z).toBe(15.5);
     const motorway = widthAt(roadWidthExpression("motorway", 1, 2), z);
     const street = widthAt(roadWidthExpression("residential", 1, 2), z);
     expect(motorway).toBeGreaterThanOrEqual(10);

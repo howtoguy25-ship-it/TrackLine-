@@ -236,6 +236,7 @@ import { HomeInfoPill } from "@/components/HomeInfoPill";
 import { HomeMapControls } from "@/components/HomeMapControls";
 import {
   HOME_FOLLOW_ZOOM,
+  homeHeadingMove,
   RoadLookupTracker,
   alertPinSize,
   countReportsAround,
@@ -1030,6 +1031,7 @@ export function MapScreen() {
   const isStillRef = useLatest(isStill);
   /** Off a route: the position the arrow and the home camera use (locked while still). */
   const calmLatLng = isStill ? stillLatLng : currentLatLng;
+  const calmLatLngRef = useLatest(calmLatLng);
 
   // Real, explicit request -- a Waze-style accuracy circle around the live position marker,
   // straight off expo-location's own real reported horizontal accuracy (meters) for this fix,
@@ -1455,6 +1457,15 @@ export function MapScreen() {
           ? homePadding
           : { top: 0, right: 0, bottom: 0, left: 0 }, screenLayoutNow);
 
+  // The padding only travels with camera moves now (fix pass 8 §3: no declarative padding to race
+  // them), so when it changes on the home map (sheet / banner measured) the follow move is re-sent.
+  useEffect(() => {
+    const at = calmLatLngRef.current;
+    if (!at || route || !mapReady || placePage || pendingDestination) return;
+    camera.move("follow", { center: at, heading: northUpRef.current ? 0 : followHeadingRef.current }, { duration: 300 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the padding's edges only
+  }, [mapPadding.top, mapPadding.bottom, mapPadding.left, mapPadding.right]);
+
   // Real live GPS speed for the nav card's speed dial (see CurrentSpeedDial) -- expo-location's
   // coords.speed is m/s, converted here once rather than in the display component so every
   // caller gets the same real km/h number. null whenever there's no current fix or the OS hasn't
@@ -1539,13 +1550,15 @@ export function MapScreen() {
     const t = setInterval(() => {
       const h = turret.heading;
       if (h === null || (lastSent !== null && Math.abs(shortestDelta(lastSent, h)) < 1)) return;
-      if (camera.move("follow", { heading: h }, { duration: 100 })) {
+      // With the arrow's position too (homeHeadingMove): a heading-only move that cut the follow
+      // glide short left the arrow off-centre for good while parked.
+      if (camera.move("follow", homeHeadingMove(calmLatLngRef.current, h), { duration: 100 })) {
         lastSent = h;
         mapBearing.set(h);
       }
     }, 100);
     return () => clearInterval(t);
-  }, [route, northUp, turret, camera, mapBearing]);
+  }, [route, northUp, turret, camera, mapBearing, calmLatLngRef]);
   const evaluateRoad = useCallback(() => {
     const fix = roadFixRef.current;
     if (!fix) return;

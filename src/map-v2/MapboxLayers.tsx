@@ -176,6 +176,7 @@ export function MapboxLayers(props: Props) {
               coordinates={t.coordinates}
               color={t.speed === "TRAFFIC_JAM" ? TRAFFIC_JAM : TRAFFIC_SLOW}
               width={NAV_ROUTE_WIDTH - 3}
+              cap="butt"
               aboveLayerID="nav-route-line"
             />
           ) : null
@@ -227,6 +228,7 @@ export function MapboxLayers(props: Props) {
           coordinates={s.coordinates}
           color={s.speed === "TRAFFIC_JAM" ? TRAFFIC_JAM : TRAFFIC_SLOW}
           width={8}
+          cap="butt"
           aboveLayerID="route-selected-line"
         />
       ))}

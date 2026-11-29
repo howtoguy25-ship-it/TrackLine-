@@ -19,10 +19,12 @@ interface Props {
   opacity?: number;
   /** Draw above this other line layer id (e.g. traffic stretches over the selected route). */
   aboveLayerID?: string;
+  /** Line ends. Traffic stretches use "butt": round ends bulge past the stretch and read as blobs. */
+  cap?: "round" | "butt";
   onPress?: () => void;
 }
 
-export function RouteLine({ id, coordinates, color, width, casingColor, casingWidth, opacity = 1, aboveLayerID, onPress, hitbox = 24 }: Props) {
+export function RouteLine({ id, coordinates, color, width, casingColor, casingWidth, opacity = 1, aboveLayerID, cap = "round", onPress, hitbox = 24 }: Props) {
   const Mapbox = loadMapbox();
   const shape = useMemo(() => collection([lineFeature(id, coordinates)]), [id, coordinates]);
   if (!Mapbox || !isDrawableLine(coordinates)) return null;
@@ -45,7 +47,7 @@ export function RouteLine({ id, coordinates, color, width, casingColor, casingWi
           key="line"
           id={`${id}-line`}
           {...(casingColor ? { aboveLayerID: `${id}-casing` } : placement)}
-          style={{ lineColor: color, lineWidth: width, lineCap: "round", lineJoin: "round", lineOpacity: opacity }}
+          style={{ lineColor: color, lineWidth: width, lineCap: cap, lineJoin: "round", lineOpacity: opacity }}
         />,
       ]}
     </ShapeSource>

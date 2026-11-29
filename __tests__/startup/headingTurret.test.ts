@@ -110,6 +110,6 @@ describe("wired into the map", () => {
   });
   it("off a drive the arrow turns by the turret; the heading-up home map turns with it (not north-up, not driving)", () => {
     expect(src).toMatch(/turret: route \? null : turret,/);
-    expect(src).toMatch(/if \(route \|\| northUp\) return;[\s\S]{0,400}camera\.move\("follow", \{ heading: h \}, \{ duration: 100 \}\)/);
+    expect(src).toMatch(/if \(route \|\| northUp\) return;[\s\S]{0,400}camera\.move\("follow", homeHeadingMove\(calmLatLngRef\.current, h\), \{ duration: 100 \}\)/);
   });
 });

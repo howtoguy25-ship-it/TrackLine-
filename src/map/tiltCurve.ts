@@ -6,13 +6,13 @@
 
 /** [zoom, tilt degrees] -- the curve passes through these, eased in between. */
 export const TILT_KEYS: readonly (readonly [number, number])[] = [
-  // Fix pass 7 §3: 45° at the home view (zoom 16), a little more lean further out, flat by 10.5.
+  // Fix pass 8 §4: 45° at the home view (zoom 16.5), a little more lean further out, flat by 10.5.
   [10.5, 0],
   [12, 28],
   [13.5, 50],
   [14.5, 55],
-  [16, 45],
-  [17, 42],
+  [16.5, 45],
+  [17.5, 42],
   [19, 40],
 ];
 
