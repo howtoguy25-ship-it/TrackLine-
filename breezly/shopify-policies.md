@@ -7,21 +7,30 @@ The same text is already live on your store as pages: /pages/shipping, /pages/re
 
 ## SHIPPING POLICY
 
-We currently ship to addresses within Australia.
+We ship within Australia and to selected international destinations.
 
 **Processing time**
 Orders are processed within 1–2 business days (Monday to Friday, excluding public holidays). Orders placed on weekends or public holidays are processed the next business day.
 
-**Delivery time**
+**Australian delivery: 5–10 business days**
 Once shipped, delivery takes 5–10 business days depending on your location:
 - Metro areas (Sydney, Melbourne, Brisbane, Adelaide, Perth, Canberra, Hobart, Darwin): usually 5–7 business days.
 - Regional areas: usually 6–9 business days.
 - Remote areas: up to 10 business days.
 
-Delivery times are estimates, not guarantees. Carrier delays, severe weather and peak periods (such as December) can add time.
+**International delivery**
+We ship to New Zealand, the United States, Canada, the United Kingdom, much of Europe, and selected countries in Asia and the Middle East. Available countries are shown at checkout. International orders usually arrive in 10–20 business days depending on the destination.
+
+International orders may be subject to import duties, taxes or customs fees charged by the destination country. These are the buyer's responsibility and are not included in our prices or shipping costs.
+
+Delivery times are estimates, not guarantees. Carrier delays, customs checks, severe weather and peak periods (such as December) can add time.
 
 **Shipping costs**
-Shipping costs are shown at checkout before you pay. Orders over $60 ship free.
+- Australia – Standard: $11, or free on orders of $60 or more.
+- Australia – Express: $15.
+- International – Standard: $20.
+
+All shipping costs are shown at checkout before you pay.
 
 **Tracking**
 When your order ships you'll receive an email with a tracking number. Tracking can take 24–48 hours to update after it's issued.
