@@ -1,10 +1,18 @@
+# Back to the plain home map: close any open sheet, leave the search screen.
 appId: com.trackline.navigate
 ---
 - repeat:
-    times: 2
+    times: 3
     commands:
       - runFlow:
           when:
             visible: "Close"
           commands:
             - tapOn: "Close"
+      - runFlow:
+          when:
+            visible: "Back"
+          commands:
+            - tapOn: "Back"
+      - waitForAnimationToEnd:
+          timeout: 2000

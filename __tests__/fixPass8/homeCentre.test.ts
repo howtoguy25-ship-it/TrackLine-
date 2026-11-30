@@ -103,3 +103,16 @@ describe("home camera: leaning 45° after launch, not flat", () => {
     expect(src).toMatch(/heading: northUpRef\.current \? 0 : followHeadingRef\.current, pitch: homePitchRef\.current \}, \{ duration: 300 \}/);
   });
 });
+
+describe("the map opens already leaning (third recording: still flat after the follow-move fix)", () => {
+  it("TrackLineMap starts the camera at the given pitch, and the home screen gives it 45° (0 for flat)", () => {
+    const map = readFileSync("src/map-v2/TrackLineMap.tsx", "utf8");
+    expect(map).toMatch(/defaultSettings=\{\{[\s\S]{0,300}pitch: props\.initialPitch \?\? 0,/);
+    const screen = readFileSync("src/screens/MapScreen.tsx", "utf8");
+    expect(screen).toMatch(/initialPitch=\{homePitch\(settings\.defaultMapViewStyle === "flat", DEFAULT_IDLE_PITCH\)\}/);
+  });
+  it("the one-shot tilt only counts as done if the camera took it", () => {
+    const screen = readFileSync("src/screens/MapScreen.tsx", "utf8");
+    expect(screen).toMatch(/idlePitchAppliedRef\.current = camera\.move\("follow", \{ pitch: homePitchRef\.current \}, \{ duration: 600 \}\);/);
+  });
+});

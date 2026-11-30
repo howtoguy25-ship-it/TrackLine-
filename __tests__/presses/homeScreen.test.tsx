@@ -260,11 +260,11 @@ describe("ad bar", () => {
     expect(BANNER_HEIGHT).toBe(50);
   });
 
-  it("spans the full width (no side strips -- the 'black bars'), sized to the ad (fix pass 7; fix pass 8: anchored adaptive)", () => {
+  it("no black anywhere around the ad (the 'black bars') (fix pass 7; fix pass 8: standard 320x50, no black fill)", () => {
     const src = require("fs").readFileSync("src/components/BannerAdBar.tsx", "utf8");
     // The simulator recording still showed black bands with INLINE_ADAPTIVE (a 320-wide creative
-    // in a full-width view Google fills black). Anchored adaptive creatives span the width.
-    expect(src).toMatch(/size=\{BannerAdSize\.ANCHORED_ADAPTIVE_BANNER\}/);
+    // in a full-width view Google fills black). The standard banner view is exactly its creative, so nothing is left for Google to fill black.
+    expect(src).toMatch(/size=\{BannerAdSize\.BANNER\}/);
     expect(src).not.toMatch(/size=\{BannerAdSize\.INLINE_ADAPTIVE_BANNER\}/);
     expect(src).toMatch(/slot: \{ width: "100%", alignItems: "center"/);
     expect(src).not.toMatch(/width: 320/);

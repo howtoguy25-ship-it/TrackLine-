@@ -1267,9 +1267,9 @@ export function MapScreen() {
   const idlePitchAppliedRef = useRef(false);
   useEffect(() => {
     if (!mapReady || route || idlePitchAppliedRef.current) return;
-    idlePitchAppliedRef.current = true;
-    camera.move("follow", { pitch: DEFAULT_IDLE_PITCH }, { duration: 600 });
-  }, [mapReady, route, camera]);
+    // Done only if the camera took it (a refused move used to count as done: flat for good).
+    idlePitchAppliedRef.current = camera.move("follow", { pitch: homePitchRef.current }, { duration: 600 });
+  }, [mapReady, route, camera, homePitchRef]);
 
   // ---- Where on the route the car is (nav/routeMatcher.ts) ----
   // Progress along the route, matched by distance-along-route AND direction of travel, so a
@@ -6783,6 +6783,7 @@ export function MapScreen() {
           autoTiltResetKey={autoTiltResetKey}
           initialCenter={currentLatLng ?? { latitude: -33.8688, longitude: 151.2093 }}
           initialZoom={17}
+          initialPitch={homePitch(settings.defaultMapViewStyle === "flat", DEFAULT_IDLE_PITCH)}
           onRegionChangeComplete={onRegionChangeComplete}
           onPanDrag={onMapPanDrag}
           onPress={

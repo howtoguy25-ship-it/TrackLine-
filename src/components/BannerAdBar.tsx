@@ -68,11 +68,12 @@ export function BannerAdBar() {
       <View style={[styles.slot, { height: slotHeight }]}>
         <BannerAd
           unitId={env.ads.bannerUnitId}
-          // Fix pass 8 (seen in the simulator recording): with INLINE_ADAPTIVE_BANNER Google
-          // sometimes served a 320-wide creative in the full-width slot and filled the rest of its
-          // own view black -- black bands either side of the ad. Anchored adaptive is Google's size
-          // for a banner pinned to the bottom of the screen: its creatives span the full width.
-          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          // Fix pass 8, from the simulator recordings: Google fills any part of its own view the
+          // creative doesn't cover with black. Inline adaptive (full width) gave black bands left
+          // and right of a 320-wide creative; anchored adaptive gave black strips above and below.
+          // The standard banner's view is exactly its 320x50 creative -- no black anywhere -- with
+          // the sheet's own colour either side (the container below).
+          size={BannerAdSize.BANNER}
           onSizeChange={({ height }) => setMeasured(height)}
           onAdLoaded={() => Sentry.logger.info("ads: banner loaded")}
           onAdFailedToLoad={(error) => {

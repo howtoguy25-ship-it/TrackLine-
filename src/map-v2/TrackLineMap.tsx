@@ -87,6 +87,8 @@ interface Props {
   initialCenter: LatLng;
   /** On the Google zoom scale (see geo.ts). */
   initialZoom: number;
+  /** The lean the map opens at (fix pass 8: the home view opened flat and stayed flat). */
+  initialPitch?: number;
   onRegionChangeComplete?: (region: Region, details: { isGesture: boolean }) => void;
   /** Once when the driver starts moving the map by hand. */
   onPanDrag?: () => void;
@@ -141,7 +143,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
   const Mapbox = loadMapbox();
   const mapRef = useRef<MapboxMapView | null>(null);
   const cameraRef = useRef<CameraRef | null>(null);
-  const lastCamera = useRef<CameraLike>({ center: props.initialCenter, heading: 0, pitch: 0, zoom: props.initialZoom });
+  const lastCamera = useRef<CameraLike>({ center: props.initialCenter, heading: 0, pitch: props.initialPitch ?? 0, zoom: props.initialZoom });
   const gestures = useRef(new GestureTracker());
   const [raised, setRaised] = useState(false);
   const paddingRef = useLatest(props.padding);
@@ -371,6 +373,8 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
         defaultSettings={{
           centerCoordinate: [props.initialCenter.longitude, props.initialCenter.latitude],
           zoomLevel: Math.max(0, props.initialZoom - 1),
+          // Tilted from the very first frame, so no later move has to win a race to lean it.
+          pitch: props.initialPitch ?? 0,
         }}
         // No declarative `padding` here (fix pass 8 §3): it made rnmapbox send its own padding
         // animation on every change, racing the app's camera moves -- whichever was cut short was
