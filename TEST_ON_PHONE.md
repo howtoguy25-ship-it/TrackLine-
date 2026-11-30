@@ -842,4 +842,5 @@ Delete TrackLine first, then install the new build so every permission is asked 
 14. While driving, add a stop (magnifier › Food › Add stop): the "Add this stop to your route?" view shows the whole new route through the stop, not a close-up of an empty street.
 15. Food list: the "Near me / My suburb…" chips sit right above "Sort", no empty gap.
 16. The street-name pill under the arrow shows your street within a couple of seconds of opening the app, every time — even on weak signal (it now reads the name from the map itself when the online lookup is slow). If it ever names a street you are not on, tell me which.
+17. Drive through an average-speed zone (e.g. Warrego Hwy near Fernvale, Cunningham Hwy near Ipswich, QLD): at the start you hear "Average speed zone, N kilometres" and a card appears above the speedometer — your average since the start (green at or under the limit, red over), the limit, a bar filling up and the distance to go. At the end it shows "Zone done" with your average for a few seconds. Tell me if your average looks wrong against the car's trip computer.
 

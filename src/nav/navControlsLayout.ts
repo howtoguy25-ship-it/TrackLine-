@@ -34,6 +34,9 @@ export const INFO_BANNER_HEIGHT = 44;
 export const AHEAD_BANNER_MARGIN = 12;
 export const AHEAD_BANNER_HEIGHT = 88;
 export const AHEAD_BANNER_SLIDE = 12;
+/** Waze sweep Q: the average-speed zone card, above the speed pair, exactly as wide as it. */
+export const AVG_ZONE_WIDTH = SPEEDOMETER_SIZE + SPEED_SIGN_GAP + SPEED_SIGN_SIZE;
+export const AVG_ZONE_HEIGHT = 82;
 
 /** How far the top controls (compass, sound, voice) move down to make room for a banner of this height. */
 export function aheadRoom(bannerHeight: number): number {
@@ -64,6 +67,8 @@ export interface NavLayoutInput {
   showVoice?: boolean;
   showStreetChip?: boolean;
   showInfoBanner?: boolean;
+  /** Inside an average-speed zone: its card, at the top of the left column. */
+  showAvgZone?: boolean;
   /**
    * The ahead-alert banner (above the bottom bar, full width minus 12): the bottom controls first
    * rise by `raiseBy` (0 up to the banner's height + 12), and only once they're all the way up does
@@ -87,6 +92,7 @@ export type NavControl =
   | "voice"
   | "streetChip"
   | "infoBanner"
+  | "avgZone"
   | "aheadBanner"
   | "bottomBar"
   | "topBar";
@@ -146,6 +152,12 @@ export function navControlFrames(i: NavLayoutInput): Partial<Record<NavControl, 
   let aboveY = out.speedometer.y;
   if (chipAbove && i.showStreetChip) aboveY -= CONTROL_GAP + STREET_CHIP_HEIGHT;
   if (infoAbove) aboveY -= CONTROL_GAP + INFO_BANNER_HEIGHT;
+  // The average-speed zone card tops the left column (no wider than the speed pair, so it never
+  // reaches into the centre lane where the chip and banner sit).
+  if (i.showAvgZone) {
+    aboveY -= CONTROL_GAP + AVG_ZONE_HEIGHT;
+    out.avgZone = { x: SIDE_MARGIN, y: aboveY, width: AVG_ZONE_WIDTH, height: AVG_ZONE_HEIGHT };
+  }
   const leftTop = aboveY;
   // The compass keeps its place unless a raised column leaves no room (a 4-inch phone with a
   // banner up): then it steps aside until the banner has gone.

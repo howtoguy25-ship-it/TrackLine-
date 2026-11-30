@@ -60,6 +60,8 @@ import {
 import { Text, TextInput } from "@/components/AppText";
 import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLineMap";
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
+import { sameAvgZoneView, stepAvgZone, zoneEntryPhrase, zonesOnRoute, type AvgZoneMemory, type AvgZoneView, type ZoneOnRoute } from "@/nav/averageSpeedZone";
+import { fetchAvgSpeedZones } from "@/services/averageSpeedZones";
 import { CameraController, shouldAutoRecentre, type CameraMode } from "@/map-v2/cameraController";
 import { AlertCard } from "@/components/AlertCard";
 import { MapSpotlight } from "@/components/MapSpotlight";
@@ -369,6 +371,7 @@ import { answerExit, fetchSiteData, loadExitDocs, myLastAnswer } from "@/service
 import { ExitGateCard } from "@/components/ExitGateCard";
 /** The route preview's start field while it follows the live GPS (Waze-match §1). */
 const YOUR_LOCATION_LABEL = "Your location";
+const NO_AVG_ZONES: ZoneOnRoute[] = [];
 
 const DIAGNOSTIC_DISABLE_MAPVIEW = false;
 
@@ -1980,6 +1983,51 @@ export function MapScreen() {
     route: route && navMatch ? routeLimitAt(route.polyline, route.maxSpeedsKmh, navMatch.along) : null,
     osm: speedLimitKmh != null ? { kmh: speedLimitKmh, estimated: speedLimitEstimated } : null,
   });
+  // Waze sweep Q: average-speed zones (point-to-point cameras) on the route, from OpenStreetMap,
+  // and your real average through one (nav/averageSpeedZone.ts). Fetched once per route; tracked
+  // once a second from the route matcher's position along the route. Off with the speed-camera
+  // alerts (Settings > Reports).
+  const avgZonesOn = travelMode === "driving" && alertsWhileDriving(settings, "speedCamera");
+  const routePolyline = route?.polyline ?? null;
+  const [avgZoneData, setAvgZoneData] = useState<{ polyline: LatLng[]; zones: ZoneOnRoute[] } | null>(null);
+  useEffect(() => {
+    if (!routePolyline || !avgZonesOn) return;
+    let alive = true;
+    fetchAvgSpeedZones(routePolyline)
+      .then((zones) => {
+        if (alive) setAvgZoneData({ polyline: routePolyline, zones: zonesOnRoute(zones, routePolyline) });
+      })
+      .catch(() => {}); // no answer: no zones shown (never a guess)
+    return () => {
+      alive = false;
+    };
+  }, [routePolyline, avgZonesOn]);
+  const avgZones = avgZonesOn && avgZoneData && avgZoneData.polyline === routePolyline ? avgZoneData.zones : NO_AVG_ZONES;
+  const avgZoneInputRef = useLatest({ zones: avgZones, along: route && navMatch?.onRoute ? navMatch.along : null, posted: resolvedLimit?.kmh ?? null });
+  const avgZoneMemRef = useRef<AvgZoneMemory | null>(null);
+  const avgPrevAlongRef = useRef<{ along: number; at: number } | null>(null);
+  const [avgZoneView, setAvgZoneView] = useState<AvgZoneView | null>(null);
+  const hasRoute = !!route;
+  useEffect(() => {
+    if (!hasRoute) return;
+    const tick = () => {
+      const inp = avgZoneInputRef.current;
+      const now = Date.now();
+      const prev = avgPrevAlongRef.current;
+      const r = stepAvgZone(avgZoneMemRef.current, { zones: inp.zones, alongM: inp.along, prevAlongM: prev?.along ?? null, prevNowMs: prev?.at ?? null, nowMs: now, postedKmh: inp.posted });
+      avgZoneMemRef.current = r.memory;
+      if (inp.along != null) avgPrevAlongRef.current = { along: inp.along, at: now };
+      setAvgZoneView((old) => (sameAvgZoneView(old, r.view) ? old : r.view));
+      if (r.entered) announcePhrase({ kind: "ahead", text: zoneEntryPhrase(r.entered), critical: false });
+    };
+    const t = setInterval(tick, 1000);
+    return () => {
+      clearInterval(t);
+      avgZoneMemRef.current = null;
+      avgPrevAlongRef.current = null;
+      setAvgZoneView(null);
+    };
+  }, [hasRoute, avgZoneInputRef, announcePhrase]);
   // Settings > Reports > Speed limit changes. A change into a school zone is already announced
   // as "School zone, 40", so it isn't said twice.
   const limitChangeRef = useRef<LimitChangeState>(INITIAL_LIMIT_CHANGE);
@@ -7264,6 +7312,7 @@ export function MapScreen() {
           onVoice={listenForNavCommand}
           listening={navListening}
           streetName={navRoadName}
+          avgZone={avgZoneView ? { view: avgZoneView, unit: signUnit } : null}
           banner={null}
           onBanner={() => navOptionsSheetRef.current?.expand()}
           dropBy={radarBanner && radarBannerHeight ? aheadRoomFor(radarBannerHeight) : aheadBannerUp ? aheadRoomFor(aheadBannerHeight) : 0}

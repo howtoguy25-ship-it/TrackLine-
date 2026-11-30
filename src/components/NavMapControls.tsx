@@ -7,12 +7,15 @@ import { Icon } from "@/components/ui/Icon";
 import { CompassNeedle } from "@/components/icons/MapControlIcons";
 import { navControlFrames, type Frame, type NavLayoutInput } from "@/nav/navControlsLayout";
 import type { InfoBanner } from "@/nav/infoBanner";
+import type { AvgZoneView } from "@/nav/averageSpeedZone";
+import { AverageSpeedZoneCard, type ZoneUnit } from "@/components/AverageSpeedZoneCard";
 import { BLUE, SURFACES, WHITE } from "@/theme/colors";
 
 // The floating controls while driving, each drawn exactly at the frame nav/navControlsLayout.ts
 // computes (the same maths the no-overlap layout test checks on 320-430pt phones): compass
 // top-left; audio player, sound and voice command top-right (overflowing to the left column on a
-// short phone); the street chip and the info banner between the bottom columns; the Re-centre
+// short phone); the street chip and the info banner between the bottom columns; the average-speed
+// zone card on top of the speed pair; the Re-centre
 // pill bottom-left while the map is FREE (fix pass 5 §4). Report is drawn by MapScreen from the
 // same constants.
 
@@ -44,6 +47,8 @@ interface Props {
   compassHighlighted?: boolean;
   /** A short message under the instruction bar ("North up" / "Heading up"). */
   toast?: string | null;
+  /** Inside an average-speed zone (Waze sweep Q): its card, top of the left column. */
+  avgZone?: { view: AvgZoneView; unit: ZoneUnit } | null;
 }
 
 // The top controls glide to their new place when the ahead banner comes or goes (160 ms, as the banner waits).
@@ -68,6 +73,7 @@ export function NavMapControls(p: Props) {
     showVoice: !!p.onVoice,
     showStreetChip: !!p.streetName,
     showInfoBanner: !!p.banner,
+    showAvgZone: !!p.avgZone,
     dropBy: p.dropBy ?? 0,
   };
   const f = navControlFrames(input);
@@ -134,6 +140,11 @@ export function NavMapControls(p: Props) {
       {f.recenter && p.showRecenter && p.onRecenter ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} style={at(f.recenter)}>
           <Button variant="secondary" icon="navigate" size="large" onPress={p.onRecenter} accessibilityLabel="Re-centre on my location" style={styles.recenterButton} testID="nav-recenter" />
+        </Animated.View>
+      ) : null}
+      {f.avgZone && p.avgZone ? (
+        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(300)} layout={MOVE} pointerEvents="none" style={at(f.avgZone)}>
+          <AverageSpeedZoneCard view={p.avgZone.view} unit={p.avgZone.unit} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
       {p.toast ? (

@@ -6,6 +6,20 @@ Items 1-6 DONE in code (items 1-4 earlier; item 5 owner dashboard + account reco
 branch `admin`, merged; item 6 FINAL_STATUS.md + BLOCKED.md). Final checks pasted in
 FINAL_STATUS.md. Web ships with each iOS/Android build via Actions > "Deploy web app (main website)" (DEPLOY.md > Web app). **Next step:** owner sets the real Mapbox `pk.` token in EAS `MAPBOX_PUBLIC_TOKEN` (BLOCKED.md #23 -- it currently holds placeholder text), then Claude ships it with `eas update --channel production --environment production` and checks Diagnostics. TestFlight build 203 has the map/routing fixes + Diagnostics.
 
+## Open items after fix pass 8 — 2026-11-30
+
+Merged to `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §55 items 16-17).
+- **Street pill always has a name.** Root cause: the pill's name came only from a live
+  OpenStreetMap lookup that doesn't always answer in time (it showed in 2 of 5 recordings). While
+  that lookup has no name, the map now reads the nearest named road (30 m) from its own tiles
+  under the arrow every 2 s; the OSM name wins whenever it has one. Same fallback for the driving
+  road row and the Live Activity. Test `fixPass8/streetPillFallback`.
+- **Average-speed zones (Waze sweep Q).** Zones from OSM average-speed enforcement relations
+  along the route; a card on top of the speed pair (your real average since the start, the limit,
+  progress, distance to go), spoken on entry, "Zone done" with your average at the end; off with
+  Speed camera alerts. Checked on a real Mapbox route through the Warrego Hwy zone. Test
+  `wazeSweep/averageSpeedZone`.
+
 ## Fix pass 8 + Waze review sweep — 2026-11-29
 
 Merged to `claude/go-session-0d5bup`. TestFlight build **231** (commit `806d226`); 229 and 230 were
