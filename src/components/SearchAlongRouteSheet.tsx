@@ -245,7 +245,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
   searchRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: spacing.md, minHeight: 48 },
   tiles: { gap: spacing.md, paddingVertical: spacing.sm, paddingRight: spacing.lg },
-  tilesScroll: { flexGrow: 0 },
+  // Fix pass 8 (recording): with the results list below taking the rest (flex 1), the tile row
+  // shrank and cut the bottom of its labels ("Parkina").
+  tilesScroll: { flexGrow: 0, flexShrink: 0 },
   disc: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   right: { alignItems: "flex-end", minWidth: 56 },
   cancel: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs },

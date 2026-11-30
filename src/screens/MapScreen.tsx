@@ -3902,9 +3902,11 @@ export function MapScreen() {
             : await getDirectionsForMode(currentLatLng, destinationLatLng, travelMode, [...(stopWaypointsLiveRef.current ?? []), place.location]);
         setStopPreviewPlace(place);
         setStopPreviewRoute(preview);
-        camera.fit("focus", preview.polyline, {
-          edgePadding: { top: 120, right: 60, bottom: 220, left: 60 },
+        camera.fit("focus", detailedRoutePolyline(preview), {
+          // Under the instruction card, above the confirm bar; not on top of the driving padding.
+          edgePadding: { top: insets.top + instructionCardHeight + spacing.lg, right: 48, bottom: 220, left: 48 },
           animated: true,
+          basePadding: false,
         });
       } catch (err) {
         console.warn("[map] add stop preview failed", err);
@@ -3915,7 +3917,7 @@ export function MapScreen() {
         setRerouting(false);
       }
     },
-    [currentLatLng, destinationLatLng, travelMode, settings.routeAvoid, showManoeuvreChip, stopWaypointsLiveRef, camera]
+    [currentLatLng, destinationLatLng, travelMode, settings.routeAvoid, showManoeuvreChip, stopWaypointsLiveRef, camera, insets.top, instructionCardHeight]
   );
 
   const confirmStopPreview = useCallback(() => {
@@ -4195,9 +4197,10 @@ export function MapScreen() {
       setActiveStepIndex(0);
       setRoute(fresh);
       setAcceptedSuggestionOriginalRoute(null);
-      camera.fit("focus", fresh.polyline, {
-        edgePadding: { top: 120, right: 60, bottom: 120, left: 60 },
+      camera.fit("focus", detailedRoutePolyline(fresh), {
+        edgePadding: { top: insets.top + instructionCardHeight + spacing.lg, right: 48, bottom: 160, left: 48 },
         animated: true,
+        basePadding: false,
       });
     } catch (err) {
       console.warn("[map] changing stops during nav failed", err);
@@ -4206,7 +4209,7 @@ export function MapScreen() {
     } finally {
       setRerouting(false);
     }
-  }, [currentLatLng, destinationLatLng, travelMode, settings.routeAvoid, showManoeuvreChip, camera]);
+  }, [currentLatLng, destinationLatLng, travelMode, settings.routeAvoid, showManoeuvreChip, camera, insets.top, instructionCardHeight]);
   // The bar's ✕: drops the next stop.
   const removeStopDuringNav = useCallback(() => {
     const next = stops.find((x) => !x.reached);

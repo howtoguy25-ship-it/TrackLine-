@@ -61,7 +61,8 @@ export interface EdgePadding {
 export interface MapHandle {
   animateCamera(camera: Partial<CameraLike>, options?: { duration?: number }): void;
   animateToRegion(region: Region, duration?: number): void;
-  fitToCoordinates(coords: LatLng[], options?: { edgePadding?: Partial<EdgePadding>; animated?: boolean }): void;
+  /** basePadding false: only edgePadding, not the screen's own padding (see fitPadding). */
+  fitToCoordinates(coords: LatLng[], options?: { edgePadding?: Partial<EdgePadding>; animated?: boolean; basePadding?: boolean }): void;
   getCamera(): Promise<CameraLike>;
 }
 
@@ -175,6 +176,16 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
     [props.theme, props.roadThickness, props.satellite, props.dimmed, props.labelLanguage]
   );
 
+  // Fix pass 8 (simulator recording: "Add this stop?" showed an empty street at close zoom): while
+  // driving, the screen's padding pushes the arrow low (~370 pt on top plus the bottom bar). A fit
+  // that adds its own padding on top of that left ~100 pt for a 50 km route, and Mapbox answered
+  // with a nonsense close-up. Fits shown over the drive use only their own padding.
+  const fitPadding = (p?: Partial<EdgePadding>) => ({
+    paddingTop: p?.top ?? 0,
+    paddingRight: p?.right ?? 0,
+    paddingBottom: p?.bottom ?? 0,
+    paddingLeft: p?.left ?? 0,
+  });
   const mapboxPadding = (extra?: Partial<EdgePadding>) => {
     const p = paddingRef.current;
     return {
@@ -213,7 +224,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
       if (!bounds) return;
       cameraRef.current?.setCamera({
         bounds,
-        padding: mapboxPadding(options?.edgePadding),
+        padding: options?.basePadding === false ? fitPadding(options.edgePadding) : mapboxPadding(options?.edgePadding),
         // A fit is always flat and north-up (route preview, results): no buildings in the way.
         heading: PREVIEW_HEADING,
         pitch: PREVIEW_PITCH,

@@ -34,3 +34,29 @@ describe("Food sheet: no empty gap under the area chips", () => {
     expect(src).toMatch(/chipRow: \{ flexGrow: 0, flexShrink: 0 \}/);
   });
 });
+
+describe("adding a stop while driving: the preview shows the route through it", () => {
+  // Seen in the recording: "Add this stop to your route?" over an empty street at close zoom. The
+  // fit's own padding was added on top of the driving padding (~370 pt top + the bottom bar),
+  // leaving ~100 pt for a 50 km route.
+  const read = (f: string) => require("fs").readFileSync(f, "utf8") as string;
+  it("fits over the drive use only their own padding", () => {
+    const map = read("src/map-v2/TrackLineMap.tsx");
+    expect(map).toMatch(/padding: options\?\.basePadding === false \? fitPadding\(options\.edgePadding\) : mapboxPadding\(options\?\.edgePadding\)/);
+    const screen = read("src/screens/MapScreen.tsx");
+    const fits = screen.match(/camera\.fit\("focus", detailedRoutePolyline\((preview|fresh)\), \{[\s\S]{0,260}basePadding: false,/g) ?? [];
+    expect(fits.length).toBe(2);
+  });
+  it("the driving padding plus the old fit padding left almost nothing on a 932 pt screen", () => {
+    const { navFollowPadding } = require("@/nav/navCamera") as typeof import("@/nav/navCamera");
+    const base = navFollowPadding(932, 100);
+    expect(932 - (base.top + 120) - (base.bottom + 220)).toBeLessThan(150);
+  });
+});
+
+describe("search along the route: category labels not cut off", () => {
+  it("the tile row never shrinks under the results list", () => {
+    const src = require("fs").readFileSync("src/components/SearchAlongRouteSheet.tsx", "utf8") as string;
+    expect(src).toMatch(/tilesScroll: \{ flexGrow: 0, flexShrink: 0 \}/);
+  });
+});

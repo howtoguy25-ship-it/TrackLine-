@@ -55,7 +55,7 @@ export function shouldAutoRecentre(o: { mode: CameraMode; navigating: boolean; s
 export interface CameraTarget {
   animateCamera(camera: Partial<CameraLike>, options?: { duration?: number }): void;
   animateToRegion(region: Region, duration?: number): void;
-  fitToCoordinates(coords: LatLng[], options?: { edgePadding?: Partial<{ top: number; right: number; bottom: number; left: number }>; animated?: boolean }): void;
+  fitToCoordinates(coords: LatLng[], options?: { edgePadding?: Partial<{ top: number; right: number; bottom: number; left: number }>; animated?: boolean; basePadding?: boolean }): void;
 }
 
 export class CameraController {
