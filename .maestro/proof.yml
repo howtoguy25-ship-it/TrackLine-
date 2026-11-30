@@ -9,7 +9,15 @@ appId: com.trackline.navigate
 - setLocation:
     latitude: -33.8688
     longitude: 151.2093
-- runFlow: dismiss.yml
+# First run: the Ghost-mode card, the vehicle picker and any system prompts, until the map is up.
+- repeat:
+    while:
+      notVisible: "Where to?"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
 - extendedWaitUntil:
     visible: "Where to?"
     timeout: 60000

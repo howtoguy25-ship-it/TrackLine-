@@ -6,6 +6,21 @@ appId: com.trackline.navigate
     commands:
       - runFlow:
           when:
+            visible: "Stay hidden"
+          commands:
+            - tapOn: "Stay hidden"
+      - runFlow:
+          when:
+            visible: "What's your ride\\?.*"
+          commands:
+            - tapOn: "Skip"
+      - runFlow:
+          when:
+            visible: "Skip"
+          commands:
+            - tapOn: "Skip"
+      - runFlow:
+          when:
             visible: "Allow While Using App"
           commands:
             - tapOn: "Allow While Using App"

@@ -1,0 +1,15 @@
+# Re-run the recorded Maestro proof against an existing simulator build (no rebuild).
+# Set build_id to the "Build for the iOS simulator" job's build of the commit under test.
+name: Proof recording (re-run on an existing simulator build)
+
+jobs:
+  record:
+    name: Record the proof run
+    type: maestro
+    environment: production
+    params:
+      build_id: ee7f7130-e8b2-499c-aa48-60b1a2781228
+      flow_path: ['.maestro/proof.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
