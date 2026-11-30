@@ -85,10 +85,23 @@ appId: com.trackline.navigate
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: 06-route-45km-fitted
-- tapOn: "Go now"
+# One tap only: Maestro re-taps when the screen hasn't changed yet, and that second tap landed
+# on the new driving bar and opened the ETA sheet.
+- tapOn:
+    text: "Go now"
+    retryTapIfNoChange: false
 - waitForAnimationToEnd:
     timeout: 8000
 - runFlow: dismiss.yml
+- runFlow:
+    when:
+      visible: "On your route"
+    commands:
+      - swipe:
+          start: "50%, 45%"
+          end: "50%, 98%"
+      - waitForAnimationToEnd:
+          timeout: 3000
 - takeScreenshot: 07-navigating-speed-pair
 
 # Add a stop during navigation

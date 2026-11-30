@@ -24,3 +24,13 @@ describe("red strip across the top of every screen", () => {
     expect(screen.getByTestId("alert-banner")).toBeTruthy();
   });
 });
+
+describe("Food sheet: no empty gap under the area chips", () => {
+  it("every horizontal chip row is told not to grow (a horizontal ScrollView in a column fills spare height)", () => {
+    const src: string = require("fs").readFileSync("src/components/places/NearbyPlacesSheet.tsx", "utf8");
+    const rows = src.match(/<ScrollView horizontal[^>]*>/g) ?? [];
+    expect(rows.length).toBeGreaterThanOrEqual(3);
+    for (const r of rows) expect(r).toMatch(/style=\{styles\.chipRow\}/);
+    expect(src).toMatch(/chipRow: \{ flexGrow: 0, flexShrink: 0 \}/);
+  });
+});

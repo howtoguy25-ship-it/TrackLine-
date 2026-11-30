@@ -243,19 +243,19 @@ export const NearbyPlacesSheet = forwardRef<SimpleBottomSheetRef, Props>(functio
           {query ? <Button variant="ghost" icon="close-circle" iconColor={colors.textFaint} onPress={() => setQuery("")} accessibilityLabel="Clear search" /> : null}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
           {AREAS.map((a) => (
             <Chip key={a.key} label={a.label} selected={area === a.key} onPress={() => setArea(a.key)} testID={`nearby-area-${a.key}`} />
           ))}
         </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
           <Chip label={`Sort: ${sortLabel}`} trailingIcon="chevron-down" onPress={nextSort} accessibilityLabel={`Sorted by ${sortLabel}. Change sort`} testID="nearby-sort" />
           <Chip label="Open now" selected={openNow} onPress={() => setOpenNow((v) => !v)} testID="nearby-open-now" />
           <Chip label="Top rated" selected={topRated} onPress={() => setTopRated((v) => !v)} testID="nearby-top-rated" />
           {onMoreFilters ? <Chip label="More filters" icon="options" onPress={onMoreFilters} accessibilityLabel="More filters: free, covered, accessible, EV charging" testID="nearby-more-filters" /> : null}
         </ScrollView>
         {category === "fuel" ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
             {FUEL_TYPES.map((f) => (
               <Chip key={f.key} label={f.label} selected={fuelType === f.key} onPress={() => updateSettings({ preferredFuelType: f.key })} testID={`nearby-fuel-${f.key}`} />
             ))}
@@ -408,6 +408,9 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 44, marginBottom: spacing.sm },
   searchInput: { flex: 1, fontSize: 16, color: colors.text },
   chips: { flexDirection: "row", gap: spacing.sm, paddingBottom: spacing.sm },
+  // Fix pass 8 (simulator recording): a horizontal ScrollView in a column grows to fill the spare
+  // height unless told not to -- the area chips row did, leaving a big empty gap above Sort.
+  chipRow: { flexGrow: 0, flexShrink: 0 },
   note: { fontSize: 13, color: colors.textMuted, marginBottom: spacing.xs },
   empty: { fontSize: 15, color: colors.textMuted, paddingVertical: spacing.lg, textAlign: "center" },
   error: { fontSize: 15, color: colors.danger, paddingVertical: spacing.lg, textAlign: "center" },
