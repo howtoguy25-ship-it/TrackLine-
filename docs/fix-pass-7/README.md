@@ -39,9 +39,12 @@ Five recordings in all; each one showed something the unit tests couldn't.
 | Simulator build failed to link | Google ML Kit (`rn-mlkit-ocr`) has no Apple-silicon simulator slice | Simulator builds leave that module out (`react-native.config.js`); phone builds unchanged | — |
 
 Still open / not shown here:
-- The street-name pill under the arrow showed in two of the five runs and not in this one: the name
-  comes from a live OpenStreetMap lookup that doesn't always answer in time in the simulator. To
-  check on the phone (TEST_ON_PHONE §55).
+- The street-name pill under the arrow showed in two of the five runs and not in this one. Root
+  cause: its name came only from a live OpenStreetMap lookup that doesn't always answer in time.
+  **Fixed after this recording**: while that lookup has no name, the pill reads the nearest named
+  road (within 30 m) from the map's own tiles under the arrow, every 2 s, no network
+  (`src/map/roadNameFromMap.ts`, `TrackLineMap.roadNameAt`; test
+  `__tests__/fixPass8/streetPillFallback.test.ts`). Not yet re-recorded.
 - "N Trackys around you" needs the Firebase functions deployed (`FIREBASE_SERVICE_ACCOUNT`).
 - The ad is Google's **test** ad (its own "Test mode" label and thin frame); real ads need the real
   AdMob IDs.

@@ -59,6 +59,7 @@ import {
 } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLineMap";
+import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { CameraController, shouldAutoRecentre, type CameraMode } from "@/map-v2/cameraController";
 import { AlertCard } from "@/components/AlertCard";
 import { MapSpotlight } from "@/components/MapSpotlight";
@@ -1616,6 +1617,31 @@ export function MapScreen() {
   useEffect(() => {
     if (!currentLatLng) roadTrackerRef.current.reset();
   }, [currentLatLng]);
+  // The street pill's fallback: while the OpenStreetMap lookup has no name (slow or no answer),
+  // read the nearest named road from the map's own tiles under the arrow (roadNameFromMap.ts).
+  // Every two seconds at most; the OSM name always wins when it has one.
+  const [mapRoadName, setMapRoadName] = useState<string | null>(null);
+  const hasPosition = currentLatLng !== null;
+  useEffect(() => {
+    if (currentRoadName !== null || !hasPosition) return;
+    let alive = true;
+    const read = () => {
+      const at = roadFixRef.current;
+      if (!at) return;
+      void mapRef.current
+        ?.roadNameAt({ latitude: at.latitude, longitude: at.longitude })
+        .then((name) => {
+          if (alive) setMapRoadName(name);
+        });
+    };
+    read();
+    const t = setInterval(read, MAP_ROAD_NAME_EVERY_MS);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [currentRoadName, hasPosition]);
+  const streetName = currentRoadName ?? (hasPosition ? mapRoadName : null);
 
 
   // Set once shareEta actually starts a live share for the current trip; cleared on
@@ -5332,7 +5358,7 @@ export function MapScreen() {
   // The road shown on the trip bar and the live street chip. While navigating it's read off the
   // route itself -- the street the previous step turned onto -- which is exact and costs no
   // lookup; the looked-up name fills in on the first step or where the route names no street.
-  const navRoadName = route ? roadFromRouteSteps(route.steps, activeStepIndex) ?? currentRoadName : currentRoadName;
+  const navRoadName = route ? roadFromRouteSteps(route.steps, activeStepIndex) ?? streetName : streetName;
   // Real "you've arrived at the stop" detection for a transit trip -- scoped to the FIRST
   // boarding stop of the whole journey (route.transitSummary.legs[0], see services/
   // directions.ts), which is the concrete case actually asked for: walk to the stop, then get
@@ -5841,14 +5867,14 @@ export function MapScreen() {
       instruction: step?.instruction ?? "Continue on route",
       distanceText: `${(remainingDistanceMeters / 1000).toFixed(1)} km`,
       etaText: formatDurationText(remainingDurationSeconds),
-      roadName: currentRoadName ?? "",
+      roadName: streetName ?? "",
     });
     updateLiveActivity({
       instruction: step?.instruction ?? "Continue on route",
       maneuverSymbol: maneuverToSfSymbol(step?.maneuver),
       distanceText: `${(remainingDistanceMeters / 1000).toFixed(1)} km`,
       etaText: formatDurationText(remainingDurationSeconds),
-      roadName: currentRoadName ?? "",
+      roadName: streetName ?? "",
       currentSpeedKmh: currentSpeedKmh !== null ? Math.round(currentSpeedKmh) : null,
       speedLimitKmh,
     });
@@ -5857,7 +5883,7 @@ export function MapScreen() {
     activeStepIndex,
     remainingDistanceMeters,
     remainingDurationSeconds,
-    currentRoadName,
+    streetName,
     currentSpeedKmh,
     speedLimitKmh,
   ]);
@@ -7631,7 +7657,7 @@ export function MapScreen() {
           sheetHalfHeight={whereToHeights.half}
           bottomInset={0}
           // The info pill ("N Trackys around you") borrows the street pill's slot while it shows.
-          streetPill={!anySheetOpen && !pannedAwayIdle && !pillHead ? { streetName: currentRoadName, reportsAround, stationary } : null}
+          streetPill={!anySheetOpen && !pannedAwayIdle && !pillHead ? { streetName, reportsAround, stationary } : null}
           topInset={insets.top}
           unreadCount={inboxUnreadCount}
           onMenu={() => navigation.navigate("MainMenu")}

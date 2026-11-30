@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AutoTilt, TILT_SETTLE_MS } from "@/map/tiltCurve";
+import { nearestRoadName } from "@/map/roadNameFromMap";
 import { useLatest } from "@/hooks/useLatest";
 import { BADGE_CANDIDATE_LAYER_ID, RANKED_BADGE_LAYER_ID, withRankedBadges } from "@/map/poiBadges";
 import { candidateFromFeature, rankBadges, rankedBadgeCollection, type BadgeCandidate } from "@/map/poiRanking";
@@ -15,6 +16,7 @@ import { LoadingGrid } from "@/map-v2/LoadingGrid";
 import {
   BUILDING_EXTRUSION_MIN_PITCH,
   buildingExtrusionPaint,
+  ROAD_DRAW_ORDER,
   ROAD_SCALES,
   SATELLITE_LABEL_PALETTE,
   SHIELD_IMAGE,
@@ -39,6 +41,7 @@ import {
   boundsOfRegion,
   cameraStopFrom,
   fromPosition,
+  toPosition,
   googleZoomFromMapbox,
   regionFromBounds,
   type CameraLike,
@@ -64,6 +67,8 @@ export interface MapHandle {
   /** basePadding false: only edgePadding, not the screen's own padding (see fitPadding). */
   fitToCoordinates(coords: LatLng[], options?: { edgePadding?: Partial<EdgePadding>; animated?: boolean; basePadding?: boolean }): void;
   getCamera(): Promise<CameraLike>;
+  /** The name of the road drawn under this point (the map's own tiles), or null. */
+  roadNameAt(coordinate: LatLng): Promise<string | null>;
 }
 
 export interface PoiPress {
@@ -234,6 +239,19 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
     },
     getCamera() {
       return Promise.resolve(lastCamera.current);
+    },
+    async roadNameAt(coordinate) {
+      const map = mapRef.current;
+      if (!map) return null;
+      try {
+        const [x, y] = await map.getPointInView(toPosition(coordinate));
+        const r = 40; // pt around the point
+        const fc = await map.queryRenderedFeaturesInRect([y - r, x - r, y + r, x + r], [], ROAD_DRAW_ORDER.map((cls) => `road-${cls}`));
+        const field = ((props.labelLanguage ?? "local") === "local" ? null : mapboxNameField(deviceLocale())) ?? "name";
+        return nearestRoadName((fc?.features ?? []) as never, coordinate, field);
+      } catch {
+        return null; // style still loading
+      }
     },
   }));
 
