@@ -8,7 +8,7 @@ jobs:
     type: maestro
     environment: production
     params:
-      build_id: ee7f7130-e8b2-499c-aa48-60b1a2781228
+      build_id: 2384a117-b508-4a12-81fb-fd82bfa63532
       flow_path: ['.maestro/proof.yml']
       record_screen: true
       device_identifier:
