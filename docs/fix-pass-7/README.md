@@ -44,7 +44,17 @@ Still open / not shown here:
   **Fixed after this recording**: while that lookup has no name, the pill reads the nearest named
   road (within 30 m) from the map's own tiles under the arrow, every 2 s, no network
   (`src/map/roadNameFromMap.ts`, `TrackLineMap.roadNameAt`; test
-  `__tests__/fixPass8/streetPillFallback.test.ts`). Not yet re-recorded.
+  `__tests__/fixPass8/streetPillFallback.test.ts`). **Re-recorded** on a simulator build of
+  `4d47792` (workflow run `01a22c45-b1d7-7a40-9c0a-d911d8f74655`): `11-street-pill-from-map.png`,
+  "King St" under the arrow at launch.
+- Average-speed zones (Waze sweep Q, built after this recording): not shown in a recording. The
+  EAS simulator never delivered a Queensland location to the app (four runs: `simctl location set`
+  reported success each time, but the app stayed on "Finding your real location", or stayed in
+  Sydney when started there), so the drive through the Warrego Highway zone couldn't be simulated.
+  Proven instead by tests (`__tests__/wazeSweep/averageSpeedZone.test.tsx`, real OSM relations as
+  fixtures) and a check on a real Mapbox route through the zone (matched 9.0 km / 100; a steady
+  98 km/h reads 98 throughout). Flow kept in `.maestro/proof-zone.yml`. To check on the phone
+  (TEST_ON_PHONE §55 item 17).
 - "N Trackys around you" needs the Firebase functions deployed (`FIREBASE_SERVICE_ACCOUNT`).
 - The ad is Google's **test** ad (its own "Test mode" label and thin frame); real ads need the real
   AdMob IDs.
