@@ -26,9 +26,9 @@ International orders may be subject to import duties, taxes or customs fees char
 Delivery times are estimates, not guarantees. Carrier delays, customs checks, severe weather and peak periods (such as December) can add time.
 
 **Shipping costs**
-- Australia – Standard: $5.99, or free on orders of $60 or more.
+- Australia – Standard: $6.99, or free on orders of $60 or more.
 - Australia – Express: $15.
-- Worldwide – Standard: $4.99.
+- Worldwide – Standard: $6.99.
 
 All prices are in AUD. Shipping costs are shown at checkout before you pay.
 
