@@ -8,9 +8,11 @@ appId: com.trackline.navigate
     clearState: true
     permissions:
       all: allow
+# Start exactly as the Sydney proof run does (the simulator delivers that fix reliably), then move
+# to the start of the drive on the Warrego Highway once the map is up.
 - setLocation:
-    latitude: -27.592335
-    longitude: 152.844940
+    latitude: -33.8688
+    longitude: 151.2093
 - repeat:
     while:
       notVisible: "Where to\\?.*"
@@ -19,16 +21,9 @@ appId: com.trackline.navigate
       - runFlow: dismiss.yml
       - waitForAnimationToEnd:
           timeout: 3000
-# The simulator doesn't always send a location event when the same point is set again: set a
-# point 20 m away first, then the start, so the app gets a real change either way.
 - setLocation:
-    latitude: -27.592335
-    longitude: 152.845140
-- waitForAnimationToEnd:
-    timeout: 2000
-- setLocation:
-    latitude: -27.592335
-    longitude: 152.844940
+    latitude: -33.8688
+    longitude: 151.2093
 - extendedWaitUntil:
     notVisible: "Finding your real location.*"
     timeout: 60000
@@ -36,8 +31,11 @@ appId: com.trackline.navigate
     visible: "Where to\\?.*"
     timeout: 60000
 - runFlow: dismiss.yml
+- setLocation:
+    latitude: -27.592335
+    longitude: 152.844940
 - waitForAnimationToEnd:
-    timeout: 8000
+    timeout: 10000
 # The street pill under the arrow (it reads the map's own road name if OpenStreetMap is slow).
 - takeScreenshot: z01-home-street-pill
 
