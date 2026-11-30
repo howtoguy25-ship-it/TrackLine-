@@ -1,5 +1,6 @@
 // Must be the first import: react-native-gesture-handler has to set itself up before anything
 // that uses it (bottom sheets, Reanimated gestures, swipeable rows) is loaded.
+import { startReportOutbox } from "@/reports/reportOutbox";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import React, { useEffect, useState } from "react";
 import { StatusBar } from "expo-status-bar";
@@ -96,6 +97,9 @@ function App() {
   useEffect(() => {
     loadBoxedTFLiteModel().catch(() => {});
   }, []);
+
+  // Fix pass 9 §1: reports saved while offline are sent as soon as there's a connection.
+  useEffect(() => startReportOutbox(), []);
 
   // Real, confirmed gap: expo-updates' own default behavior only ever fetches a newly
   // published OTA update in the background on a cold launch -- it does NOT apply it to the

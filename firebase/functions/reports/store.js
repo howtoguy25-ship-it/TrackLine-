@@ -7,12 +7,29 @@ const PENDING = "pendingReports";
 const ALERTS = "alerts";
 const SCORES_COL = "scores";
 const { applyScore } = require("./scores");
+const receipts = require("./receipts");
+const strikes = require("./strikes");
+const RECEIPTS = "reportReceipts";
 
 const ms = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : typeof v === "number" ? v : 0);
 
 function firestoreReportStore(db, { FieldValue, Timestamp }) {
   const ts = (m) => Timestamp.fromMillis(m);
+  const receiptRef = (uid, id) => db.collection("users").doc(uid).collection(RECEIPTS).doc(id);
+  // "My reports" (reports/receipts.js): the status only ever moves forward.
+  const setReceipt = async (tx, uid, id, change, nowMs, currentSnap) => {
+    if (!uid || !id) return;
+    const ref = receiptRef(uid, id);
+    const cur = currentSnap !== undefined ? currentSnap : await tx.get(ref);
+    const status = receipts.nextReceiptStatus(cur.exists ? cur.data().status : null, change.status);
+    tx.set(ref, { status, ...(change.reason !== undefined ? { reason: change.reason } : {}), updatedAt: ts(nowMs) }, { merge: true });
+  };
+  const reportingRef = (uid) => db.collection("users").doc(uid).collection("private").doc("reporting");
   return {
+    /** The driver's own view of their strikes / suspension (fix pass 9 §3). */
+    async writeReportingView(uid, strikeState, nowMs) {
+      await reportingRef(uid).set({ ...strikes.publicView(strikeState, nowMs), updatedAt: ts(nowMs) });
+    },
     async transact(uid, fn) {
       const ref = db.collection(STATE).doc(uid);
       return db.runTransaction(async (tx) => {
@@ -33,6 +50,17 @@ function firestoreReportStore(db, { FieldValue, Timestamp }) {
     },
     async createPending(p) {
       const ref = await db.collection(PENDING).add({ ...p, publishAt: ts(p.publishAtMs) });
+      await receiptRef(p.uid, ref.id).set({
+        source: "alert",
+        type: p.type,
+        item: p.item || null,
+        lat: p.lat,
+        lng: p.lng,
+        status: "received",
+        reason: null,
+        createdAt: ts(p.createdAtMs),
+        updatedAt: ts(p.createdAtMs),
+      });
       return ref.id;
     },
     async getPending(id) {
@@ -40,8 +68,10 @@ function firestoreReportStore(db, { FieldValue, Timestamp }) {
       const snap = await db.collection(PENDING).doc(id).get();
       return snap.exists ? snap.data() : null;
     },
-    async deletePending(id) {
+    async deletePending(id, uid) {
       await db.collection(PENDING).doc(id).delete();
+      // Undone: it was never sent as far as the driver is concerned.
+      if (uid) await receiptRef(uid, id).delete().catch(() => {});
     },
     /** A second report of the same thing counts as that driver saying "Still here". */
     async mergeInto(alertId, uid, nowMs) {
@@ -85,7 +115,8 @@ function firestoreReportStore(db, { FieldValue, Timestamp }) {
         const stateSnap = await tx.get(stateRef);
         const reporterScoreRef = db.collection(SCORES_COL).doc(d.createdBy);
         const voterScoreRef = db.collection(SCORES_COL).doc(voterUid);
-        const [reporterScore, voterScore] = await Promise.all([tx.get(reporterScoreRef), tx.get(voterScoreRef)]);
+        const reporterReceiptRef = receiptRef(d.createdBy, alertId);
+        const [reporterScore, voterScore, reporterReceipt] = await Promise.all([tx.get(reporterScoreRef), tx.get(voterScoreRef), tx.get(reporterReceiptRef)]);
         const alert = { type: d.type, item: d.item, permanent: !!d.permanent, confirmCount: d.confirmCount || 0, createdAtMs: ms(d.createdAt), expiresAtMs: ms(d.expiresAt), notThere: d.notThere || 0 };
         const r = applyVote(alert, vote, nowMs);
         if (r.action === "delete") tx.delete(alertRef);
@@ -98,11 +129,19 @@ function firestoreReportStore(db, { FieldValue, Timestamp }) {
           });
         }
         const state = stateSnap.exists ? stateSnap.data() : newReporterState();
-        tx.set(stateRef, { ...state, trust: clampTrust((state.trust ?? 50) + r.trustDelta) });
+        // Removed by other drivers as not there: a strike for the reporter (fix pass 9 §3).
+        let strikeState = state.strikeState;
+        if (r.action === "delete") {
+          strikeState = strikes.addStrike(state.strikeState, { kind: "false_report", reportId: alertId, atMs: nowMs }).state;
+          tx.set(reportingRef(d.createdBy), { ...strikes.publicView(strikeState, nowMs), updatedAt: ts(nowMs) });
+        }
+        tx.set(stateRef, { ...state, ...(strikeState ? { strikeState } : {}), trust: clampTrust((state.trust ?? 50) + r.trustDelta) });
         // Points: the voter for helping, the reporter when confirmed (or less when it's removed).
         tx.set(voterScoreRef, applyScore(voterScore.exists ? voterScore.data() : null, "vote", nowMs));
         const reporterEvent = vote === "confirm" ? "confirmedByOther" : r.action === "delete" ? "reportRemoved" : null;
         if (reporterEvent) tx.set(reporterScoreRef, applyScore(reporterScore.exists ? reporterScore.data() : null, reporterEvent, nowMs));
+        const change = receipts.receiptForVote(vote, r.action);
+        if (change && reporterReceipt.exists) await setReceipt(tx, d.createdBy, alertId, change, nowMs, reporterReceipt);
         return r.action;
       });
     },
@@ -122,12 +161,23 @@ function firestoreReportStore(db, { FieldValue, Timestamp }) {
         const snap = await tx.get(ref);
         if (!snap.exists) return "gone";
         const d = snap.data();
+        const receiptSnap = d.createdBy ? await tx.get(receiptRef(d.createdBy, alertId)) : null;
+        const reporterStateRef = d.createdBy ? db.collection(STATE).doc(d.createdBy) : null;
+        const reporterState = reporterStateRef ? await tx.get(reporterStateRef) : null;
         const r = moderate({ type: d.type, item: d.item }, approve, nowMs);
         if (r.action === "delete") tx.delete(ref);
         else if (r.action === "update") {
           tx.update(ref, { permanent: true, awaitingApproval: false, expiresAt: ts(r.patch.expiresAtMs), approvedAt: ts(nowMs), approvedBy: adminUid });
         }
         tx.set(db.collection("moderationLog").doc(), { alertId, item: d.item || null, approve: !!approve, by: adminUid, at: ts(nowMs) });
+        if (receiptSnap && receiptSnap.exists) await setReceipt(tx, d.createdBy, alertId, receipts.receiptForModeration(!!approve), nowMs, receiptSnap);
+        // Turned down by a moderator: a strike (fix pass 9 §3).
+        if (!approve && reporterStateRef) {
+          const st = reporterState && reporterState.exists ? reporterState.data() : newReporterState();
+          const strikeState = strikes.addStrike(st.strikeState, { kind: "rejected", reportId: alertId, atMs: nowMs }).state;
+          tx.set(reporterStateRef, { ...st, strikeState });
+          tx.set(reportingRef(d.createdBy), { ...strikes.publicView(strikeState, nowMs), updatedAt: ts(nowMs) });
+        }
         return r.action;
       });
     },

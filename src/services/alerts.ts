@@ -11,7 +11,7 @@ import {
   updateDoc,
   where,
   increment,
-  addDoc,
+  setDoc,
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -89,6 +89,7 @@ export type ReportResult =
 export class ReportRefused extends Error {
   constructor(public reason: string, message: string, public until?: number) {
     super(message);
+    this.name = "ReportRefused";
   }
 }
 
@@ -117,7 +118,7 @@ export async function submitReport(
   location: { latitude: number; longitude: number },
   from: { latitude: number; longitude: number },
   uid: string,
-  options: { customTtlMs?: number | null; comment?: string | null; reporterName?: string | null; item?: string | null; closure?: import("@/nav/closures").ClosureDetails | null } = {}
+  options: { customTtlMs?: number | null; comment?: string | null; reporterName?: string | null; item?: string | null; closure?: import("@/nav/closures").ClosureDetails | null; clientId?: string | null } = {}
 ): Promise<ReportResult> {
   try {
     return await submitReportOnce(type, location, from, uid, options);
@@ -134,7 +135,7 @@ async function submitReportOnce(
   location: { latitude: number; longitude: number },
   from: { latitude: number; longitude: number },
   uid: string,
-  options: { customTtlMs?: number | null; comment?: string | null; reporterName?: string | null; item?: string | null; closure?: import("@/nav/closures").ClosureDetails | null } = {}
+  options: { customTtlMs?: number | null; comment?: string | null; reporterName?: string | null; item?: string | null; closure?: import("@/nav/closures").ClosureDetails | null; clientId?: string | null } = {}
 ): Promise<ReportResult> {
   const trimmed = options.comment?.trim();
   const comment = trimmed && !containsBlockedLanguage(trimmed) ? clampToWordLimit(trimmed) : undefined;
@@ -156,7 +157,7 @@ async function submitReportOnce(
   } catch (err) {
     const e = err as { code?: string; message?: string; details?: { reason?: string; until?: number } };
     if (e.code && NOT_DEPLOYED.has(e.code)) {
-      const alertId = await reportAlert(type, location, uid, options.customTtlMs, options.comment, options.reporterName, options.item);
+      const alertId = await reportAlert(type, location, uid, options.customTtlMs, options.comment, options.reporterName, options.item, options.clientId);
       return { kind: "direct", alertId };
     }
     if (e.details?.reason) throw new ReportRefused(e.details.reason, e.message ?? "Report refused.", e.details.until);
@@ -202,7 +203,9 @@ export async function reportAlert(
   // firestore.rules checks it equals their auth token's name. Null = "by anonymous".
   reporterName?: string | null,
   // Settings > Reports item (stop sign camera, narrow bridge...); absent = the type's own.
-  item?: string | null
+  item?: string | null,
+  // Made on the phone (fix pass 9 §1) so an offline retry can't post the same report twice.
+  clientId?: string | null
 ): Promise<string> {
   const now = Date.now();
   const geohash = encodeGeohash(location.latitude, location.longitude, 9);
@@ -214,7 +217,8 @@ export async function reportAlert(
       ? clampToWordLimit(trimmedComment)
       : undefined;
 
-  const ref = await addDoc(collection(db, ALERTS_COLLECTION), {
+  const ref = clientId ? doc(db, ALERTS_COLLECTION, clientId) : doc(collection(db, ALERTS_COLLECTION));
+  const write = setDoc(ref, {
     type,
     lat: location.latitude,
     lng: location.longitude,
@@ -233,6 +237,15 @@ export async function reportAlert(
     // is left off rather than cut, so the report says "by anonymous".
     ...(reporterName && reporterName.trim() && reporterName.length <= 40 ? { reporterName } : {}),
   });
+  try {
+    await write;
+  } catch (err) {
+    // A retry of a report whose first send did land (the answer was lost): the rules refuse the
+    // second write as an edit; it's already there and it's this driver's, so it's sent.
+    const existing = await getDoc(ref).catch(() => null);
+    if (existing?.exists() && existing.data().createdBy === uid) return ref.id;
+    throw err;
+  }
 
   return ref.id;
 }

@@ -52,8 +52,9 @@ describe("spoken reports", () => {
   it("MapScreen: a spoken report is sent with the server's rules, said back, with the 3 s Undo", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     expect(src).toMatch(/const spokenReport = parseVoiceReport\(text\);\n\s*if \(spokenReport\) return void sendVoiceReport\(spokenReport\);/);
-    expect(src).toMatch(/await submitReport\(r\.type, currentLatLng, currentLatLng, user\.uid/);
-    expect(src).toMatch(/announcePhrase\(\{ kind: "said", text: result\.kind === "merged" \? `\$\{r\.label\} confirmed` : r\.spoken \}\)/);
+    // Fix pass 9 §1: through the report outbox (sent now, or kept and sent when back online).
+    expect(src).toMatch(/await sendReport\(user\.uid, r\.label, \{\s*kind: "alert",\s*type: r\.type,\s*at: currentLatLng,\s*from: currentLatLng/);
+    expect(src).toMatch(/announcePhrase\(\{ kind: "said", text: !result \? "Saved, it'll send when you're back online" : result\.kind === "merged" \? `\$\{r\.label\} confirmed` : r\.spoken \}\)/);
     expect(src).toMatch(/setPendingReport\(\{ result, type: r\.type, label: r\.label/);
   });
 });

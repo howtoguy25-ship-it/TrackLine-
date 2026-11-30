@@ -219,6 +219,7 @@ export function MainMenuScreen() {
         />
         <MenuRow icon="star" label="Points & badges" onPress={() => navigation.navigate("Points")} />
         <MenuRow icon="time" label="Trip history" onPress={() => navigation.navigate("TripHistory")} />
+        <MenuRow icon="flag" label="My reports" onPress={() => navigation.navigate("MyReports")} />
         {/* Moved here from the old "Map tools" panel on the map. */}
         <MenuRow
           icon="videocam-outline"

@@ -27,13 +27,19 @@ export function ReportUndoBar({ type, label, untilMs, onUndo, onDone, bottom }: 
       <View style={[styles.icon, { backgroundColor: ALERT_COLORS[type] }]}>
         <AlertTypeGlyph type={type} size={16} color="#FFFFFF" />
       </View>
-      <Text style={styles.text}>{`${name} reported · ${Math.ceil(left / 1000)}`}</Text>
+      {/* Fix pass 9 §1: a clear "it's with us" the moment the server has it. */}
+      <View style={styles.textCol}>
+        <Text style={styles.text} testID="report-sent-toast">Report sent — thanks</Text>
+        <Text style={styles.sub}>{`${name} · undo in ${Math.ceil(left / 1000)}`}</Text>
+      </View>
       <Button variant="secondary" label="Undo" onPress={onUndo} accessibilityLabel={`Undo ${name} report`} testID="report-undo" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  textCol: { flex: 1 },
+  sub: { color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: "600", marginTop: 1 },
   bar: {
     position: "absolute",
     left: spacing.md,

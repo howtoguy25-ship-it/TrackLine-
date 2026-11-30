@@ -2,6 +2,7 @@
 // undo window, and what a "Still here" / "Not there" vote does. Pure decisions + a small store
 // interface, so the same code runs against an in-memory store in tests and Firestore in
 // production (index.js: submitReport, undoReport, publishPendingReport, applyReportVote).
+const strikes = require("./strikes");
 const POLICY = require("./policy.json");
 
 const MIN = 60_000;
@@ -49,6 +50,12 @@ function metres(a, b) {
 const isCoord = (p) => p && typeof p.lat === "number" && typeof p.lng === "number" && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
 
 /** Fresh state for a reporter who has never reported. */
+/** "5 Dec 2026" -- the date a suspension ends, as the driver reads it. */
+function dateLabel(ms) {
+  const d = new Date(ms);
+  return `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
 function newReporterState() {
   return { log: [], undos: [], blockUntil: 0, lastBlockAt: 0, trust: POLICY.trust.start };
 }
@@ -77,6 +84,9 @@ function decide({ uid, input, state, nearby, nowMs }) {
   if (metres(input.at, input.from) > POLICY.maxDistanceFromDriverM) {
     return reject("too-far", `You can only report within ${POLICY.maxDistanceFromDriverM / 1000} km of where you are.`);
   }
+  // Fix pass 9 §3: a suspension from strikes (reports/strikes.js) pauses reporting until a date.
+  const suspended = strikes.suspendedUntil(s.strikeState, nowMs);
+  if (suspended > nowMs) return reject("suspended", `Reporting paused until ${dateLabel(suspended)}.`, { until: suspended });
   if (s.blockUntil > nowMs) return reject("blocked", "Too many reports in a short time. Try again later.", { until: s.blockUntil });
   // A ban set from the owner dashboard (users.reportBan): 1 h / 24 h / 7 d / permanent.
   if (s.reportBanPermanent || (s.reportBanUntil || 0) > nowMs) {
@@ -90,7 +100,10 @@ function decide({ uid, input, state, nearby, nowMs }) {
     const minutes = repeat ? POLICY.burst.repeatBlockMinutes : POLICY.burst.firstBlockMinutes;
     s.blockUntil = nowMs + minutes * MIN;
     s.lastBlockAt = nowMs;
-    return reject("blocked", "Too many reports in a short time. Try again later.", { until: s.blockUntil });
+    // A spam burst is a strike (fix pass 9 §3): a warning, or a suspension after 3 warnings.
+    const struck = strikes.addStrike(s.strikeState, { kind: "spam_burst", atMs: nowMs });
+    s.strikeState = struck.state;
+    return reject("blocked", "Too many reports in a short time. Try again later.", { until: s.blockUntil, notice: struck.notice });
   }
   if (inLast(60 * MIN) >= POLICY.maxPerHour) return reject("hourly-limit", `Up to ${POLICY.maxPerHour} reports an hour.`);
   if (s.log.length >= POLICY.maxPerDay) return reject("daily-limit", `Up to ${POLICY.maxPerDay} reports a day.`);
@@ -279,7 +292,9 @@ async function submit(store, { uid, data, reporterName, nowMs }) {
     return { state: next, decision };
   });
   const d = result.decision;
-  if (d.action === "reject") throw new ReportError(d.code, d.message, d.until ? { until: d.until } : {});
+  // A strike was added (a spam burst): the driver's own view of their reporting standing.
+  if (d.notice && store.writeReportingView) await store.writeReportingView(uid, result.state.strikeState, nowMs);
+  if (d.action === "reject") throw new ReportError(d.code, d.message, { ...(d.until ? { until: d.until } : {}), ...(d.notice ? { notice: d.notice } : {}) });
   if (d.action === "merge") {
     await store.mergeInto(d.alertId, uid, nowMs);
     return { merged: true, alertId: d.alertId };
@@ -311,8 +326,8 @@ async function undo(store, { uid, pendingId, nowMs }) {
     return { state: out.state, out };
   });
   if (!r.out.ok) throw new ReportError(r.out.code, r.out.message);
-  await store.deletePending(pendingId);
+  await store.deletePending(pendingId, uid);
   return { undone: true };
 }
 
-module.exports = { closureOf, POLICY, ReportError, metres, encodeGeohash, itemPolicy, itemOf, moderate, DEFAULT_ITEM, decide, decideUndo, alertFromPending, applyVote, clampTrust, newReporterState, submit, undo, validateInput };
+module.exports = { dateLabel, closureOf, POLICY, ReportError, metres, encodeGeohash, itemPolicy, itemOf, moderate, DEFAULT_ITEM, decide, decideUndo, alertFromPending, applyVote, clampTrust, newReporterState, submit, undo, validateInput };

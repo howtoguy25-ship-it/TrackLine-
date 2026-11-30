@@ -102,6 +102,8 @@ exports.createRevCheckCheckout = onCall(async (request) => {
 });
 
 const BATCH_SIZE = 400;
+const reportReceipts = require("./reports/receipts");
+const reportStrikes = require("./reports/strikes");
 
 /**
  * Runs every 15 minutes and deletes any alert whose expiresAt has passed. Alerts are
@@ -154,7 +156,7 @@ const reportStore = () => firestoreReportStore(getFirestore(), { FieldValue, Tim
 function reportHttpsError(err) {
   if (err instanceof reportsCore.ReportError) {
     const code = ["blocked", "hourly-limit", "daily-limit", "undo-limit"].includes(err.code) ? "resource-exhausted" : err.code === "not-found" ? "not-found" : "failed-precondition";
-    return new HttpsError(code, err.message, { reason: err.code, ...(err.until ? { until: err.until } : {}) });
+    return new HttpsError(code, err.message, { reason: err.code, ...(err.until ? { until: err.until } : {}), ...(err.notice ? { notice: err.notice } : {}) });
   }
   return err;
 }
@@ -184,6 +186,22 @@ exports.publishPendingReport = onDocumentCreated("pendingReports/{id}", async (e
   const wait = Math.max(0, Math.min(10_000, data.publishAtMs - Date.now())) + 250;
   await sleep(wait);
   await reportStore().publish(event.params.id);
+});
+
+// Fix pass 9 §3: a driver appeals a reporting suspension. Logged for the admin "Appeals" list
+// (the app also opens an email to support with the same details). At most 3 a day.
+exports.logReportAppeal = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const d = request.data || {};
+  const reason = typeof d.reason === "string" ? d.reason.slice(0, 80) : null;
+  const text = typeof d.text === "string" ? d.text.slice(0, 2000) : "";
+  const reportIds = Array.isArray(d.reportIds) ? d.reportIds.filter((x) => typeof x === "string").slice(0, 20).map((x) => x.slice(0, 40)) : [];
+  const db = getFirestore();
+  const since = Date.now() - 24 * 3600 * 1000;
+  const recent = await db.collection("reportAppeals").where("uid", "==", request.auth.uid).where("createdAtMs", ">", since).limit(5).get();
+  if (recent.size >= 3) throw new HttpsError("resource-exhausted", "You've sent 3 appeals today. We'll reply by email.");
+  const ref = await db.collection("reportAppeals").add({ uid: request.auth.uid, reason, text, reportIds, status: "open", createdAtMs: Date.now() });
+  return { appealId: ref.id };
 });
 
 // Admin: fixed cameras / road features waiting for approval (also confirmable by 3 drivers).
@@ -1481,9 +1499,46 @@ exports.syncRoadReport = onDocumentWritten("roadFeatureReports/{reportId}", asyn
   const id = event.params.reportId;
   const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
   const feature = after ? roadReportsCore.toCommunityFeature(id, after) : null;
-  const ref = getFirestore().doc(`communityRoadFeatures/${id}`);
+  const db = getFirestore();
+  const ref = db.doc(`communityRoadFeatures/${id}`);
   if (feature) await ref.set({ ...feature, updatedAt: FieldValue.serverTimestamp() });
   else await ref.delete().catch(() => {});
+  // Turned down (a moderator or the report agent): a strike for the reporter (fix pass 9 §3).
+  const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
+  if (after && after.status === "rejected" && (!before || before.status !== "rejected") && typeof after.reportedBy === "string" && after.reportedBy && !after.noStrike) {
+    const stateRef = db.doc(`reporterState/${after.reportedBy}`);
+    await db.runTransaction(async (tx) => {
+      const st = await tx.get(stateRef);
+      const cur = st.exists ? st.data() : {};
+      const out = reportStrikes.addStrike(cur.strikeState, { kind: "rejected", reportId: id, atMs: Date.now() });
+      tx.set(stateRef, { strikeState: out.state }, { merge: true });
+      tx.set(db.doc(`users/${after.reportedBy}/private/reporting`), { ...reportStrikes.publicView(out.state, Date.now()), updatedAtMs: Date.now() });
+    });
+  }
+  // "My reports": the reporter's receipt follows the report's status (reports/receipts.js).
+  if (after && typeof after.reportedBy === "string" && after.reportedBy) {
+    const receiptRef = db.doc(`users/${after.reportedBy}/reportReceipts/${id}`);
+    await db.runTransaction(async (tx) => {
+      const cur = await tx.get(receiptRef);
+      const status = reportReceipts.nextReceiptStatus(cur.exists ? cur.data().status : null, reportReceipts.statusForRoadReport(after.status));
+      const reason = after.status === "rejected" ? after.decisionReason || "Not accepted after review." : null;
+      tx.set(
+        receiptRef,
+        {
+          source: "road",
+          kind: after.kind,
+          label: reportReceipts.roadReportLabel(after),
+          lat: typeof after.lat === "number" ? after.lat : null,
+          lng: typeof after.lng === "number" ? after.lng : null,
+          status,
+          reason,
+          ...(cur.exists ? {} : { createdAt: after.createdAt || FieldValue.serverTimestamp() }),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------------------------

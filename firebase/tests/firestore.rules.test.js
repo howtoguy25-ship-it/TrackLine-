@@ -549,6 +549,21 @@ describe("vehicle full check (reports, credits, purchases, cache, provider costs
   });
 });
 
+describe("users/{uid}/reportReceipts (My reports, fix pass 9 §1)", () => {
+  test("the owner can read their receipts; nobody else can; nobody can write one from the app", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users/rx-owner/reportReceipts/r1"), { status: "received" });
+    });
+    const owner = testEnv.authenticatedContext("rx-owner").firestore();
+    const other = testEnv.authenticatedContext("rx-other").firestore();
+    await assertSucceeds(getDoc(doc(owner, "users/rx-owner/reportReceipts/r1")));
+    await assertSucceeds(getDocs(collection(owner, "users/rx-owner/reportReceipts")));
+    await assertFails(getDoc(doc(other, "users/rx-owner/reportReceipts/r1")));
+    await assertFails(setDoc(doc(owner, "users/rx-owner/reportReceipts/r2"), { status: "fixed" }));
+    await assertFails(updateDoc(doc(owner, "users/rx-owner/reportReceipts/r1"), { status: "fixed" }));
+  });
+});
+
 describe("users/{uid}/plannedDrives (Plan a drive)", () => {
   const place = (name, lat, lng) => ({ name, address: "NSW", lat, lng });
   const drive = (extra = {}) => ({

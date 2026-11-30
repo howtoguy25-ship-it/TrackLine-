@@ -3,7 +3,7 @@
 // confirmRoadReport / syncRoadReport): a report is live after 3 other drivers confirm it, or the
 // project owner approves it. Nothing a single driver files changes what anyone else sees.
 
-import { addDoc, collection, doc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { db } from "@/services/firebase";
 import { tileKey, tilesAround } from "@/schoolZones/zoneStore";
 import { asCommunityFeature, type CommunityFeature } from "@/schoolZones/communityZones";
@@ -41,8 +41,33 @@ export function buildRoadReport(uid: string, at: { latitude: number; longitude: 
   };
 }
 
-export async function submitRoadReport(uid: string, at: { latitude: number; longitude: number }, heading: number | null, input: RoadReportInput): Promise<void> {
-  await addDoc(collection(db, "roadFeatureReports"), { ...buildRoadReport(uid, at, heading, input), createdAt: serverTimestamp() });
+/** A new report id, made on the phone so a retry after a dropped connection can't file it twice. */
+export function newRoadReportId(): string {
+  return doc(collection(db, "roadFeatureReports")).id;
+}
+
+/**
+ * Files the report under `id` (newRoadReportId). Returns the id once the server has it (the
+ * acknowledgement saved in "My reports"). Sending the same id again is safe: if the first try
+ * actually landed, the second is refused as an update -- then it reads the report back and, if
+ * it's this driver's, counts as sent.
+ */
+export async function submitRoadReport(
+  uid: string,
+  at: { latitude: number; longitude: number },
+  heading: number | null,
+  input: RoadReportInput,
+  id: string = newRoadReportId()
+): Promise<string> {
+  const ref = doc(db, "roadFeatureReports", id);
+  try {
+    await setDoc(ref, { ...buildRoadReport(uid, at, heading, input), createdAt: serverTimestamp() });
+  } catch (err) {
+    const existing = await getDoc(ref).catch(() => null);
+    if (existing?.exists() && existing.data().reportedBy === uid) return id;
+    throw err;
+  }
+  return id;
 }
 
 export function reportSummary(d: Record<string, unknown>): string {

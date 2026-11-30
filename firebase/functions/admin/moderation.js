@@ -1,11 +1,29 @@
 // Dashboard > Moderation: driver reports, map edits (school zones / speed limits), place photos,
 // map chats / names, and the spam view. Every action is audited.
 const { BadInput, requireReason, str } = require("./staff");
+const strikes = require("../reports/strikes");
 const { banPatch } = require("./users");
 const { flagText } = require("./profanity");
 
 const ms = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : typeof v === "number" ? v : null);
 const HOUR = 60 * 60 * 1000;
+
+
+/**
+ * What a road report says, for the moderation lists. The app files a wrong limit as postedKmh
+ * (+ shownKmh) and a missing zone as speed/unit/windows; the lists used to read a "speedLimit"
+ * field nothing writes, so every wrong-limit report showed with no limit (fix pass 9 §1).
+ */
+function roadReportDetail(r) {
+  const speedLimit = typeof r.postedKmh === "number" ? r.postedKmh : typeof r.speed === "number" ? r.speed : r.speedLimit ?? null;
+  let detail = r.detail || r.note || null;
+  if (!detail) {
+    if (r.kind === "speed_limit_wrong") detail = `Posted ${r.postedKmh ?? "?"} km/h${typeof r.shownKmh === "number" ? `, app showed ${r.shownKmh}` : ""}`;
+    else if (r.kind === "school_zone_missing") detail = `School zone ${r.speed ?? "?"} ${r.unit || "km/h"}${Array.isArray(r.windows) ? `, ${r.windows.join(", ")}` : ""}`;
+    else if (r.kind === "school_zone_wrong") detail = r.reason === "not_here" ? "No school zone here" : r.reason === "wrong_hours" ? "Hours are wrong" : r.reason === "wrong_speed" ? "Speed is wrong" : null;
+  }
+  return { speedLimit, shownKmh: typeof r.shownKmh === "number" ? r.shownKmh : null, detail };
+}
 
 function km(a, b) {
   const r = (d) => (d * Math.PI) / 180;
@@ -78,7 +96,7 @@ function moderationOps({ reportStore, POLICY, encodeGeohash }) {
           if (!a.permanent && ms(a.expiresAt) != null && ms(a.expiresAt) < ctx.nowMs) continue;
           reports.push({ id: d.id, type: a.type, item: a.item || null, lat: a.lat, lng: a.lng, comment: a.comment || null, permanent: !!a.permanent, awaitingApproval: !!a.awaitingApproval, confirmCount: a.confirmCount || 0, notThere: a.notThere || 0, createdAtMs: ms(a.createdAt) });
         }
-        const mapEdits = road.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => inBox(box, r)).map((r) => ({ id: r.id, kind: r.kind, lat: r.lat, lng: r.lng, speedLimit: r.speedLimit ?? null, confirmCount: r.confirmCount || 0 }));
+        const mapEdits = road.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => inBox(box, r)).map((r) => ({ id: r.id, kind: r.kind, lat: r.lat, lng: r.lng, ...roadReportDetail(r), confirmCount: r.confirmCount || 0 }));
         return { reports: reports.slice(0, 400), mapEdits };
       },
     },
@@ -168,6 +186,57 @@ function moderationOps({ reportStore, POLICY, encodeGeohash }) {
         return { ok: true, ...patch };
       },
     },
+    // Fix pass 9 §3: appeals drivers sent (also by email), newest first, with their standing.
+    reportAppeals: {
+      perm: "moderation.read",
+      run: async (ctx) => {
+        const snap = await ctx.db.collection("reportAppeals").orderBy("createdAtMs", "desc").limit(200).get();
+        const rows = await Promise.all(
+          snap.docs.map(async (d) => {
+            const a = d.data();
+            const st = await ctx.db.doc(`reporterState/${a.uid}`).get();
+            const view = strikes.publicView(st.exists ? st.data().strikeState : null, ctx.nowMs);
+            return { id: d.id, uid: a.uid, reason: a.reason || null, text: a.text || null, reportIds: a.reportIds || [], createdAtMs: a.createdAtMs || null, status: a.status || "open", strikes: view.strikes, suspendedUntilMs: view.suspendedUntilMs };
+          })
+        );
+        return { appeals: rows };
+      },
+    },
+    // Lift (untilMs null) or shorten a reporting suspension. Audit-logged with the reason.
+    setReportSuspension: {
+      perm: "moderation.act",
+      run: async (ctx) => {
+        const uid = str(ctx.data, "uid");
+        const reason = requireReason(ctx.data);
+        const untilMs = typeof ctx.data.untilMs === "number" ? ctx.data.untilMs : null;
+        const ref = ctx.db.doc(`reporterState/${uid}`);
+        const snap = await ref.get();
+        const st = snap.exists ? snap.data() : {};
+        const next = strikes.changeSuspension(st.strikeState, { untilMs, nowMs: ctx.nowMs, by: ctx.actor.uid, reason });
+        if (!next) throw new BadInput("This driver isn't suspended.", "failed-precondition");
+        await ref.set({ strikeState: next }, { merge: true });
+        await ctx.db.doc(`users/${uid}/private/reporting`).set({ ...strikes.publicView(next, ctx.nowMs), updatedAtMs: ctx.nowMs });
+        if (typeof ctx.data.appealId === "string" && ctx.data.appealId) await ctx.db.doc(`reportAppeals/${ctx.data.appealId}`).set({ status: untilMs ? "shortened" : "lifted", decidedBy: ctx.actor.uid, decidedAtMs: ctx.nowMs }, { merge: true });
+        await ctx.audit({ action: "moderation.reportSuspension", target: uid, before: { suspendedUntilMs: strikes.suspendedUntil(st.strikeState, ctx.nowMs) }, after: { suspendedUntilMs: strikes.suspendedUntil(next, ctx.nowMs) }, reason });
+        return { ok: true, suspendedUntilMs: strikes.suspendedUntil(next, ctx.nowMs) };
+      },
+    },
+    // Confirmed abuse: a strike from a moderator (a warning, or the next suspension).
+    strikeReporter: {
+      perm: "moderation.act",
+      run: async (ctx) => {
+        const uid = str(ctx.data, "uid");
+        const reason = requireReason(ctx.data);
+        const ref = ctx.db.doc(`reporterState/${uid}`);
+        const snap = await ref.get();
+        const st = snap.exists ? snap.data() : {};
+        const out = strikes.addStrike(st.strikeState, { kind: "abuse", reportId: typeof ctx.data.reportId === "string" ? ctx.data.reportId : null, atMs: ctx.nowMs });
+        await ref.set({ strikeState: out.state }, { merge: true });
+        await ctx.db.doc(`users/${uid}/private/reporting`).set({ ...strikes.publicView(out.state, ctx.nowMs), updatedAtMs: ctx.nowMs });
+        await ctx.audit({ action: "moderation.strikeReporter", target: uid, before: null, after: out.notice, reason });
+        return { ok: true, notice: out.notice };
+      },
+    },
     mapEdits: {
       perm: "moderation.read",
       run: async (ctx) => {
@@ -176,7 +245,7 @@ function moderationOps({ reportStore, POLICY, encodeGeohash }) {
           ctx.db.collection("placeReports").limit(200).get(),
         ]);
         return {
-          roadReports: road.docs.map((d) => ({ id: d.id, kind: d.data().kind, lat: d.data().lat, lng: d.data().lng, confirmCount: d.data().confirmCount || 0, detail: d.data().detail || d.data().note || null, speedLimit: d.data().speedLimit ?? null, reportedBy: d.data().reportedBy, createdAtMs: ms(d.data().createdAt) })),
+          roadReports: road.docs.map((d) => ({ id: d.id, kind: d.data().kind, lat: d.data().lat, lng: d.data().lng, confirmCount: d.data().confirmCount || 0, ...roadReportDetail(d.data()), reportedBy: d.data().reportedBy, createdAtMs: ms(d.data().createdAt) })),
           placeReports: place.docs.filter((d) => !d.data().resolution).map((d) => ({ id: d.id, placeId: d.data().placeId, reason: d.data().reason, note: d.data().note || null, reportedBy: d.data().reportedBy, createdAtMs: ms(d.data().createdAt) })),
         };
       },
@@ -219,7 +288,7 @@ function moderationOps({ reportStore, POLICY, encodeGeohash }) {
         const snap = await ref.get();
         if (!snap.exists) throw new BadInput("No such map edit.", "not-found");
         const status = approve ? "approved" : "rejected";
-        await ref.update({ status, decidedBy: ctx.actor.uid, decidedAtMs: ctx.nowMs });
+        await ref.update({ status, decidedBy: ctx.actor.uid, decidedAtMs: ctx.nowMs, decisionReason: reason });
         await ctx.audit({ action: "moderation.mapEdit", target: id, before: { status: snap.data().status }, after: { status }, reason });
         return { ok: true, status };
       },
@@ -295,4 +364,5 @@ function moderationOps({ reportStore, POLICY, encodeGeohash }) {
   };
 }
 
-module.exports = { moderationOps, filterReports, priority, parseBox, inBox, checkMove, MAX_MOVE_KM };
+module.exports = {
+  roadReportDetail, moderationOps, filterReports, priority, parseBox, inBox, checkMove, MAX_MOVE_KM };

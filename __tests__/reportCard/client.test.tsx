@@ -14,14 +14,17 @@ import { getParkingSpot, setParkingSpot, clearParkingSpot } from "@/services/par
 
 const mockCallable = jest.fn<(name: string, data: unknown) => Promise<{ data: unknown }>>();
 jest.mock("@firebase/functions", () => ({ httpsCallable: (_f: unknown, name: string) => (data: unknown) => mockCallable(name, data) }));
-const mockAddDoc = jest.fn(() => Promise.resolve({ id: "direct1" }));
+// Fix pass 9 §1: the direct write is a setDoc under an id made on the phone (so a retry can't
+// post twice); the mock still counts writes as "mockAddDoc".
+const mockAddDoc = jest.fn(() => Promise.resolve());
 const mockDeleteDoc = jest.fn(() => Promise.resolve());
 jest.mock("firebase/firestore", () => ({
   ...require("../support/stubs").stubService(),
-  addDoc: (...a: unknown[]) => (mockAddDoc as (...x: unknown[]) => unknown)(...a),
+  setDoc: (...a: unknown[]) => (mockAddDoc as (...x: unknown[]) => unknown)(...a),
+  getDoc: () => Promise.resolve({ exists: () => false }),
   deleteDoc: (...a: unknown[]) => (mockDeleteDoc as (...x: unknown[]) => unknown)(...a),
   collection: () => ({}),
-  doc: () => ({}),
+  doc: () => ({ id: "direct1" }),
   serverTimestamp: () => 0,
   Timestamp: { fromMillis: (m: number) => ({ toMillis: () => m }) },
 }));
@@ -133,7 +136,8 @@ describe("Undo bar", () => {
     const onUndo = jest.fn();
     const onDone = jest.fn();
     await render(<ReportUndoBar type="police" untilMs={now + 3000} onUndo={onUndo} onDone={onDone} bottom={0} />);
-    expect(screen.getByText(/Police reported · 3/)).toBeTruthy();
+    expect(screen.getByText("Report sent — thanks")).toBeTruthy();
+    expect(screen.getByText(/Police · undo in 3/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId("report-undo"));
     expect(onUndo).toHaveBeenCalled();
     await act(async () => {

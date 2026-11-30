@@ -114,6 +114,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Fix pass 9 §3: appeals against a reporting suspension (logged by the logReportAppeal
+    // function; the driver also emails support). Admins only.
+    match /reportAppeals/{appealId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /alerts/{alertId} {
       allow read: if isSignedIn();
 
@@ -253,6 +260,20 @@ service cloud.firestore {
       // Messages from TrackLine (dashboard, support replies). Delivered by Cloud Functions;
       // opened / clicked / dismissed is reported through the inboxEvent callable.
       match /inbox/{messageId} {
+        allow read: if isSignedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      // "My reports" (fix pass 9 §1): one receipt per report this driver sent, with its status.
+      // Written only by the Cloud Functions (reports/receipts.js); the owner reads them.
+      match /reportReceipts/{reportId} {
+        allow read: if isSignedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      // Fix pass 9 §3: the driver's own reporting standing (strikes, warnings, suspension), kept
+      // by the server (reports/strikes.js). Read by its owner only.
+      match /private/{docId} {
         allow read: if isSignedIn() && request.auth.uid == uid;
         allow write: if false;
       }

@@ -4,9 +4,9 @@
 //
 // Moderation: a report is "pending" when filed. It goes "live" once 3 OTHER signed-in drivers
 // confirm it (one confirmation per account, never the reporter's own), or when the project owner
-// approves it. Only live/approved missing-school-zone reports are used by the app, and only below
-// the official data and OpenStreetMap. Wrong-zone and wrong-limit reports are for review only
-// (the fix goes to the source data), never applied on their own.
+// approves it. Live/approved missing-school-zone reports are used by the app below the official data and
+// OpenStreetMap; live/approved wrong-speed-limit reports become the limit on that stretch of road.
+// Wrong-zone reports are for review only (the fix goes to the source data).
 
 "use strict";
 
@@ -78,14 +78,19 @@ function nextStatus(report, confirmerUids) {
 }
 
 /**
- * The public record the app reads (communityRoadFeatures/{reportId}) for a live/approved
- * missing-school-zone report -- no reporter id. Null for every other report (review only).
+ * The public record the app reads (communityRoadFeatures/{reportId}) for a live/approved report
+ * -- no reporter id. A missing school zone becomes a zone; a wrong speed limit becomes the
+ * corrected limit on that stretch of road (fix pass 9: "applied to the map when approved").
+ * Wrong-school-zone reports stay review-only (the fix goes to the zone data itself).
  */
 function toCommunityFeature(id, report) {
-  if (report.kind !== "school_zone_missing") return null;
   if (report.status !== "live" && report.status !== "approved") return null;
   const r = validateReport(report);
   if (!r) return null;
+  if (report.kind === "speed_limit_wrong") {
+    return { id: `community-${id}`, kind: "speed_limit", lat: r.lat, lng: r.lng, tile: r.tile, heading: r.heading, speedKmh: r.postedKmh, status: report.status };
+  }
+  if (report.kind !== "school_zone_missing") return null;
   return {
     id: `community-${id}`,
     kind: "school_zone",

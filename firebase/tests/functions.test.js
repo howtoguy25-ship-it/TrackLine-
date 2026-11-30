@@ -446,6 +446,44 @@ describe("confirmRoadReport / syncRoadReport", () => {
     expect(JSON.stringify(pub)).not.toContain("reporter-1");
   }, 40000);
 
+  // Fix pass 9 §1: every report has a receipt the driver sees in "My reports".
+  test("the reporter's receipt follows the report: received, then confirmed at 3, then rejected", async () => {
+    const ref = adminDb.doc("roadFeatureReports/emu-r3");
+    await ref.set(report);
+    const receipt = adminDb.doc("users/reporter-1/reportReceipts/emu-r3");
+    const received = await waitFor(async () => {
+      const s = await receipt.get();
+      return s.exists ? s.data() : null;
+    });
+    expect(received).toMatchObject({ source: "road", kind: "school_zone_missing", label: "Missing school zone", status: "received" });
+    for (const uid of ["driver-b", "driver-c", "driver-d"]) await ref.collection("confirmations").doc(uid).set({ at: 1 });
+    const confirmed = await waitFor(async () => ((await receipt.get()).data().status === "confirmed" ? true : null));
+    expect(confirmed).toBe(true);
+    await ref.update({ status: "rejected", decisionReason: "No school here." });
+    const rejected = await waitFor(async () => {
+      const d = (await receipt.get()).data();
+      return d.status === "not_accepted" ? d : null;
+    });
+    expect(rejected).toMatchObject({ status: "not_accepted", reason: "No school here." });
+  }, 40000);
+
+  // Fix pass 9 §1: a wrong speed limit, once approved, is applied to the map for everyone.
+  test("an approved wrong-speed-limit report becomes the limit on that road, and the receipt says Fixed", async () => {
+    const ref = adminDb.doc("roadFeatureReports/emu-r4");
+    await ref.set({ kind: "speed_limit_wrong", reportedBy: "reporter-2", lat: -33.9123, lng: 151.1612, tile: "-340_1511", heading: 90, postedKmh: 60, shownKmh: 50, status: "pending", confirmCount: 0 });
+    expect(await waitFor(async () => (await adminDb.doc("users/reporter-2/reportReceipts/emu-r4").get()).exists)).toBe(true);
+    expect((await adminDb.doc("communityRoadFeatures/emu-r4").get()).exists).toBe(false);
+    await ref.update({ status: "approved" });
+    const pub = await waitFor(async () => {
+      const s = await adminDb.doc("communityRoadFeatures/emu-r4").get();
+      return s.exists ? s.data() : null;
+    });
+    expect(pub).toMatchObject({ id: "community-emu-r4", kind: "speed_limit", speedKmh: 60, heading: 90 });
+    expect(JSON.stringify(pub)).not.toContain("reporter-2");
+    const fixed = await waitFor(async () => ((await adminDb.doc("users/reporter-2/reportReceipts/emu-r4").get()).data().status === "fixed" ? true : null));
+    expect(fixed).toBe(true);
+  }, 40000);
+
   test("an owner rejection removes the published zone", async () => {
     const ref = adminDb.doc("roadFeatureReports/emu-r2");
     await ref.set({ ...report, status: "approved" });
@@ -473,4 +511,39 @@ describe("vehicle full check callables", () => {
     const r = (await httpsCallable(functions, "retryVehicleCheckSection")({ reportId: "../x", section: "ppsr" })).data;
     expect(r).toEqual({ outcome: "invalid", reason: "bad_report_id" });
   });
+});
+
+
+// Fix pass 9 §1: an alert report through the real submitReport callable gets a receipt with the
+// same id the app is given back (the acknowledgement), and votes move it.
+describe("report receipts (alerts)", () => {
+  const waitFor = async (fn, ms = 15000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      const v = await fn();
+      if (v) return v;
+      if (Date.now() > end) return v;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  };
+  test("submitReport returns an id; the reporter's receipt has it; another driver's confirm makes it Confirmed", async () => {
+    await auth.signOut();
+    const reporter = (await signInAnonymously(auth)).user.uid;
+    const at = { lat: -33.8, lng: 151.05 };
+    const r = (await httpsCallable(functions, "submitReport")({ type: "hazard", at, from: at, region: "NSW", item: "otherHazards" })).data;
+    expect(r.merged).toBe(false);
+    expect(typeof r.pendingId).toBe("string");
+    const receiptRef = adminDb.doc(`users/${reporter}/reportReceipts/${r.pendingId}`);
+    const receipt = (await receiptRef.get()).data();
+    expect(receipt).toMatchObject({ source: "alert", type: "hazard", status: "received" });
+    // Published to the map under the same id after the undo window.
+    const alert = await waitFor(async () => {
+      const s = await adminDb.doc(`alerts/${r.pendingId}`).get();
+      return s.exists ? s.data() : null;
+    });
+    expect(alert).toMatchObject({ type: "hazard", createdBy: reporter });
+    await adminDb.doc(`alerts/${r.pendingId}/votes/other-driver`).set({ vote: "confirm" });
+    const confirmed = await waitFor(async () => ((await receiptRef.get()).data().status === "confirmed" ? true : null));
+    expect(confirmed).toBe(true);
+  }, 40000);
 });

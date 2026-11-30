@@ -36,6 +36,7 @@ import { DiagnosticsScreen } from "@/screens/DiagnosticsScreen";
 import { OfflineMapsScreen } from "@/screens/OfflineMapsScreen";
 import { PointsScreen } from "@/screens/PointsScreen";
 import { TripHistoryScreen } from "@/screens/TripHistoryScreen";
+import { MyReportsScreen } from "@/screens/MyReportsScreen";
 import { SmokeTestScreen } from "@/screens/SmokeTestScreen";
 import { TrackyProfileScreen } from "@/screens/TrackyProfileScreen";
 import { TrackyCustomizerScreen } from "@/screens/TrackyCustomizerScreen";
@@ -105,6 +106,7 @@ export type RootStackParamList = {
   Points: undefined;
   // Trip history + stats (gap item 17).
   TripHistory: undefined;
+  MyReports: undefined;
   SmokeTest: undefined;
   // Real Tracky mood grid ("View profile" from the main menu header). See TrackyProfileScreen.tsx.
   TrackyProfile: undefined;
@@ -245,6 +247,7 @@ export function RootNavigator() {
         <Stack.Screen name="OfflineMaps" component={OfflineMapsScreen} options={{ headerShown: true, title: "Offline maps" }} />
         <Stack.Screen name="Points" component={PointsScreen} options={{ headerShown: true, title: "Points & badges" }} />
         <Stack.Screen name="TripHistory" component={TripHistoryScreen} options={{ headerShown: true, title: "Trip history" }} />
+        <Stack.Screen name="MyReports" component={MyReportsScreen} options={{ headerShown: true, title: "My reports" }} />
         <Stack.Screen name="SettingsChoice" component={SettingsChoiceScreen} options={{ headerShown: true, title: "Settings" }} />
         {/* Development builds only (a JS bundle served by Metro: __DEV__). */}
         {__DEV__ ? <Stack.Screen name="SmokeTest" component={SmokeTestScreen} options={{ headerShown: true, title: "Smoke test" }} /> : null}

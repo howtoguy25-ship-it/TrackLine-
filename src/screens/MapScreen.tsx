@@ -28,7 +28,7 @@ import { zoneStatus } from "@/schoolZones/zoneStatus";
 import { parseMaxspeedConditional } from "@/schoolZones/openingHours";
 import { deviceRegion, regionAt } from "@/schoolZones/regions";
 import type { ZoneShape } from "@/schoolZones/zoneMatch";
-import { communityZoneAt, type CommunityFeature } from "@/schoolZones/communityZones";
+import { communityLimitAt, communityZoneAt, type CommunityFeature } from "@/schoolZones/communityZones";
 import { communityFeaturesAround } from "@/services/roadFeatureReports";
 import { RoadReportSheet } from "@/components/RoadReportSheet";
 import { MODE_NAVIGATES_AS, MODE_ORDER, asModeId, ferryBadge, ferryModeAvailable, ferryOptions, routeHasFerry, type ModeId } from "@/travel/modes";
@@ -60,6 +60,8 @@ import {
 import { Text, TextInput } from "@/components/AppText";
 import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLineMap";
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
+import { sendReport } from "@/reports/reportOutbox";
+import { sentMessage } from "@/reports/outbox";
 import { sameAvgZoneView, stepAvgZone, zoneEntryPhrase, zonesOnRoute, type AvgZoneMemory, type AvgZoneView, type ZoneOnRoute } from "@/nav/averageSpeedZone";
 import { fetchAvgSpeedZones } from "@/services/averageSpeedZones";
 import { CameraController, shouldAutoRecentre, type CameraMode } from "@/map-v2/cameraController";
@@ -290,7 +292,6 @@ import {
 import { formatDurationText, formatDistance, extractRoundaboutExitNumber } from "@/utils/navFormat";
 import {
   subscribeVisibleAlerts,
-  submitReport,
   undoReport,
   ReportRefused,
   type ReportResult,
@@ -1901,7 +1902,7 @@ export function MapScreen() {
   // minutes), so a zone -- the one you're in, and every one drawn on the map -- switches on or off
   // at the exact minute, even when parked.
   const [schoolNowMs, setSchoolNowMs] = useState(() => Date.now());
-  const hasSchoolShapes = schoolShapes.length > 0 || communityZones.length > 0;
+  const hasSchoolShapes = schoolShapes.length > 0 || communityZones.some((f) => f.kind === "school_zone");
   useEffect(() => {
     if (!hasSchoolShapes) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -1980,6 +1981,7 @@ export function MapScreen() {
           : communitySchoolZone
             ? { active: true, kmh: communitySchoolZone.status.limitKmh, display: communitySchoolZone.zone.limit, untilLabel: communitySchoolZone.status.untilLabel, name: communitySchoolZone.zone.name }
             : null,
+    community: currentLatLng ? communityLimitAt(currentLatLng, moving ? heading : null, communityZones) : null,
     route: route && navMatch ? routeLimitAt(route.polyline, route.maxSpeedsKmh, navMatch.along) : null,
     osm: speedLimitKmh != null ? { kmh: speedLimitKmh, estimated: speedLimitEstimated } : null,
   });
@@ -2953,7 +2955,7 @@ export function MapScreen() {
       const currentUser = userRef.current;
       if (autoShareDetectionsRef.current && latLng && currentUser) {
         try {
-          await submitReport("emergency_vehicle", latLng, latLng, currentUser.uid, { customTtlMs: PASSING_TTL_MS, item: "emergencyVehicles" });
+          await sendReport(currentUser.uid, "Emergency vehicle", { kind: "alert", type: "emergency_vehicle", at: latLng, from: latLng, options: { customTtlMs: PASSING_TTL_MS, item: "emergencyVehicles" } });
         } catch (err) {
           console.warn("[siren] auto-share detection failed", err);
         }
@@ -5063,20 +5065,33 @@ export function MapScreen() {
     submittingAlertRef.current = true;
     setSubmittingAlert(true);
     try {
-      const result = await submitReport(type, location, currentLatLng, user.uid, {
-        customTtlMs: sirenPlan?.ttlMs ?? settings.alertExpiryMs,
-        comment: sirenPlan ? sirenPlan.comment : alertComment,
-        reporterName: settings.showNameOnReports ? user.displayName : null,
-        item,
-        closure: sirenPlan
-          ? sirenPlan.closure
-            ? closureForReport(sirenPlan.closure, headingTrack.filter.shown ?? null)
-            : null
-          : item === "closures"
-            ? closureForReport(closureDraft, headingTrack.filter.shown ?? null)
-            : null,
+      const reportLabel = item ? itemLabel(item) : ALERT_LABELS[type];
+      // Fix pass 9 §1: through the outbox -- sent now, or kept and sent when there's a connection.
+      const sent = await sendReport(user.uid, reportLabel, {
+        kind: "alert",
+        type,
+        at: location,
+        from: currentLatLng,
+        options: {
+          customTtlMs: sirenPlan?.ttlMs ?? settings.alertExpiryMs,
+          comment: sirenPlan ? sirenPlan.comment : alertComment,
+          reporterName: settings.showNameOnReports ? user.displayName : null,
+          item,
+          closure: sirenPlan
+            ? sirenPlan.closure
+              ? closureForReport(sirenPlan.closure, headingTrack.filter.shown ?? null)
+              : null
+            : item === "closures"
+              ? closureForReport(closureDraft, headingTrack.filter.shown ?? null)
+              : null,
+        },
       });
-      if (result.kind === "merged") {
+      if (sent.outcome === "refused") throw sent.error ?? new ReportRefused("refused", sent.reason);
+      const result = sent.outcome === "sent" ? sent.alert ?? null : null;
+      if (!result) {
+        setBannerMessage(sentMessage("queued"));
+        setBannerVisible(true);
+      } else if (result.kind === "merged") {
         setBannerMessage(`${item ? itemLabel(item) : ALERT_LABELS[type]} was already reported here — you've confirmed it.`);
         setBannerVisible(true);
       } else {
@@ -5119,14 +5134,20 @@ export function MapScreen() {
         return;
       }
       try {
-        const result = await submitReport(r.type, currentLatLng, currentLatLng, user.uid, {
-          customTtlMs: settings.alertExpiryMs,
-          comment: r.note,
-          reporterName: settings.showNameOnReports ? user.displayName : null,
-          item: r.item,
+        const sent = await sendReport(user.uid, r.label, {
+          kind: "alert",
+          type: r.type,
+          at: currentLatLng,
+          from: currentLatLng,
+          options: { customTtlMs: settings.alertExpiryMs, comment: r.note, reporterName: settings.showNameOnReports ? user.displayName : null, item: r.item },
         });
-        announcePhrase({ kind: "said", text: result.kind === "merged" ? `${r.label} confirmed` : r.spoken });
-        if (result.kind === "merged") {
+        if (sent.outcome === "refused") throw sent.error ?? new ReportRefused("refused", sent.reason);
+        const result = sent.outcome === "sent" ? sent.alert ?? null : null;
+        announcePhrase({ kind: "said", text: !result ? "Saved, it'll send when you're back online" : result.kind === "merged" ? `${r.label} confirmed` : r.spoken });
+        if (!result) {
+          setBannerMessage(sentMessage("queued"));
+          setBannerVisible(true);
+        } else if (result.kind === "merged") {
           setBannerMessage(`${r.label} was already reported here — you've confirmed it.`);
           setBannerVisible(true);
         } else {

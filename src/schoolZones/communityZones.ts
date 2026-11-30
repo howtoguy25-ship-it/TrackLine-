@@ -7,7 +7,22 @@
 import type { LatLng } from "@/utils/polyline";
 import type { SchoolZone } from "@/schoolZones/zoneStatus";
 
-export interface CommunityFeature {
+export type CommunityFeature = CommunityZoneFeature | CommunityLimitFeature;
+
+/** A corrected speed limit drivers confirmed (or the owner approved) on one stretch of road. */
+export interface CommunityLimitFeature {
+  id: string;
+  kind: "speed_limit";
+  lat: number;
+  lng: number;
+  tile: string;
+  /** The direction it was reported in; null = either way. */
+  heading: number | null;
+  speedKmh: number;
+  status: "live" | "approved";
+}
+
+export interface CommunityZoneFeature {
   id: string;
   kind: "school_zone";
   lat: number;
@@ -37,7 +52,14 @@ function alongEitherWay(heading: number, bearing: number): boolean {
 
 /** Shape-checks a Firestore record; anything off is dropped, never guessed. */
 export function asCommunityFeature(id: string, d: unknown): CommunityFeature | null {
-  const r = d as Partial<CommunityFeature> | null;
+  const l = d as Partial<CommunityLimitFeature> | null;
+  if (l && l.kind === "speed_limit") {
+    if (l.status !== "live" && l.status !== "approved") return null;
+    if (typeof l.lat !== "number" || typeof l.lng !== "number" || typeof l.speedKmh !== "number" || l.speedKmh < 5 || l.speedKmh > 140) return null;
+    if (l.heading != null && typeof l.heading !== "number") return null;
+    return { id: typeof l.id === "string" ? l.id : `community-${id}`, kind: "speed_limit", lat: l.lat, lng: l.lng, tile: typeof l.tile === "string" ? l.tile : "", heading: l.heading ?? null, speedKmh: l.speedKmh, status: l.status };
+  }
+  const r = d as Partial<CommunityZoneFeature> | null;
   if (!r || r.kind !== "school_zone" || (r.status !== "live" && r.status !== "approved")) return null;
   if (typeof r.lat !== "number" || typeof r.lng !== "number" || typeof r.heading !== "number" || typeof r.speed !== "number") return null;
   if (r.unit !== "km/h" && r.unit !== "mph") return null;
@@ -50,7 +72,7 @@ export function asCommunityFeature(id: string, d: unknown): CommunityFeature | n
     if (!m) return null;
     windows.push([`${m[1]}:${m[2]}`, `${m[3]}:${m[4]}`]);
   }
-  return { ...(r as CommunityFeature), windows, id: typeof r.id === "string" ? r.id : `community-${id}` };
+  return { ...(r as CommunityZoneFeature), windows, id: typeof r.id === "string" ? r.id : `community-${id}` };
 }
 
 /** The driver-reported zone the car is in, as a SchoolZone (judged by zoneStatus like any other). */
@@ -60,8 +82,9 @@ export function communityZoneAt(
   features: CommunityFeature[],
   where: { region: string | null; timezone: string }
 ): SchoolZone | null {
-  let best: { f: CommunityFeature; d: number } | null = null;
+  let best: { f: CommunityZoneFeature; d: number } | null = null;
   for (const f of features) {
+    if (f.kind !== "school_zone") continue;
     const d = meters(position, { latitude: f.lat, longitude: f.lng });
     if (d > COMMUNITY_RADIUS_METERS) continue;
     if (heading !== null && !alongEitherWay(heading, f.heading)) continue;
@@ -78,4 +101,20 @@ export function communityZoneAt(
     windows: f.windows,
     name: "Reported by drivers",
   };
+}
+
+/** A corrected limit applies this far either side of where it was reported. */
+export const COMMUNITY_LIMIT_RADIUS_METERS = 120;
+
+/** The driver-corrected speed limit here (km/h), or null. Same road test as zones: near + along. */
+export function communityLimitAt(position: LatLng, heading: number | null, features: CommunityFeature[]): number | null {
+  let best: { f: CommunityLimitFeature; d: number } | null = null;
+  for (const f of features) {
+    if (f.kind !== "speed_limit") continue;
+    const d = meters(position, { latitude: f.lat, longitude: f.lng });
+    if (d > COMMUNITY_LIMIT_RADIUS_METERS) continue;
+    if (heading !== null && f.heading !== null && !alongEitherWay(heading, f.heading)) continue;
+    if (!best || d < best.d) best = { f, d };
+  }
+  return best ? best.f.speedKmh : null;
 }

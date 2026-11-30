@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "@/components/AppText";
+import { sendReport } from "@/reports/reportOutbox";
+import { sentMessage } from "@/reports/outbox";
 import { Button } from "@/components/ui/Button";
 import { colors, radius, shadow, spacing } from "@/theme/tokens";
 import rules from "@/data/schoolZoneRules.json";
 import {
   confirmRoadReport,
   pendingReportsNear,
-  submitRoadReport,
   type PendingRoadReport,
   type RoadReportInput,
 } from "@/services/roadFeatureReports";
@@ -89,8 +90,12 @@ export function RoadReportSheet({ visible, onClose, uid, position, heading, regi
     if (!uid || !position) return;
     setBusy(true);
     try {
-      await submitRoadReport(uid, position, heading, input);
-      setMessage("Thanks — it goes live once 3 other drivers confirm it.");
+      // Fix pass 9 §1: through the outbox -- sent now, or kept and sent when there's a connection.
+      const label = input.kind === "speed_limit_wrong" ? `Speed limit ${input.postedKmh}` : input.kind === "school_zone_missing" ? "Missing school zone" : "Wrong school zone";
+      const sent = await sendReport(uid, label, { kind: "road", at: position, heading, input: input as unknown as Record<string, unknown> & { kind: string } });
+      if (sent.outcome === "sent") setMessage(`${sentMessage("sent")}. It goes live once 3 other drivers confirm it (see Menu › My reports).`);
+      else if (sent.outcome === "queued") setMessage(sentMessage("queued"));
+      else setMessage(`Not sent: ${sent.reason}`);
       setMode("menu");
     } catch {
       setMessage("Couldn't send the report. Check your connection and try again.");

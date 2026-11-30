@@ -2,16 +2,20 @@
 //   1. an active school zone (official data, or OSM maxspeed:conditional, judged against the
 //      official school calendar);
 //   2. an official speed-zone dataset for the matched road (none wired yet -- see NOTES);
+//   2b. a limit drivers corrected (a wrong-speed-limit report 3 others confirmed, or the owner
+//      approved -- fix pass 9): it outranks Mapbox and OSM because those are what it corrects;
 //   3. Mapbox's maxspeed on the active route, at the segment the car is matched to (heading-aware
 //      route matching, so a parallel road's limit is never shown);
 //   4. the posted OSM maxspeed of the matched road;
 //   5. nothing: the sign is hidden. Road-type "default" limits are guesses and are never shown.
 
-export type LimitSource = "schoolZone" | "official" | "route" | "osm";
+export type LimitSource = "schoolZone" | "official" | "community" | "route" | "osm";
 
 export interface LimitInput {
   schoolZone?: { active: boolean; kmh: number; display: { value: number; unit: "km/h" | "mph" }; untilLabel: string | null; name?: string | null } | null;
   official?: number | null;
+  /** A driver-corrected limit for this stretch (communityLimitAt), km/h. */
+  community?: number | null;
   /** Mapbox maxspeed (km/h) at the matched route segment; null where Mapbox has none. */
   route?: number | null;
   /** OSM posted maxspeed (km/h) for the matched road; never a road-type default. */
@@ -28,6 +32,7 @@ export function resolveSpeedLimit(input: LimitInput): ResolvedLimit | null {
   const z = input.schoolZone;
   if (z && z.active) return { kmh: z.kmh, source: "schoolZone", schoolZone: { untilLabel: z.untilLabel, name: z.name ?? null } };
   if (input.official != null && input.official > 0) return { kmh: input.official, source: "official", schoolZone: null };
+  if (input.community != null && input.community > 0) return { kmh: input.community, source: "community", schoolZone: null };
   if (input.route != null && input.route > 0) return { kmh: input.route, source: "route", schoolZone: null };
   if (input.osm && !input.osm.estimated && input.osm.kmh > 0) return { kmh: input.osm.kmh, source: "osm", schoolZone: null };
   return null;
