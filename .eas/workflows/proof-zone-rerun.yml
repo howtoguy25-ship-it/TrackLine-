@@ -1,0 +1,15 @@
+# Re-run the recorded Maestro proof against an existing simulator build (no rebuild).
+# Set build_id to the "Build for the iOS simulator" job's build of the commit under test.
+name: Zone proof (re-run on an existing simulator build)
+
+jobs:
+  record:
+    name: Record the zone drive
+    type: maestro
+    environment: production
+    params:
+      build_id: 89e1f4e6-9c01-41e4-8c51-6bf1c4024860
+      flow_path: ['.maestro/proof-zone.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'

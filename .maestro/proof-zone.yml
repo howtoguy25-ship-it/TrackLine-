@@ -19,6 +19,13 @@ appId: com.trackline.navigate
       - runFlow: dismiss.yml
       - waitForAnimationToEnd:
           timeout: 3000
+# The simulator doesn't always send a location event when the same point is set again: set a
+# point 20 m away first, then the start, so the app gets a real change either way.
+- setLocation:
+    latitude: -27.592335
+    longitude: 152.845140
+- waitForAnimationToEnd:
+    timeout: 2000
 - setLocation:
     latitude: -27.592335
     longitude: 152.844940
