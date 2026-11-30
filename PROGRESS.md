@@ -8,10 +8,14 @@ FINAL_STATUS.md. Web ships with each iOS/Android build via Actions > "Deploy web
 
 ## Fix pass 8 + Waze review sweep — 2026-11-29
 
-Merged to `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §55). Simulator recording:
-`.eas/workflows/proof-recording.yml` (EAS iOS simulator build + Maestro, `record_screen: true`),
-flows in `.maestro/`. Its first build failed (ML Kit has no Apple-silicon simulator slice) → the
-simulator profile leaves `rn-mlkit-ocr` out (`react-native.config.js`); phone builds unchanged.
+Merged to `claude/go-session-0d5bup`. TestFlight build **231** (commit `806d226`); 229 and 230 were
+interim. NEEDS DEVICE TEST (TEST_ON_PHONE §55). **Proven in a real simulator recording**
+(`docs/fix-pass-7`: `proof-recording.mp4` + 10 screenshots; EAS workflow
+`.eas/workflows/proof-recording.yml`, Maestro flow `.maestro/proof.yml`, passed end to end). The
+recordings caught 7 more bugs, all fixed with tests (table in `docs/fix-pass-7/README.md`): home map
+flat (tilt cut short), red strip at the top (banner peeking 7 pt), checker speckles at crossings,
+black bands around the ad, empty gap in the Food sheet, "Add this stop?" over an empty street (fit
+padding stacked on the driving padding), clipped category labels.
 
 | § | What | Root cause → fix | Tests |
 |---|---|---|---|

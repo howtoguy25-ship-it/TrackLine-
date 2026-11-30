@@ -838,4 +838,7 @@ Delete TrackLine first, then install the new build so every permission is asked 
 10. With other Trackys nearby, a speed camera or police icon is always drawn on top of them.
 11. Settings › Reports: a switch at the top turns every alert off (and back on, keeping your choices). Each alert row has its own switch — turn speed bumps off in one tap.
 12. Plan to check: arriving at a house that backs onto a main road — does it take you to the street the house is on? (Not changed yet; tell me if it's wrong.)
+13. Home map: no red strip across the very top, no little black-and-white checker marks at crossings, and the ad has no black bands around it.
+14. While driving, add a stop (magnifier › Food › Add stop): the "Add this stop to your route?" view shows the whole new route through the stop, not a close-up of an empty street.
+15. Food list: the "Near me / My suburb…" chips sit right above "Sort", no empty gap.
 
