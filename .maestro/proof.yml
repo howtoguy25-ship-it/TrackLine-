@@ -18,6 +18,14 @@ appId: com.trackline.navigate
       - runFlow: dismiss.yml
       - waitForAnimationToEnd:
           timeout: 3000
+# The simulator doesn't always deliver a location set before the app starts listening (after
+# onboarding): set it again, then wait for the app's "Finding your real location" cover to go.
+- setLocation:
+    latitude: -33.8688
+    longitude: 151.2093
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
 - extendedWaitUntil:
     visible: "Where to\\?.*"
     timeout: 60000
