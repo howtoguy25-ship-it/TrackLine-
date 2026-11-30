@@ -240,6 +240,7 @@ import { HomeMapControls } from "@/components/HomeMapControls";
 import {
   HOME_FOLLOW_ZOOM,
   homeHeadingMove,
+  homePitch,
   RoadLookupTracker,
   alertPinSize,
   countReportsAround,
@@ -1036,6 +1037,8 @@ export function MapScreen() {
   /** Off a route: the position the arrow and the home camera use (locked while still). */
   const calmLatLng = isStill ? stillLatLng : currentLatLng;
   const calmLatLngRef = useLatest(calmLatLng);
+  // Every home follow move carries the lean, so no move can leave the map flat (homeHeadingMove).
+  const homePitchRef = useLatest(homePitch(settings.defaultMapViewStyle === "flat", DEFAULT_IDLE_PITCH));
 
   // Real, explicit request -- a Waze-style accuracy circle around the live position marker,
   // straight off expo-location's own real reported horizontal accuracy (meters) for this fix,
@@ -1236,8 +1239,8 @@ export function MapScreen() {
     const at = calmLatLng;
     if (!at || route || !mapReady || placePage || pendingDestination) return;
     const bearing = northUpRef.current ? 0 : followHeadingRef.current;
-    if (camera.move("follow", { center: at, heading: bearing, zoom: HOME_FOLLOW_ZOOM }, { duration: 500 })) mapBearing.set(bearing);
-  }, [calmLatLng, route, mapReady, mapBearing, placePage, northUpRef, pendingDestination, camera]);
+    if (camera.move("follow", { center: at, heading: bearing, zoom: HOME_FOLLOW_ZOOM, pitch: homePitchRef.current }, { duration: 500 })) mapBearing.set(bearing);
+  }, [calmLatLng, route, mapReady, mapBearing, placePage, northUpRef, pendingDestination, camera, homePitchRef]);
 
   // Real, explicit request -- a bottom-left Re-centre FAB on the idle (not-navigating) home map
   // that only appears once the driver has actually panned away, mirroring Waze's own behaviour:
@@ -1466,7 +1469,7 @@ export function MapScreen() {
   useEffect(() => {
     const at = calmLatLngRef.current;
     if (!at || route || !mapReady || placePage || pendingDestination) return;
-    camera.move("follow", { center: at, heading: northUpRef.current ? 0 : followHeadingRef.current }, { duration: 300 });
+    camera.move("follow", { center: at, heading: northUpRef.current ? 0 : followHeadingRef.current, pitch: homePitchRef.current }, { duration: 300 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the padding's edges only
   }, [mapPadding.top, mapPadding.bottom, mapPadding.left, mapPadding.right]);
 
@@ -1556,13 +1559,13 @@ export function MapScreen() {
       if (h === null || (lastSent !== null && Math.abs(shortestDelta(lastSent, h)) < 1)) return;
       // With the arrow's position too (homeHeadingMove): a heading-only move that cut the follow
       // glide short left the arrow off-centre for good while parked.
-      if (camera.move("follow", homeHeadingMove(calmLatLngRef.current, h), { duration: 100 })) {
+      if (camera.move("follow", homeHeadingMove(calmLatLngRef.current, h, homePitchRef.current), { duration: 100 })) {
         lastSent = h;
         mapBearing.set(h);
       }
     }, 100);
     return () => clearInterval(t);
-  }, [route, northUp, turret, camera, mapBearing, calmLatLngRef]);
+  }, [route, northUp, turret, camera, mapBearing, calmLatLngRef, homePitchRef]);
   const evaluateRoad = useCallback(() => {
     const fix = roadFixRef.current;
     if (!fix) return;

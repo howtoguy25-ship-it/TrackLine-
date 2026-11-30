@@ -133,8 +133,21 @@ export const HOME_FOLLOW_ZOOM = 16.5;
  * (fix pass 7 §2), so nothing re-centred again. With the centre in every move, any move that
  * interrupts another still ends on the arrow.
  */
-export function homeHeadingMove(center: { latitude: number; longitude: number } | null, heading: number): { center?: { latitude: number; longitude: number }; heading: number } {
-  return center ? { center, heading } : { heading };
+export function homeHeadingMove(
+  center: { latitude: number; longitude: number } | null,
+  heading: number,
+  pitch?: number
+): { center?: { latitude: number; longitude: number }; heading: number; pitch?: number } {
+  // The lean too (fix pass 8, seen in the simulator recording: the home map stayed flat). The
+  // 45° tilt was a one-shot 600 ms move on map-ready; this 100 ms heading move cut it short in its
+  // first frames, and with no pitch in it the camera stayed at the ~0° it had reached.
+  const withPitch = typeof pitch === "number" ? { pitch } : {};
+  return center ? { center, heading, ...withPitch } : { heading, ...withPitch };
+}
+
+/** The home map's lean: 45° (the curve's value at the home zoom), flat if the driver chose flat. */
+export function homePitch(flatStyle: boolean, idlePitch: number): number {
+  return flatStyle ? 0 : idlePitch;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -139,17 +139,3 @@ export function RoadFeatureArt({ glyph, speedBump = false, size = 18 }: { glyph?
   );
 }
 
-/** A road feature at mid zoom (z 14-16): a tiny black-and-white checker mark on the road, 7pt. */
-export function RoadMarkArt({ size = 7 }: { size?: number }) {
-  const h = size / 2;
-  return (
-    <View {...hidden} style={{ width: size, height: size }} testID="road-feature-mark">
-      <Svg width={size} height={size}>
-        <Rect x={0} y={0} width={h} height={h} fill={A.housing} />
-        <Rect x={h} y={0} width={h} height={h} fill={A.rim} />
-        <Rect x={0} y={h} width={h} height={h} fill={A.rim} />
-        <Rect x={h} y={h} width={h} height={h} fill={A.housing} />
-      </Svg>
-    </View>
-  );
-}

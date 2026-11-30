@@ -13,28 +13,48 @@ interface Props {
   onDismiss: () => void;
 }
 
+/**
+ * How far up the banner slides to be fully off screen: its own top offset plus its height, plus
+ * a margin for the shadow. Root cause of the red strip at the top of every screen in the
+ * simulator recording: it slid a fixed 120 pt, but it starts 59 pt down (safe area + 12) and is
+ * ~68 pt tall, so its bottom 7 pt stayed on screen, red, over the status bar.
+ */
+export function bannerHiddenOffset(top: number, height: number): number {
+  return -(top + height + 24);
+}
+
 export function AlertBanner({ visible, message, onDismiss }: Props) {
   const insets = useSafeAreaInsets();
-  const translateY = useState(() => new Animated.Value(-120))[0];
+  const top = insets.top + spacing.md;
+  const [height, setHeight] = useState(120);
+  const [mounted, setMounted] = useState(visible);
+  const translateY = useState(() => new Animated.Value(bannerHiddenOffset(top, 120)))[0];
   const onDismissRef = useLatest(onDismiss);
 
   useEffect(() => {
     Animated.spring(translateY, {
-      toValue: visible ? 0 : -120,
+      toValue: visible ? 0 : bannerHiddenOffset(top, height),
       useNativeDriver: true,
       bounciness: 6,
-    }).start();
+    }).start(({ finished }) => {
+      // Gone means gone: nothing left drawn (or read out by VoiceOver) once it's slid away.
+      if (finished) setMounted(visible);
+    });
 
     if (visible) {
       const timer = setTimeout(() => onDismissRef.current(), 6000);
       return () => clearTimeout(timer);
     }
-  }, [visible, translateY, onDismissRef]);
+  }, [visible, translateY, onDismissRef, top, height]);
 
+  // Drawn while showing, and while sliding away; nothing at all once it's gone.
+  if (!mounted && !visible) return null;
   return (
     <Animated.View
-      style={[styles.banner, { top: insets.top + spacing.md, transform: [{ translateY }] }]}
+      style={[styles.banner, { top, transform: [{ translateY }] }]}
       pointerEvents={visible ? "auto" : "none"}
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      testID="alert-banner"
     >
       <Icon name="ambulance" size={22} color="#FFFFFF" />
       <Text style={styles.text}>{message}</Text>

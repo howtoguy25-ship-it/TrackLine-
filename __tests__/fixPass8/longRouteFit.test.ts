@@ -128,7 +128,7 @@ describe("the camera really ends on the fit when padding changes interrupt it", 
     const camera = map.slice(map.indexOf("<Camera"), map.indexOf("/>", map.indexOf("<Camera")));
     expect(camera).not.toMatch(/\bpadding=\{/);
     // On the home map a padding change re-sends the follow move.
-    expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/camera\.move\("follow", \{ center: at, heading: northUpRef\.current \? 0 : followHeadingRef\.current \}, \{ duration: 300 \}\);[\s\S]{0,160}\[mapPadding\.top, mapPadding\.bottom, mapPadding\.left, mapPadding\.right\]/);
+    expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/camera\.move\("follow", \{ center: at, heading: northUpRef\.current \? 0 : followHeadingRef\.current, pitch: homePitchRef\.current \}, \{ duration: 300 \}\);[\s\S]{0,160}\[mapPadding\.top, mapPadding\.bottom, mapPadding\.left, mapPadding\.right\]/);
   });
   it("traffic sits inside the selected line: same width, flat ends (no blobs)", () => {
     const src = readFileSync("src/map-v2/MapboxLayers.tsx", "utf8");

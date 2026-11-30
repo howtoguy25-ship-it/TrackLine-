@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { View, StyleSheet, useWindowDimensions } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BannerAd, BannerAdSize } from "react-native-google-mobile-ads";
 import { useMapScheme } from "@/components/ui/uiScheme";
@@ -18,7 +18,7 @@ import { Sentry } from "@/services/sentry";
 // formula (height = 50-90dp scaled off device width, same math the SDK itself uses to compute
 // this exact banner size) -- means the row already has its final height on the very first
 // frame, so there's nothing left to jump when the ad content actually arrives.
-import { BANNER_HEIGHT, BANNER_MAX_HEIGHT, bannerSlotHeight } from "@/components/bannerSlot";
+import { BANNER_HEIGHT, bannerSlotHeight } from "@/components/bannerSlot";
 export { BANNER_HEIGHT, BANNER_MAX_HEIGHT, bannerSlotHeight } from "@/components/bannerSlot";
 
 // Fix pass 7 §4: "the ad is cut off at the bottom". Root cause: the slot was a fixed 50pt while
@@ -55,7 +55,6 @@ export function shouldShowBanner(state: { navigating: boolean; choosingRoute: bo
 
 export function BannerAdBar() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   // Same colour as the sheet above it, light or dark, so there's never a band around the ad.
   const sheet = SURFACES[useMapScheme()].sheet;
   const slotHeight = useBannerHeight();
@@ -69,9 +68,11 @@ export function BannerAdBar() {
       <View style={[styles.slot, { height: slotHeight }]}>
         <BannerAd
           unitId={env.ads.bannerUnitId}
-          size={BannerAdSize.INLINE_ADAPTIVE_BANNER}
-          width={Math.floor(width)}
-          maxHeight={BANNER_MAX_HEIGHT}
+          // Fix pass 8 (seen in the simulator recording): with INLINE_ADAPTIVE_BANNER Google
+          // sometimes served a 320-wide creative in the full-width slot and filled the rest of its
+          // own view black -- black bands either side of the ad. Anchored adaptive is Google's size
+          // for a banner pinned to the bottom of the screen: its creatives span the full width.
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
           onSizeChange={({ height }) => setMeasured(height)}
           onAdLoaded={() => Sentry.logger.info("ads: banner loaded")}
           onAdFailedToLoad={(error) => {

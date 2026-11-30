@@ -12,14 +12,14 @@ appId: com.trackline.navigate
 # First run: the Ghost-mode card, the vehicle picker and any system prompts, until the map is up.
 - repeat:
     while:
-      notVisible: "Where to?"
+      notVisible: "Where to\\?.*"
     times: 20
     commands:
       - runFlow: dismiss.yml
       - waitForAnimationToEnd:
           timeout: 3000
 - extendedWaitUntil:
-    visible: "Where to?"
+    visible: "Where to\\?.*"
     timeout: 60000
 - runFlow: dismiss.yml
 - waitForAnimationToEnd:
@@ -27,7 +27,7 @@ appId: com.trackline.navigate
 - takeScreenshot: 01-home-on-launch
 
 # Typed search: "pizza"
-- tapOn: "Where to?"
+- tapOn: "Where to\\?.*"
 - inputText: "pizza"
 - waitForAnimationToEnd:
     timeout: 8000
@@ -61,7 +61,7 @@ appId: com.trackline.navigate
 - runFlow: closeSheets.yml
 
 # A 45 km drive: Sydney CBD -> Penrith
-- tapOn: "Where to?"
+- tapOn: "Where to\\?.*"
 - inputText: "Penrith Westfield"
 - extendedWaitUntil:
     visible: ".*Penrith.*"

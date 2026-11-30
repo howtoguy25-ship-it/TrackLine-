@@ -1,6 +1,6 @@
 // Waze-match §0: no big coloured speed-bump dots on the home map. Mapped (OSM) and driver-reported
-// road features both follow one rule: small grey icon at street zoom, tiny mark at mid zoom,
-// nothing further out. Reports of other kinds (police, crash...) keep their badges.
+// road features both follow one rule: small grey icon at street zoom, nothing further out (fix
+// pass 8 dropped the mid-zoom checker mark). Reports of other kinds (police, crash...) keep their badges.
 import { describe, expect, it } from "@jest/globals";
 import { readFileSync } from "fs";
 import { homeRoadSigns, roadFeatureReportIcon, signIcon } from "@/map/roadSignVisibility";
@@ -9,11 +9,10 @@ import { REPORT_ITEMS } from "@/settings/reportCatalog";
 const roadFeatures = REPORT_ITEMS.filter((i) => i.section === "roadFeatures" && i.id !== "trafficLights").map((i) => i.id);
 
 describe("road features are never big dots", () => {
-  it.each([10, 12, 13.9])("z%s: hidden (no dot, no badge)", (z) => {
+  it.each([10, 12, 13.9, 15, 15.9])("z%s: hidden (no dot, no badge, no checker)", (z) => {
     for (const item of roadFeatures) expect([item, roadFeatureReportIcon(item, z)]).toEqual([item, "hidden"]);
   });
-  it("z14-16: the tiny mark; z16+: the small grey icon -- for reported and mapped alike", () => {
-    expect(roadFeatureReportIcon("speedBump", 15)).toBe("road-mark");
+  it("z16+: the small grey icon -- for reported and mapped alike", () => {
     expect(roadFeatureReportIcon("speedBump", 17)).toBe("road-feature:speedBump");
     expect(signIcon("speedBump", 17)).toBe("road-feature:speedBump");
     const at = { latitude: -33.9, longitude: 151, latitudeDelta: 0.01, zoom: 13 };

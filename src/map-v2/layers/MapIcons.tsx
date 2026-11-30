@@ -10,7 +10,7 @@ import type { TrackyMoodKey } from "@/components/trackys/moods";
 import type { TrackyCustomization } from "@/components/trackys/customization";
 import { ALERT_PIN, type AlertType } from "@/types/alert";
 import { SPEED_CAMERA_MARKER, TRAFFIC_LIGHT_MARKER } from "@/utils/osmMarkerStyle";
-import { HazardTriangleArt, RoadFeatureArt, RoadMarkArt, SpeedCameraArt, TrafficLightArt } from "@/components/art/RoadSignArt";
+import { HazardTriangleArt, RoadFeatureArt, SpeedCameraArt, TrafficLightArt } from "@/components/art/RoadSignArt";
 import { AheadGlyph } from "@/components/art/AheadGlyph";
 import type { AheadKind } from "@/nav/ahead/aheadKinds";
 import type { MapMarkerStyleKey } from "@/utils/mapMarkerStyles";
@@ -138,8 +138,6 @@ export function iconView(name: string, extras: IconExtras = {}): React.ReactElem
         />
       );
     }
-    case "road-mark":
-      return <RoadMarkArt />;
     case "saved": {
       // "saved:home|work|custom" -- your own saved places.
       const name = rest[0] === "home" ? "home" : rest[0] === "work" ? "briefcase" : "star";

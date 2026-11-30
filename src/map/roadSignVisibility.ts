@@ -5,8 +5,11 @@
 //   * traffic lights only from TRAFFIC_LIGHT_MIN_ZOOM (street level), where there's room for them
 //   * only inside the view, nearest the centre first, at most MAX_SIGNS_PER_KIND of each
 //   * every other road feature (speed bumps, crossings, bends...) by zoom, never a big coloured dot:
-//     z >= 16 its own small grey icon (~18pt) on the road, z 14-16 a tiny black-and-white checker
-//     mark (7pt), below 14 hidden (roadFeatureState)
+//     z >= 16 its own small grey icon (~18pt) on the road, below that nothing (roadFeatureState).
+//     Fix pass 8: the 7pt black-and-white checker mark that used to fill z 14-16 is gone -- in the
+//     simulator recording the city home view was speckled with dozens of them at every crossing,
+//     reading as rendering glitches (and Waze reviewers: "Silly icons on the map I have no idea
+//     what they are").
 //   * while navigating nothing here: the route-ahead icons and the alert chip take over
 // Each item's own Settings > Reports "Show on map" switch still decides. Pure; tested in
 // __tests__/map/roadSignVisibility.test.ts.
@@ -14,14 +17,11 @@ import { REPORT_ITEM_BY_ID, type ReportItemId } from "@/settings/reportCatalog";
 
 export const CAMERA_MIN_ZOOM = 12;
 export const ROAD_FEATURE_ICON_ZOOM = 16;
-export const ROAD_FEATURE_MARK_ZOOM = 14;
 
-export type RoadFeatureState = "icon" | "mark" | "hidden";
+export type RoadFeatureState = "icon" | "hidden";
 /** How a road feature (speed bump, crossing, bend...) is drawn at this zoom. */
 export function roadFeatureState(zoom: number): RoadFeatureState {
-  if (zoom >= ROAD_FEATURE_ICON_ZOOM) return "icon";
-  if (zoom >= ROAD_FEATURE_MARK_ZOOM) return "mark";
-  return "hidden";
+  return zoom >= ROAD_FEATURE_ICON_ZOOM ? "icon" : "hidden";
 }
 export const TRAFFIC_LIGHT_MIN_ZOOM = 15;
 export const MAX_SIGNS_PER_KIND = 40;
@@ -53,7 +53,7 @@ export function signKind(item: ReportItemId): SignKind {
 export function signIcon(item: ReportItemId, zoom = ROAD_FEATURE_ICON_ZOOM): string {
   if (item === "trafficLights") return "traffic-light";
   if (item === "speedCamera") return "speed-camera";
-  if (signKind(item) === "other") return roadFeatureState(zoom) === "mark" ? "road-mark" : `road-feature:${item}`;
+  if (signKind(item) === "other") return `road-feature:${item}`;
   return `feature:${item}`;
 }
 
@@ -85,7 +85,7 @@ export function homeRoadSigns(
 
 /**
  * A driver-reported road feature (a speed bump, a crossing...) follows the same rule as the
- * OpenStreetMap ones: its small grey icon at street zoom, the tiny mark at mid zoom, nothing
+ * OpenStreetMap ones: its small grey icon at street zoom, nothing
  * further out -- never the big coloured report badge or a far-zoom dot (waze-match §0: reported
  * speed bumps were still drawn as big coloured circles on the home map). null = not a road
  * feature (draw it as a normal report).

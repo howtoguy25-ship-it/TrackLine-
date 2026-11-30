@@ -73,7 +73,7 @@ describe("ad banner never cut off", () => {
     const bar = code("src/components/BannerAdBar.tsx");
     expect(bar).toMatch(/onSizeChange=\{\(\{ height \}\) => setMeasured\(height\)\}/);
     expect(bar).toMatch(/style=\{\[styles\.slot, \{ height: slotHeight \}\]\}/);
-    expect(bar).toMatch(/width=\{Math\.floor\(width\)\}/); // full width
+    expect(bar).toMatch(/size=\{BannerAdSize\.ANCHORED_ADAPTIVE_BANNER\}/); // full-width creatives (fix pass 8)
     expect(code("src/screens/MapScreen.tsx")).toMatch(/const bannerAreaHeight = bannerShown \? bannerHeight \+ insets\.bottom : 0;/);
   });
 });

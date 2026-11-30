@@ -5,7 +5,7 @@
 // the position is locked, so nothing re-centred. Now every heading move carries the position.
 import { readFileSync } from "fs";
 import { describe, expect, it } from "@jest/globals";
-import { HOME_FOLLOW_ZOOM, homeHeadingMove } from "@/map/homeMapLogic";
+import { HOME_FOLLOW_ZOOM, homeHeadingMove, homePitch } from "@/map/homeMapLogic";
 import { tiltForZoom } from "@/map/tiltCurve";
 
 type P = { latitude: number; longitude: number };
@@ -55,11 +55,51 @@ describe("home camera: centred on the arrow after launch", () => {
   });
   it("the map screen's heading-up timer uses it", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
-    expect(src).toMatch(/camera\.move\("follow", homeHeadingMove\(calmLatLngRef\.current, h\), \{ duration: 100 \}\)/);
+    expect(src).toMatch(/camera\.move\("follow", homeHeadingMove\(calmLatLngRef\.current, h, homePitchRef\.current\), \{ duration: 100 \}\)/);
     expect(src).not.toMatch(/camera\.move\("follow", \{ heading: h \}/);
   });
   it("home view: zoom 16.5, leaning 45°", () => {
     expect(HOME_FOLLOW_ZOOM).toBe(16.5);
     expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(45);
+  });
+});
+
+// Seen in the simulator recording (fix pass 8 proof run): the home map stayed flat. The 45° lean was
+// a one-shot 600 ms move on map-ready; the heading timer (every 100 ms) and the padding re-centre
+// cut it short within its first frames, and with no pitch in them the camera stayed at the few
+// degrees it had reached. Now every home follow move carries the lean.
+class FakePitch {
+  pitch = 0;
+  private anim: { from: number; to: number; start: number; dur: number } | null = null;
+  at(t: number) {
+    if (!this.anim) return this.pitch;
+    const k = Math.min(1, (t - this.anim.start) / this.anim.dur);
+    return this.anim.from + (this.anim.to - this.anim.from) * k;
+  }
+  setCamera(stop: { pitch?: number }, dur: number, t: number) {
+    this.pitch = this.at(t);
+    this.anim = null;
+    if (stop.pitch != null) this.anim = { from: this.pitch, to: stop.pitch, start: t, dur };
+  }
+}
+function tiltOnLaunch(move: (h: number) => { pitch?: number }) {
+  const cam = new FakePitch();
+  cam.setCamera({ pitch: 45 }, 600, 0); // the one-shot idle tilt
+  for (let t = 100, h = 0; t <= 2000; t += 100, h += 3) cam.setCamera(move(h), 100, t);
+  return cam.at(5000);
+}
+
+describe("home camera: leaning 45° after launch, not flat", () => {
+  it("moves without the lean left the map almost flat (what the recording showed)", () => {
+    expect(tiltOnLaunch((h) => homeHeadingMove(arrow, h))).toBeLessThan(10);
+  });
+  it("with the lean in every move it ends at 45°", () => {
+    expect(tiltOnLaunch((h) => homeHeadingMove(arrow, h, homePitch(false, 45)))).toBeCloseTo(45, 5);
+    expect(homePitch(true, 45)).toBe(0);
+  });
+  it("every home follow move on the map screen carries homePitchRef", () => {
+    const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
+    expect(src).toMatch(/heading: bearing, zoom: HOME_FOLLOW_ZOOM, pitch: homePitchRef\.current \}, \{ duration: 500 \}/);
+    expect(src).toMatch(/heading: northUpRef\.current \? 0 : followHeadingRef\.current, pitch: homePitchRef\.current \}, \{ duration: 300 \}/);
   });
 });
