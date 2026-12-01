@@ -141,7 +141,7 @@ import { threeSnapHeights } from "@/components/ThreeSnapBottomSheet";
 import { useLiveSpeed } from "@/hooks/useLiveSpeed";
 import { LiveSpeedometer } from "@/components/LiveSpeedometer";
 import { showLimitSign, thresholdKmhFor } from "@/settings/speedometer";
-import { itemOfAlert, alertsWhileDriving, isShown, osmFetchWanted, routeItemFor, type ReportItemId } from "@/settings/reportCatalog";
+import { itemOfAlert, alertsWhileDriving, isShown, osmFetchWanted, routeItemFor, REPORT_ITEM_BY_ID, type ReportItemId } from "@/settings/reportCatalog";
 import { osmFeaturePins, reportPinIcon, visibleCommunityAlerts, visibleIncidents } from "@/map/reportPins";
 import { collectApproachFeatures } from "@/alerts/collectFeatures";
 import { recordArrival } from "@/services/poiPopularity";
@@ -151,6 +151,7 @@ import { fetchCrashRecordsNear, type CrashRecord } from "@/services/crashRecords
 import { nextApproachAlert, type ApproachMemory } from "@/alerts/approachAlerts";
 import { INITIAL_LIMIT_CHANGE, stepLimitChange, type LimitChangeState } from "@/alerts/speedLimitChange";
 import { ReportItemIcon } from "@/components/settings/ReportItemIcon";
+import { ReportPlacementPin } from "@/components/ReportPlacementPin";
 import { useTrackyAppearance } from "@/hooks/useTrackyAppearance";
 import { PresenceCard } from "@/screens/PresenceCard";
 import {
@@ -399,7 +400,9 @@ const AHEAD_TRAFFIC_REFRESH_MS = 30_000;
 const ALERT_CARD_CAMERA_MS = 600;
 // Permanent fix §6: the map is never tilted past 45° -- the home map, 3D on, and placing a report.
 const HOME_3D_PITCH = 45;
-const PLACEMENT_PITCH = 45;
+// Fix pass 9 §6: a driver's-eye lean (~40°) at street zoom (17), so the road and lanes are clear.
+const PLACEMENT_PITCH = 40;
+const PLACEMENT_ZOOM = 17;
 /** The alert card that's up: a community report or an official Live Traffic NSW incident. */
 type OpenAlertCard = { model: AlertCardModel; alert: AlertDoc | null; incident: NearbyIncident | null };
 const TRAFFIC_SUGGESTION_COOLDOWN_MS = 8 * 60_000;
@@ -757,15 +760,7 @@ export function MapScreen() {
   // placement already tilted (see its own comment), makes this the actual default view instead
   // of requiring a manual switch for the view every single report already defaulted to needing.
   const [placementFrontView, setPlacementFrontView] = useState(true);
-  // Real, explicit request -- placement stays in the normal driving-style angle for a clear view
-  // of what's being placed, and only switches to overhead once the driver genuinely zooms out
-  // past this distance (region.latitudeDelta is this screen's existing real zoom proxy -- see
-  // OSM_LAYER_MAX_DELTA/PLACES_LAYER_MAX_DELTA for the same pattern). Tracks whether the CURRENT
-  // overhead view came from this auto-switch (vs. a deliberate manual eye-icon tap) so zooming
-  // back in only restores the tilt it auto-removed, never fighting a driver who manually chose
-  // overhead themselves at a normal zoom.
-  const ALERT_PLACEMENT_OVERHEAD_DELTA = 0.02;
-  const autoOverheadPlacementRef = useRef(false);
+  const [placementCommentOpen, setPlacementCommentOpen] = useState(false);
   // Tracks whether either alert sheet is actually open (not just mounted -- both are always
   // mounted, controlled via ref) so the FAB column below can hide itself while a sheet
   // covers most of the screen -- previously the FABs stayed rendered at their normal
@@ -3514,22 +3509,10 @@ export function MapScreen() {
       // "drag" is really just keeping alertPlacementLatLng in sync with wherever the map
       // settles after every pan/pinch-zoom gesture.
       if (placingAlert) {
+        // Fix pass 9 §6: free pan -- only the picked point follows the map. The camera is never
+        // moved from here (it used to flip to overhead / back to tilted mid-gesture when zoomed
+        // out or in, fighting the driver's own pan); the eye button still switches views.
         setAlertPlacementLatLng({ latitude: region.latitude, longitude: region.longitude });
-        // Real, explicit request -- auto-switch to overhead only once genuinely zoomed out past
-        // ALERT_PLACEMENT_OVERHEAD_DELTA, and only restore the tilt on the way back in when THIS
-        // auto-switch (not a manual eye-icon tap at a normal zoom) was what dropped it, so a
-        // driver who deliberately chose overhead at a close zoom never gets fought back into the
-        // tilted view just because they panned a little.
-        const isZoomedOutPastThreshold = region.latitudeDelta > ALERT_PLACEMENT_OVERHEAD_DELTA;
-        if (isZoomedOutPastThreshold && placementFrontView) {
-          autoOverheadPlacementRef.current = true;
-          setPlacementFrontView(false);
-          camera.move("transition", { pitch: 0, heading: 0 }, { duration: 300 });
-        } else if (!isZoomedOutPastThreshold && !placementFrontView && autoOverheadPlacementRef.current) {
-          autoOverheadPlacementRef.current = false;
-          setPlacementFrontView(true);
-          camera.move("transition", { pitch: PLACEMENT_PITCH, heading }, { duration: 300 });
-        }
       }
 
       // Same fixed-center-pin pattern as manual alert placement above, for the "choose starting
@@ -3602,8 +3585,6 @@ export function MapScreen() {
       osmFetchOptions,
       openPlaceCategories,
       fetchViewportPlaces,
-      placementFrontView,
-      heading,
       route,
       mapBearing,
       camera,
@@ -5114,8 +5095,8 @@ export function MapScreen() {
       reportSheetRef.current?.close();
       setAlertPlacementLatLng(initialAlertPlacement(currentLatLng));
       setPlacingAlert(true);
+      setPlacementCommentOpen(false);
       setPlacementFrontView(true);
-      autoOverheadPlacementRef.current = false;
       // Snap the map to center on the current location so the fixed center pin starts exactly
       // where alertPlacementLatLng says it is, even if the user had panned away beforehand. Real,
       // confirmed fix: this used to be a plain animateToRegion (a region-fit call that resets
@@ -5125,7 +5106,7 @@ export function MapScreen() {
       // overhead no matter what. animateCamera with an explicit pitch/heading/zoom (matching the
       // same tilt togglePlacementFrontView's own "front" pose already uses) opens already in the
       // real driving-style angle this is supposed to default to.
-      camera.move("transition", { center: currentLatLng, heading, pitch: PLACEMENT_PITCH, zoom: 17.5 }, { duration: 300 });
+      camera.move("transition", { center: currentLatLng, heading, pitch: PLACEMENT_PITCH, zoom: PLACEMENT_ZOOM }, { duration: 300 });
     },
     [currentLatLng, initialAlertPlacement, heading, camera]
   );
@@ -7176,11 +7157,7 @@ export function MapScreen() {
       {/* Fixed center-of-screen pin for manual alert placement -- see the comment on
           onAlertTypeSelected/onRegionChangeComplete above for why this replaced a draggable
           Marker. Never moves itself; the map pans/zooms underneath it instead. */}
-      {placingAlert && (
-        <View style={styles.placementPinOverlay} pointerEvents="none">
-          <Icon name="location" size={44} color={colors.danger} />
-        </View>
-      )}
+      {placingAlert && <ReportPlacementPin item={placingItem} />}
 
       {/* Same fixed-center-pin pattern, for the "choose starting point" pin-drop picker -- blue
           to match the app's own accent (a start point, not a hazard report). */}
@@ -7931,7 +7908,10 @@ export function MapScreen() {
 
       {placingAlert && (
         <View style={[styles.placementBar, { bottom: insets.bottom + spacing.xl }]}>
-          <Text style={styles.placementBarText}>{sirenDraft ? "Drag the map to where it was" : "Move the map to place the pin"}</Text>
+          {/* Fix pass 9 §6: says what's being placed (the same item the pin shows and the report sends). */}
+          <Text style={styles.placementBarText} testID="placement-title">
+            {sirenDraft ? "Drag the map to where it was" : `${placingItem ? REPORT_ITEM_BY_ID[placingItem]?.title ?? "Report" : "Report"}: move the map to the spot`}
+          </Text>
           {placingItem === "closures" && !sirenDraft ? <ClosureDetailsPicker value={closureDraft} onChange={setClosureDraft} /> : null}
           {sirenDraft ? (
             <SirenReportPicker value={sirenDraft} onChange={setSirenDraft} stopped={(currentSpeedKmh ?? 0) < 10} onQuickPin={onSirenQuickPin} />
@@ -7942,9 +7922,15 @@ export function MapScreen() {
               past it, and re-checked for blocked language here (inline error, blocks Set) as
               well as again inside reportAlert itself before the write. Shown under the alert
               itself once posted -- see AlertMarker's own comment bubble and AlertDetailSheet. */}
+          {/* Fix pass 9 §6: compact -- the comment box only opens when asked for. */}
+          {!placementCommentOpen && !alertComment ? (
+            <Button variant="ghost" icon="pencil" label="Add a comment" inline onPress={() => setPlacementCommentOpen(true)} testID="placement-add-comment" />
+          ) : (
+            <>
           <TextInput
             value={alertComment}
             onChangeText={onChangeAlertComment}
+            autoFocus={placementCommentOpen && !alertComment}
             placeholder="Add a short comment (optional)"
             placeholderTextColor={colors.textFaint}
             editable={!submittingAlert}
@@ -7963,10 +7949,14 @@ export function MapScreen() {
           </View>
             </>
           )}
+            </>
+          )}
           <View style={styles.placementBarButtons}>
             <Button
               variant="secondary"
               icon="close"
+              label="Cancel"
+              stacked
               onPress={cancelAlertPlacement}
               disabled={submittingAlert}
               accessibilityLabel="Cancel placing alert"
@@ -7981,6 +7971,8 @@ export function MapScreen() {
             <Button
               variant="secondary"
               icon={mapType === "hybrid" ? "map-outline" : "earth-outline"}
+              label={mapType === "hybrid" ? "Map" : "Satellite"}
+              stacked
               onPress={() => setMapType((v) => (v === "standard" ? "hybrid" : "standard"))}
               disabled={submittingAlert}
               accessibilityLabel={mapType === "hybrid" ? "Switch to the drawn map" : "Switch to satellite view"}
@@ -7989,6 +7981,8 @@ export function MapScreen() {
               <Button
                 variant="secondary"
                 icon={placementFrontView ? "eye-off-outline" : "eye-outline"}
+                label={placementFrontView ? "Overhead" : "Tilted"}
+                stacked
                 onPress={togglePlacementFrontView}
                 disabled={submittingAlert}
                 accessibilityLabel={placementFrontView ? "Switch to normal height view" : "Switch to front driving view"}
@@ -8001,6 +7995,8 @@ export function MapScreen() {
             <Button
               variant="secondary"
               icon="locate"
+              label="Where I am"
+              stacked
               onPress={confirmAlertPlacementAtMyLocation}
               disabled={submittingAlert || !currentLatLng}
               accessibilityLabel="Set alert at my current location"
