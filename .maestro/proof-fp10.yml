@@ -1,0 +1,102 @@
+# Fix pass 10 proof run (EAS workflow .eas/workflows/proof-fp10.yml records the screen).
+# Real data only: Mapbox tiles, OpenStreetMap roads, the phone's own voices, the bundled
+# ElevenLabs character clips.
+appId: com.trackline.navigate
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- setLocation:
+    latitude: -33.8688
+    longitude: 151.2093
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- setLocation:
+    latitude: -33.8688
+    longitude: 151.2093
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- waitForAnimationToEnd:
+    timeout: 8000
+# §1: the default view on launch -- heading-up, leaning 45°, zoom 16.5, arrow low on screen.
+- takeScreenshot: 01-launch-default-view
+
+# §4: zoom in (double tap) and drag; nothing snaps back while touching or for a second after.
+- doubleTapOn:
+    point: "50%,40%"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-zoomed-in
+- swipe:
+    start: "50%,45%"
+    end: "50%,30%"
+    duration: 1200
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-after-drag-no-jump
+# Re-centre: exactly the default view again.
+- tapOn:
+    id: "home-recenter"
+    optional: true
+- tapOn:
+    text: "Re-centre on my location"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-recentred-default-view
+
+# §3: driving west along Old Kent Rd (Greenacre) towards the Stacey St corner, at ~30 km/h.
+- setLocation:
+    latitude: -33.91322
+    longitude: 151.0455
+- waitForAnimationToEnd:
+    timeout: 5000
+- travel:
+    points:
+      - -33.91322,151.0455
+      - -33.91307,151.0445
+      - -33.91298,151.0438
+      - -33.91292,151.0434
+      - -33.91287,151.0430
+      - -33.91284,151.0427
+    speed: 8
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-old-kent-rd-near-stacey-st
+
+# §5: the voice list (Sound > Current voice).
+- tapOn: "Sound"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Current voice.*"
+- extendedWaitUntil:
+    visible: "Recommended"
+    timeout: 20000
+- takeScreenshot: 06-voices-recommended
+- tapOn: "Matilda"
+- runFlow:
+    when:
+      visible: "Use this voice\\?"
+    commands:
+      - tapOn: "Accept"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 07-matilda-selected-sample
+- scrollUntilVisible:
+    element: "Get more voices"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 08-all-voices-get-more
+- tapOn: "Get more voices"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 09-get-more-voices
