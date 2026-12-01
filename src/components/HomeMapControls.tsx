@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { Text } from "@/components/AppText";
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -54,6 +55,8 @@ interface Props {
   onSound: () => void;
 
   onReport: () => void;
+  /** Fix pass 9 §3: "Reporting paused until …" while this account's reporting is suspended. */
+  reportPausedLabel?: string | null;
 
   /** True only once the driver has panned or zoomed away from their own position. */
   showRecenter: boolean;
@@ -144,9 +147,14 @@ export function HomeMapControls(props: Props) {
 
       {/* Bottom-right, riding on the sheet: Report */}
       <Animated.View pointerEvents="box-none" style={[styles.anchored, { right: size.side }, aboveSheetStyle]} testID="report-anchor">
-        <FloatingButton tone="report" shape="menu" size={size.round} onPress={props.onReport} accessibilityLabel="Report something on the road" testID="report-button">
+        <FloatingButton tone="report" shape="menu" size={size.round} onPress={props.onReport} accessibilityLabel={props.reportPausedLabel ?? "Report something on the road"} testID="report-button">
           <ReportIcon size={34 * k} />
         </FloatingButton>
+        {props.reportPausedLabel ? (
+          <View style={[styles.pausedChip, { right: size.round + 8 }]} pointerEvents="none" testID="reporting-paused-chip">
+            <Text style={styles.pausedText}>{props.reportPausedLabel}</Text>
+          </View>
+        ) : null}
       </Animated.View>
 
       {/* Bottom-centre, riding on the sheet on Report's baseline: the street-name pill. Never
@@ -176,6 +184,8 @@ export function HomeMapControls(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  pausedChip: { position: "absolute", bottom: 10, maxWidth: 220, backgroundColor: "rgba(20,22,26,0.9)", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
+  pausedText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   column: { position: "absolute", alignItems: "center" },
   anchored: { position: "absolute" },
   pillRow: { left: 0, right: 0, alignItems: "center" },

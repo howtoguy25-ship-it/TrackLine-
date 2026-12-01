@@ -122,3 +122,13 @@ export function __resetReportingStatusForTests() {
   refusedUntilMs = 0;
   recentSends.length = 0;
 }
+
+/** The time, re-read every `everyMs` (for "paused until" checks during render). */
+export function useNow(everyMs = 30_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}

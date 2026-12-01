@@ -4,6 +4,9 @@ import { useAuth } from "@/context/AuthContext";
 import { STATUS_LABEL, type MyReport, type MyReportStatus } from "@/reports/outbox";
 import { flushReportOutbox, subscribeMyReports } from "@/reports/reportOutbox";
 import type { IconName } from "@/components/ui/Icon";
+import { useNow, useReportingStatus } from "@/reports/reportingStatus";
+import { pausedLabel } from "@/reports/spamCheck";
+import { AppealSheet } from "@/components/ReportingCards";
 
 // Menu › My reports (fix pass 9 §1): every report this driver sent, and what happened to it --
 // Waiting to send (no connection yet), Received, Confirmed (other drivers agreed), Fixed (applied
@@ -28,6 +31,10 @@ export function MyReportsScreen() {
   const { user } = useAuth();
   const [reports, setReports] = useState<MyReport[] | null>(null);
   const [waiting, setWaiting] = useState(0);
+  const standing = useReportingStatus(user?.uid ?? null);
+  const [appealOpen, setAppealOpen] = useState(false);
+  const now = useNow();
+  const paused = standing.suspendedUntilMs > now;
   useEffect(
     () =>
       subscribeMyReports(user?.uid ?? null, (r, w) => {
@@ -38,6 +45,21 @@ export function MyReportsScreen() {
   );
   return (
     <SettingsPage title="My reports" testID="my-reports">
+      {/* Fix pass 9 §3: this account's reporting standing, and Appeal. */}
+      <SettingsSection
+        title="Reporting"
+        footer="A report removed as false, turned down, or sent in a burst is a strike: 3 warnings, then reporting pauses for 3 days, then 7, 30, 90 days and a year. Six months with no strike clears them. You can always navigate."
+      >
+        <SettingsRow
+          title={paused ? pausedLabel(standing.suspendedUntilMs, now) : "Reporting is on"}
+          subtitle={standing.strikes ? `${standing.strikes} strike${standing.strikes === 1 ? "" : "s"}${paused ? "" : ` · ${standing.warningsLeft} warning${standing.warningsLeft === 1 ? "" : "s"} left`}` : "No strikes"}
+          icon={paused ? "lock-closed" : "checkmark-circle"}
+          meaning="reports"
+          testID="reporting-standing"
+        />
+        {standing.strikes > 0 || paused ? <SettingsActionRow title="Appeal" onPress={() => setAppealOpen(true)} testID="my-reports-appeal" /> : null}
+      </SettingsSection>
+      {appealOpen && user ? <AppealSheet uid={user.uid} status={standing} onDone={() => setAppealOpen(false)} /> : null}
       {waiting > 0 ? (
         <SettingsSection footer="Kept on this phone and sent automatically as soon as you have a connection.">
           <SettingsNoteRow text={`${waiting} report${waiting === 1 ? "" : "s"} waiting to send`} icon="cloud-offline" testID="my-reports-waiting" />

@@ -62,6 +62,9 @@ import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLine
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
+import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
+import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
+import { AppealSheet, ReportCheckCard, ReportingNoticeCard, ReportingPausedCard } from "@/components/ReportingCards";
 import { sameAvgZoneView, stepAvgZone, zoneEntryPhrase, zonesOnRoute, type AvgZoneMemory, type AvgZoneView, type ZoneOnRoute } from "@/nav/averageSpeedZone";
 import { fetchAvgSpeedZones } from "@/services/averageSpeedZones";
 import { CameraController, shouldAutoRecentre, type CameraMode } from "@/map-v2/cameraController";
@@ -4969,9 +4972,36 @@ export function MapScreen() {
     [location]
   );
 
+  // Fix pass 9 §3: reporting standing (strikes / suspension) and the pre-send check.
+  const reporting = useReportingStatus(user?.uid ?? null);
+  const reportingRef = useLatest(reporting);
+  const reportingNow = useNow();
+  const reportingPaused = reporting.suspendedUntilMs > reportingNow;
+  const [pausedCardOpen, setPausedCardOpen] = useState(false);
+  const [appealOpen, setAppealOpen] = useState(false);
+  const [reportingNotice, setReportingNotice] = useState<ReportingNotice | null>(null);
+  const [spamCard, setSpamCard] = useState<{ reason: SpamReason; at: LatLng | undefined } | null>(null);
+  const gridOpenedAtRef = useRef<number | null>(null);
+  const itemTappedAtRef = useRef<number | null>(null);
+  const spamConfirmedRef = useRef(false);
+  useEffect(() => {
+    let live = true;
+    void unseenNotice(reporting).then((n) => {
+      if (live && n) setReportingNotice(n);
+    });
+    return () => {
+      live = false;
+    };
+  }, [reporting]);
   const openAlertTypePicker = useCallback(() => {
+    // Suspended: the report button explains when reporting is back, with Appeal.
+    if (reportingRef.current.suspendedUntilMs > Date.now()) {
+      setPausedCardOpen(true);
+      return;
+    }
+    gridOpenedAtRef.current = Date.now();
     reportSheetRef.current?.expand();
-  }, []);
+  }, [reportingRef]);
 
   // The new "..." options sheet's own rows (see NavOptionsSheet) -- each just closes that
   // sheet first, then hands off to the exact same handler the old actions row used, no new
@@ -4997,6 +5027,8 @@ export function MapScreen() {
       if (!currentLatLng || !type) return;
       pendingAlertTypeRef.current = type;
       pendingReportItemRef.current = item;
+      itemTappedAtRef.current = Date.now();
+      spamConfirmedRef.current = false;
       setPlacingItem(item);
       setClosureDraft(DEFAULT_CLOSURE);
       reportSheetRef.current?.close();
@@ -5062,6 +5094,22 @@ export function MapScreen() {
       setBannerVisible(true);
       return;
     }
+    // Fix pass 9 §3: a careless-looking report gets one "Is this a real report?" first.
+    if (!spamConfirmedRef.current && !sirenPlan) {
+      const reason = spamCheck({
+        speedKmh: currentSpeedKmhRef.current,
+        gridOpenedAtMs: gridOpenedAtRef.current,
+        itemTappedAtMs: itemTappedAtRef.current,
+        distanceFromMeM: distanceKm(location.latitude, location.longitude, currentLatLng.latitude, currentLatLng.longitude) * 1000,
+        recentSentAtMs: recentSentTimes(),
+        nowMs: Date.now(),
+      });
+      if (reason) {
+        setSpamCard({ reason, at: overrideLocation });
+        return;
+      }
+    }
+    spamConfirmedRef.current = false;
     submittingAlertRef.current = true;
     setSubmittingAlert(true);
     try {
@@ -5087,6 +5135,7 @@ export function MapScreen() {
         },
       });
       if (sent.outcome === "refused") throw sent.error ?? new ReportRefused("refused", sent.reason);
+      noteReportSent(Date.now());
       const result = sent.outcome === "sent" ? sent.alert ?? null : null;
       if (!result) {
         setBannerMessage(sentMessage("queued"));
@@ -5106,6 +5155,7 @@ export function MapScreen() {
       setSirenDraft(null);
     } catch (err) {
       if (err instanceof ReportRefused) {
+        if (err.reason === "suspended" && err.until) noteSuspendedUntil(err.until);
         setBannerMessage(err.message);
         setBannerVisible(true);
         return;
@@ -5122,7 +5172,7 @@ export function MapScreen() {
       submittingAlertRef.current = false;
       setSubmittingAlert(false);
     }
-  }, [alertPlacementLatLng, user, settings.alertExpiryMs, settings.showNameOnReports, alertComment, currentLatLng, closureDraft, headingTrack.filter.shown, sirenDraft]);
+  }, [alertPlacementLatLng, user, settings.alertExpiryMs, settings.showNameOnReports, alertComment, currentLatLng, closureDraft, headingTrack.filter.shown, sirenDraft, currentSpeedKmhRef]);
 
   // A report said out loud (nav/voiceReport.ts): where you are now, the same server rules (rate
   // limits, trust) as a tapped one, said back to you, with the same 3 s Undo.
@@ -7508,9 +7558,14 @@ export function MapScreen() {
           after panning). See nav/navControlsLayout.ts for the whole column layout. */}
       {route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && (
         <Reanimated.View pointerEvents="box-none" style={[styles.navReport, { bottom: controlsBottom(insets.bottom, bottomBarHeight) }]}>
-          <FloatingButton tone="report" shape="menu" size={REPORT_SIZE} onPress={openAlertTypePicker} accessibilityLabel="Report something on the road" testID="nav-report">
+          <FloatingButton tone="report" shape="menu" size={REPORT_SIZE} onPress={openAlertTypePicker} accessibilityLabel={reportingPaused ? pausedLabel(reporting.suspendedUntilMs, reportingNow) : "Report something on the road"} testID="nav-report">
             <ReportIcon size={30} />
           </FloatingButton>
+          {reportingPaused ? (
+            <View style={styles.reportPausedChip} pointerEvents="none" testID="reporting-paused-chip">
+              <Text style={styles.reportPausedText}>{pausedLabel(reporting.suspendedUntilMs, reportingNow)}</Text>
+            </View>
+          ) : null}
         </Reanimated.View>
       )}
 
@@ -7748,6 +7803,7 @@ export function MapScreen() {
           soundOff={settings.spokenDirections === "off"}
           onSound={() => soundSheetRef.current?.expand()}
           onReport={openAlertTypePicker}
+          reportPausedLabel={reportingPaused ? pausedLabel(reporting.suspendedUntilMs, reportingNow) : null}
           showRecenter={pannedAwayIdle}
           onRecenter={onRecenter}
         />
@@ -8326,6 +8382,50 @@ export function MapScreen() {
       {/* Rendered last of all -- an actionable prompt the driver is being actively asked to
           answer, so it needs to sit on top of everything else, same reasoning as AlertBanner
           above it. */}
+      {/* Fix pass 9 §3: anti-spam check, warnings / suspension, appeal. */}
+      {spamCard ? (
+        <ReportCheckCard
+          reason={spamCard.reason}
+          onCancel={() => {
+            setSpamCard(null);
+            cancelAlertPlacement();
+          }}
+          onYes={() => {
+            const at = spamCard.at;
+            setSpamCard(null);
+            spamConfirmedRef.current = true;
+            void confirmAlertPlacement(at);
+          }}
+        />
+      ) : null}
+      {pausedCardOpen ? (
+        <ReportingPausedCard
+          untilMs={reporting.suspendedUntilMs}
+          nowMs={reportingNow}
+          onOk={() => setPausedCardOpen(false)}
+          onAppeal={() => {
+            setPausedCardOpen(false);
+            setAppealOpen(true);
+          }}
+        />
+      ) : null}
+      {reportingNotice && !pausedCardOpen && !appealOpen ? (
+        <ReportingNoticeCard
+          notice={reportingNotice}
+          nowMs={reportingNow}
+          onOk={() => {
+            void markNoticeSeen(reportingNotice);
+            setReportingNotice(null);
+          }}
+          onAppeal={() => {
+            void markNoticeSeen(reportingNotice);
+            setReportingNotice(null);
+            setAppealOpen(true);
+          }}
+        />
+      ) : null}
+      {appealOpen && user ? <AppealSheet uid={user.uid} status={reporting} onDone={() => setAppealOpen(false)} /> : null}
+
       {pendingReport && (
         <ReportUndoBar
           type={pendingReport.type}
@@ -8355,6 +8455,17 @@ export function MapScreen() {
 }
 
 const styles = StyleSheet.create({
+  reportPausedChip: {
+    position: "absolute",
+    right: REPORT_SIZE + 8,
+    bottom: 12,
+    maxWidth: 220,
+    backgroundColor: "rgba(20,22,26,0.9)",
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  reportPausedText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   simulateDriveSpot: { position: "absolute", left: spacing.lg },
   container: { flex: 1, backgroundColor: colors.surfaceMuted },
   mapArea: { flex: 1 },
