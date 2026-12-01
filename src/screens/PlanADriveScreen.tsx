@@ -15,7 +15,8 @@ import { getSavedPlaces, type SavedPlaces } from "@/services/savedPlaces";
 import { getSearchHistory } from "@/services/searchHistory";
 import { getDirections } from "@/services/directions";
 import { placesErrorText, routeErrorText } from "@/services/routingErrors";
-import { deletePlannedDrive, firebaseErrorCode, getLeaveReminders, plannedDrivesErrorText, savePlannedDrive, setLeaveReminders, watchPlannedDrives } from "@/services/plannedDrivesStore";
+import { deletePlannedDrive, firebaseErrorCode, getLeaveReminders, plannedDrivesErrorText, plannedDrivesReason, savePlannedDrive, setLeaveReminders, watchPlannedDrives } from "@/services/plannedDrivesStore";
+import { recordService } from "@/diagnostics/diagnostics";
 import { ensureSignedIn } from "@/services/firebase";
 import { Sentry } from "@/services/sentry";
 import { syncLeaveReminders } from "@/services/plannedDriveReminders";
@@ -97,10 +98,15 @@ export function PlanADriveScreen() {
     getLeaveReminders(uid).then(setRemindersOn).catch(() => {});
     return watchPlannedDrives(
       uid,
-      (d) => setDrives({ status: "ok", drives: d }),
+      (d) => {
+        recordService("plannedDrives", { host: "firestore.googleapis.com", status: null, ok: true, message: `${d.length} drive${d.length === 1 ? "" : "s"} loaded` });
+        setDrives({ status: "ok", drives: d });
+      },
       (err) => {
-        Sentry.logger.error("plan a drive: load failed", { code: firebaseErrorCode(err) });
-        setDrives({ status: "error", message: plannedDrivesErrorText("load") });
+        const code = firebaseErrorCode(err);
+        Sentry.logger.error("plan a drive: load failed", { code });
+        recordService("plannedDrives", { host: "firestore.googleapis.com", status: null, ok: false, message: plannedDrivesReason(code) });
+        setDrives({ status: "error", message: plannedDrivesErrorText("load", code) });
       }
     );
   }, [uid, retryKey]);
@@ -718,8 +724,10 @@ function TimePicker({
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
     } catch (err) {
-      Sentry.logger.error("plan a drive: save failed", { code: firebaseErrorCode(err) });
-      setSaving({ error: plannedDrivesErrorText("save"), busy: false });
+      const code = firebaseErrorCode(err);
+      Sentry.logger.error("plan a drive: save failed", { code });
+      recordService("plannedDrives", { host: "firestore.googleapis.com", status: null, ok: false, message: `save: ${plannedDrivesReason(code)}` });
+      setSaving({ error: plannedDrivesErrorText("save", code), busy: false });
     }
   };
 

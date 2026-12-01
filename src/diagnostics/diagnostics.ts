@@ -20,7 +20,7 @@ export interface MapStyleRecord {
   atMs: number;
 }
 
-export type ServiceName = "places" | "routes" | "search" | "osm" | "fuel";
+export type ServiceName = "places" | "routes" | "search" | "osm" | "fuel" | "plannedDrives";
 
 export interface ServiceRecord {
   host: string;

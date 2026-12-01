@@ -86,6 +86,8 @@ export function DiagnosticsScreen() {
     serviceRow("Last Places request", diag.services.places),
     serviceRow("Last Routes request", diag.services.routes),
     serviceRow("Last petrol prices request", diag.services.fuel),
+    // Fix pass 9 §8: Plan a drive's own Firestore read, with its error code.
+    serviceRow("Plan a drive (your drives)", diag.services.plannedDrives),
     ["Google key present", env.googleDirectionsApiKey && env.googlePlacesApiKey ? "Yes" : "No", !!(env.googleDirectionsApiKey && env.googlePlacesApiKey)],
     [
       "Firebase connected",

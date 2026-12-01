@@ -53,7 +53,7 @@ jest.mock("@/services/plannedDrivesStore", () => ({
   setLeaveReminders: jest.fn(() => Promise.resolve()),
   ...(() => {
     const real = jest.requireActual("@/services/plannedDrivesStore") as Record<string, unknown>;
-    return { plannedDrivesErrorText: real.plannedDrivesErrorText, firebaseErrorCode: real.firebaseErrorCode };
+    return { plannedDrivesErrorText: real.plannedDrivesErrorText, plannedDrivesReason: real.plannedDrivesReason, firebaseErrorCode: real.firebaseErrorCode };
   })(),
 }));
 const mockParams: { current: unknown } = { current: undefined };
@@ -159,15 +159,20 @@ describe("Plan a drive screen", () => {
     expect(screen.getByTestId("plan-sign-in")).toBeTruthy();
   });
 
-  it("a permission error never shows Firebase's text: a plain retry, and the real code is logged", async () => {
+  it("a permission error never shows Firebase's text: its code in plain words, Diagnostics gets it, and retry works", async () => {
+    // Fix pass 9 §8: the live server rules predate Plan a drive and deny it (permission-denied).
+    const LOAD_ERR = "Couldn't load your drives (permission-denied: the server's rules don't allow this yet) — tap to retry.";
     mockStore.loadError = { code: "permission-denied", message: "Missing or insufficient permissions." };
     await render(<PlanADriveScreen />);
-    await waitFor(() => expect(screen.getByText("Couldn't load your drives — tap to retry.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(LOAD_ERR)).toBeTruthy());
     expect(screen.queryByText(/insufficient permissions/i)).toBeNull();
     expect(mockLogError).toHaveBeenCalledWith("plan a drive: load failed", { code: "permission-denied" });
+    const { getDiagnostics } = jest.requireActual("@/diagnostics/diagnostics") as typeof import("@/diagnostics/diagnostics");
+    expect(getDiagnostics().services.plannedDrives).toMatchObject({ ok: false, message: "permission-denied: the server's rules don't allow this yet" });
     mockStore.loadError = null;
     await fireEvent.press(screen.getByTestId("plan-retry"));
-    await waitFor(() => expect(screen.queryByText("Couldn't load your drives — tap to retry.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText(LOAD_ERR)).toBeNull());
+    expect(getDiagnostics().services.plannedDrives).toMatchObject({ ok: true });
   });
 
   it("saved drives are listed with leave and arrive times", async () => {

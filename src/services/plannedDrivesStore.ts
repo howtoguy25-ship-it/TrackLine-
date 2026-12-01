@@ -38,10 +38,25 @@ export async function setLeaveReminders(uid: string, on: boolean): Promise<void>
  * What the list says when it can't load or save. Never the raw Firebase text ("Missing or
  * insufficient permissions") -- that's for the log, with its code.
  */
-export function plannedDrivesErrorText(action: "load" | "save" | "delete"): string {
-  if (action === "save") return "Couldn't save your drive — check your connection and try again.";
-  if (action === "delete") return "Couldn't delete that drive — try again.";
-  return "Couldn't load your drives — tap to retry.";
+export function plannedDrivesErrorText(action: "load" | "save" | "delete", code?: string): string {
+  // Fix pass 9 §8: the reason in words, with Firebase's code, so a screenshot says what went wrong.
+  const why = code ? ` (${plannedDrivesReason(code)})` : "";
+  if (action === "save") return `Couldn't save your drive${why} — check your connection and try again.`;
+  if (action === "delete") return `Couldn't delete that drive${why} — try again.`;
+  return `Couldn't load your drives${why} — tap to retry.`;
+}
+
+/**
+ * Root cause of "Couldn't load your drives" (fix pass 9 §8): the rules live on the server were
+ * deployed before Plan a drive existed, so they deny users/{uid}/plannedDrives
+ * ("permission-denied"). The rules in firebase/firestore.rules allow it; the Firebase deploy
+ * workflow publishes them.
+ */
+export function plannedDrivesReason(code: string): string {
+  if (code === "permission-denied") return "permission-denied: the server's rules don't allow this yet";
+  if (code === "unavailable" || code === "deadline-exceeded") return `${code}: no connection to the server`;
+  if (code === "unauthenticated") return "unauthenticated: not signed in";
+  return code;
 }
 
 /** Firebase's error code ("permission-denied", "unavailable"...), for the log. */
