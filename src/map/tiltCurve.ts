@@ -6,14 +6,15 @@
 
 /** [zoom, tilt degrees] -- the curve passes through these, eased in between. */
 export const TILT_KEYS: readonly (readonly [number, number])[] = [
-  // Fix pass 8 §4: 45° at the home view (zoom 16.5), a little more lean further out, flat by 10.5.
+  // Fix pass 8 §4: 45° at street level, a little more lean further out, flat by 10.5.
   [10.5, 0],
   [12, 28],
   [13.5, 50],
   [14.5, 55],
   [16.5, 45],
-  [17.5, 42],
-  [19, 40],
+  // Owner request 2026-12-01: close in it holds the driving camera's 45° (it eased to 40° by
+  // zoom 19, so a pinch on the home map left it flatter than driving).
+  [19, 45],
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);

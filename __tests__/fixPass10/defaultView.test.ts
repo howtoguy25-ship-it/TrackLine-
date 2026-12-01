@@ -1,4 +1,4 @@
-// Fix pass 10 §1 / fix pass 9 §7: ONE default view (heading-up, 45° lean, zoom 16.5) used by
+// Fix pass 10 §1 / fix pass 9 §7: ONE default view (heading-up, 45° lean, zoom 19, the driving camera when stopped) used by
 // launch, resume, Re-centre, the compass, closing a place page and the end of a drive; saved view
 // modes; no camera write during a pinch (fix pass 10 §4).
 import * as fs from "fs";
@@ -25,14 +25,14 @@ import { tiltWritePolicy } from "@/map/tiltCurve";
 const HERE = { latitude: -33.8688, longitude: 151.2093 };
 
 describe("the default view", () => {
-  it("is heading-up, leaning 45°, at zoom 16.5", () => {
-    expect(homeDefaultPose(HERE, 72, "headingUp3d")).toEqual({ center: HERE, heading: 72, pitch: 45, zoom: 16.5 });
+  it("is heading-up, leaning 45°, at zoom 19 (the low driving camera)", () => {
+    expect(homeDefaultPose(HERE, 72, "headingUp3d")).toEqual({ center: HERE, heading: 72, pitch: 45, zoom: 19 });
     expect(DEFAULT_PITCH).toBe(45);
-    expect(HOME_ZOOM).toBe(16.5);
+    expect(HOME_ZOOM).toBe(19);
   });
   it("north-up faces north and lies flat; overhead 2D follows the heading flat", () => {
-    expect(homeDefaultPose(HERE, 72, "northUp")).toMatchObject({ heading: 0, pitch: 0, zoom: 16.5 });
-    expect(homeDefaultPose(HERE, 72, "overhead2d")).toMatchObject({ heading: 72, pitch: 0, zoom: 16.5 });
+    expect(homeDefaultPose(HERE, 72, "northUp")).toMatchObject({ heading: 0, pitch: 0, zoom: 19 });
+    expect(homeDefaultPose(HERE, 72, "overhead2d")).toMatchObject({ heading: 72, pitch: 0, zoom: 19 });
   });
   it("headings are normalised (the arrow always points along the heading)", () => {
     expect(homeDefaultPose(HERE, -90, "headingUp3d").heading).toBe(270);

@@ -58,8 +58,8 @@ describe("home camera: centred on the arrow after launch", () => {
     expect(src).toMatch(/camera\.move\("follow", homeHeadingMove\(calmLatLngRef\.current, h, homePitchRef\.current\), \{ duration: 100 \}\)/);
     expect(src).not.toMatch(/camera\.move\("follow", \{ heading: h \}/);
   });
-  it("home view: zoom 16.5, leaning 45°", () => {
-    expect(HOME_FOLLOW_ZOOM).toBe(16.5);
+  it("home view: zoom 19 (the low driving camera), leaning 45°", () => {
+    expect(HOME_FOLLOW_ZOOM).toBe(19);
     expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(45);
   });
 });

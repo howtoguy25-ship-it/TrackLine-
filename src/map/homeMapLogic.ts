@@ -119,10 +119,14 @@ export function arrowScreenY(mapHeight: number, padding: MapPadding): number {
 }
 
 /**
- * The zoom the home map opens and re-centres at (Google scale; Mapbox draws it at 15.5). Fix pass
- * 8 §4: a few streets each way (16.5; fix pass 7 had 16, 18 and 17 before that).
+ * The zoom the home map opens and re-centres at (Google scale). Owner request 2026-12-01: the same
+ * low Waze-style camera as driving -- the home map now sits at exactly the zoom the driving camera
+ * uses when you're stopped (navZoomForSpeed(0) on a standard phone: ~400 m of road ahead at a 45°
+ * lean). It was 16.5 (fix pass 8 §4), a much higher camera showing ~2.3 km ahead. Kept as a plain
+ * number so this file stays import-free; __tests__/camera/lowCamera.test.ts checks it still
+ * equals navZoomForSpeed(0) and that both views lean the same.
  */
-export const HOME_FOLLOW_ZOOM = 16.5;
+export const HOME_FOLLOW_ZOOM = 19;
 
 /**
  * Fix pass 8 §4: every heading-up camera move on the home map carries the arrow's position too.

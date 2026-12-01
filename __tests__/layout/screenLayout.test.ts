@@ -87,7 +87,7 @@ describe("layout by window size", () => {
 
 describe("a big, open view (fix pass 7 §3)", () => {
   it("home opens at zoom 16, leaning 45°", () => {
-    expect(HOME_FOLLOW_ZOOM).toBe(16.5); // fix pass 8 §4
+    expect(HOME_FOLLOW_ZOOM).toBe(19); // owner request 2026-12-01: the low driving camera
     expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(45);
   });
 
@@ -106,8 +106,11 @@ describe("a big, open view (fix pass 7 §3)", () => {
   // Root cause of the first miss: this measured at Mapbox z16, but the home view's zoom 16 is on
   // the app's (Google) scale -- Mapbox 15, where the motorway was only ~9 px.
   it("at the home view (zoom 16 = Mapbox 15) a motorway is 10-12 px including its edge, clearly wider than a street, never a giant band", () => {
-    const z = mapboxZoomFromGoogle(HOME_FOLLOW_ZOOM);
+    // Measured at the neighbourhood zoom (16.5, where the home view used to sit). Since
+    // 2026-12-01 the home view uses the low driving camera (zoom 19 = Mapbox 18), checked below.
+    const z = mapboxZoomFromGoogle(16.5);
     expect(z).toBe(15.5);
+    expect(mapboxZoomFromGoogle(HOME_FOLLOW_ZOOM)).toBe(18);
     const motorway = widthAt(roadWidthExpression("motorway", 1, 2), z);
     const street = widthAt(roadWidthExpression("residential", 1, 2), z);
     expect(motorway).toBeGreaterThanOrEqual(10);
