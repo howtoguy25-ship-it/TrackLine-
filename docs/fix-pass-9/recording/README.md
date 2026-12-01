@@ -18,10 +18,22 @@ Run of commit `fea44e6`, the same code as **TestFlight build 234**
 | `10-old-kent-rd-street-pill.jpg` | Old Kent Rd, Greenacre, ~30 m from Stacey St: the pill says **Old Kent Rd** (not Stacey St) | ✅ |
 | `build-234-run.mp4` | The whole run (compressed) | -- |
 
-Found by this run and fixed after it (commit `dfa435c`, next build):
-- The suburb (Punchbowl) was hidden behind the place page.
+Final run of commit `0cfe7e9` (EAS workflow 01a23339-1265-7ab5-a29b-f549c34a7e1f, both
+flows passed; `final-run.mp4`):
+
+| Frame | Shows | Result |
+|---|---|---|
+| `07-matilda-selected-sample.jpg` | Matilda chosen, sample playing (the speaker icon) | ✅ |
+| `08-all-voices-get-more.jpg` | Every voice on the phone, then "Get more voices" at the end | ✅ |
+| `09-get-more-voices.jpg` | Get more voices: how to download Enhanced / Premium voices | ✅ |
+| `11-suburb-highlight-punchbowl.jpg` | Punchbowl from search: its official ABS boundary, light-blue fill, outline, name in the middle, the whole suburb fitted above the place page, no red dot | ✅ |
+
+Found by the build 234 run and fixed after it (commit `dfa435c`, next build):
+- The suburb (Punchbowl) was hidden behind the place page (`dfa435c`), then shown as a street-level close-up.
   - **Cause:** the camera moved before the page's padding applied.
   - **Fix:** the move now runs after the page renders.
+  - **Close-up cause:** the fit's padding was stacked on the screen's own padding.
+  - **Close-up fix:** the fit now uses only its own padding (`0cfe7e9`).
 - The voice rows are single accessibility elements ("Matilda, Aussie female"), so the flow now matches them by pattern.
 
 Simulator limits:
