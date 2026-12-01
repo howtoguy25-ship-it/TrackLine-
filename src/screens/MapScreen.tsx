@@ -110,6 +110,7 @@ import { VisibilitySheet } from "@/screens/VisibilitySheet";
 import { GhostModeExplainerModal, hasSeenGhostModeExplainer, markGhostModeExplainerSeen } from "@/components/GhostModeExplainerModal";
 import { useAutoGhostMode, autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 import { RouteDirectionsSheet } from "@/screens/RouteDirectionsSheet";
+import { activeRowIndex, directionsRows } from "@/nav/directionsRows";
 import {
   AvoidSheet,
   RouteSelectionSheet,
@@ -805,8 +806,9 @@ export function MapScreen() {
   const [fuelViewportPlaces, setFuelViewportPlaces] = useState<NearbyPlace[]>([]);
   const [restaurantViewportPlaces, setRestaurantViewportPlaces] = useState<NearbyPlace[]>([]);
   const [hotelViewportPlaces, setHotelViewportPlaces] = useState<NearbyPlace[]>([]);
-  const anySheetOpen =
-    reportSheetOpen ||
+  // Fix pass 9 §9: the report sheet only DIMS the map (report-sheet-dim below); it no longer
+  // unmounts the controls, street pill and dial under it (that made the screen jump on Report).
+  const overlaySheetOpen =
     detailSheetOpen ||
     placeInfoSheetOpen ||
     osmMarkerSheetOpen ||
@@ -819,6 +821,7 @@ export function MapScreen() {
     hotelsSheetOpen ||
     fuelStationsSheetOpen ||
     parkingSheetOpen;
+  const anySheetOpen = reportSheetOpen || overlaySheetOpen;
   const [alertPlacementLatLng, setAlertPlacementLatLng] = useState<LatLng | null>(null);
   // Real, confirmed cause of alerts appearing twice: confirmAlertPlacement is async
   // (reportAlert is a real Firestore write), and nothing previously stopped a second tap on
@@ -6142,6 +6145,12 @@ export function MapScreen() {
     [settings.keepNorthUp, setViewMode, currentLatLngRef, currentSpeedKmhRef, mapBearing, camera, navBearingRef, windowHeight]
   );
   const nextNavView: Record<NavView, NavView> = { "3d": "2d", "2d": "northUp", northUp: "3d" };
+  // Fix pass 9 §9: the turns still to come, for the nav sheet's Directions section.
+  const navDirectionRows = useMemo(() => (route ? directionsRows(route.steps) : []), [route]);
+  const navDirections = useMemo(
+    () => (navDirectionRows.length ? { rows: navDirectionRows, current: activeRowIndex(navDirectionRows, activeStepIndex) } : null),
+    [navDirectionRows, activeStepIndex]
+  );
 
   // Fix pass 5 §4: the compass while driving. Ringed (map turned away in FREE): back to the
   // default view. Otherwise heading-up <-> north-up, with a short toast.
@@ -7102,7 +7111,7 @@ export function MapScreen() {
           headers). Hidden entirely while a bottom sheet/picker covers this corner of the screen
           anyway, same real "don't render on top of stuff" gating every other on-demand overlay
           on this screen already follows. */}
-      {!anySheetOpen &&
+      {!overlaySheetOpen &&
         !placingAlert &&
         !pendingDestination &&
         !pickingOrigin &&
@@ -7842,16 +7851,16 @@ export function MapScreen() {
           Report, Re-centre -- lives in HomeMapControls. Report and Re-centre ride 12pt above
           the "Where to?" sheet and all of them fade out as it rises past half height, so none
           can overlap it. Navigation has its own controls and shows none of these. */}
-      {isHomeIdle && !anySheetOpen && pillHead ? (
+      {isHomeIdle && !overlaySheetOpen && pillHead ? (
         <HomeInfoPill key={pillHead.kind} message={pillHead} sheetVisibleHeight={sheetVisibleHeight} scheme={mapScheme} onPress={onPillPress} />
       ) : null}
-      {isHomeIdle && !anySheetOpen && (
+      {isHomeIdle && !overlaySheetOpen && (
         <HomeMapControls
           sheetVisibleHeight={sheetVisibleHeight}
           sheetHalfHeight={whereToHeights.half}
           bottomInset={0}
           // The info pill ("N Trackys around you") borrows the street pill's slot while it shows.
-          streetPill={!anySheetOpen && !pannedAwayIdle && !pillHead ? { streetName, reportsAround, stationary } : null}
+          streetPill={!overlaySheetOpen && !pannedAwayIdle && !pillHead ? { streetName, reportsAround, stationary } : null}
           topInset={insets.top}
           unreadCount={inboxUnreadCount}
           onMenu={() => navigation.navigate("MainMenu")}
@@ -8086,6 +8095,7 @@ export function MapScreen() {
         </View>
       )}
 
+      {reportSheetOpen ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.reportSheetDim]} testID="report-sheet-dim" /> : null}
       <AlertReportSheet
         ref={reportSheetRef}
         onItemSelected={onReportItemSelected}
@@ -8216,6 +8226,8 @@ export function MapScreen() {
       />
       <NavOptionsSheet
         ref={navOptionsSheetRef}
+        directions={navDirections}
+        onOpenDirections={() => (navOptionsSheetRef.current?.close(), directionsSheetRef.current?.expand())}
         onEndSuggestedRoute={route && acceptedSuggestionOriginalRoute ? () => (navOptionsSheetRef.current?.close(), endSuggestedRoute()) : null}
         topBarBottom={insets.top + instructionCardHeight}
         arrivalClockText={arrivalClockText}
@@ -8597,6 +8609,7 @@ const styles = StyleSheet.create({
   // Wide, soft, translucent "flashlight" cone -- apex (the narrow point) sits at the puck's
   // exact coordinate (see the Marker's anchor: {y: 1} above) and fans out in whichever
   // direction deviceHeading currently points.
+  reportSheetDim: { backgroundColor: "rgba(0,0,0,0.35)" },
   placementPinOverlay: {
     position: "absolute",
     top: "50%",

@@ -146,6 +146,8 @@ export interface LeaveBar {
   height: number;
   best: boolean;
   slow: boolean;
+  /** Fix pass 9 §9: where it sits between the day's quickest and slowest (thirds). */
+  tone: "fast" | "typical" | "slow";
 }
 
 /** "9:15 am" -> "9:15": the slots are 15 minutes apart, so the label fits on one line. */
@@ -153,16 +155,26 @@ export function shortClock(text: string): string {
   return text.replace(/\s*[ap]\.?m\.?$/i, "").trim();
 }
 
-/** Bars from Google's real predictions only; a slot with no prediction gets a stub, no number. */
+/**
+ * Bars from Google's real predictions only; a slot with no prediction gets a stub, no number.
+ * Heights run from the quickest (30%) to the slowest (100%) slot. Fix pass 9 §9: "Best" only
+ * when leaving then is really faster -- at least a minute quicker than leaving now (or, with no
+ * figure for now, than the slowest slot); equal times show no Best at all.
+ */
 export function leaveChartBars(predictions: LeavePrediction[], chartHeight: number, clock: (ms: number) => string): LeaveBar[] {
   const known = predictions.filter((p) => p.durationSeconds != null).map((p) => p.durationSeconds as number);
   const max = Math.max(...known);
   const min = Math.min(...known);
-  const best = quickestSlot(predictions);
+  const quickest = quickestSlot(predictions);
+  const nowSecs = predictions[0]?.durationSeconds ?? null;
+  const reference = nowSecs ?? max;
+  const best = quickest && Math.round((quickest.durationSeconds as number) / 60) < Math.round(reference / 60) ? quickest : null;
   return predictions.map((p, i) => {
     const label = i === 0 ? "Now" : shortClock(clock(p.departMs));
-    if (p.durationSeconds == null) return { departMs: p.departMs, label, minutes: null, height: 8, best: false, slow: false };
-    const h = max === min ? chartHeight * 0.6 : chartHeight * (0.3 + (0.7 * (p.durationSeconds - min)) / (max - min));
-    return { departMs: p.departMs, label, minutes: Math.round(p.durationSeconds / 60), height: Math.round(h), best: best?.departMs === p.departMs, slow: p.durationSeconds > (min + max) / 2 };
+    if (p.durationSeconds == null) return { departMs: p.departMs, label, minutes: null, height: 8, best: false, slow: false, tone: "typical" as const };
+    const f = max === min ? 0.5 : (p.durationSeconds - min) / (max - min);
+    const h = max === min ? chartHeight * 0.6 : chartHeight * (0.3 + 0.7 * f);
+    const tone = max === min ? ("typical" as const) : f <= 1 / 3 ? ("fast" as const) : f >= 2 / 3 ? ("slow" as const) : ("typical" as const);
+    return { departMs: p.departMs, label, minutes: Math.round(p.durationSeconds / 60), height: Math.round(h), best: best?.departMs === p.departMs, slow: p.durationSeconds > (min + max) / 2, tone };
   });
 }

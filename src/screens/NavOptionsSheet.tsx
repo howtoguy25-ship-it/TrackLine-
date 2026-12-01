@@ -1,4 +1,4 @@
-import React, { forwardRef, useMemo, useState } from "react";
+import React, { forwardRef, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { StyleSheet, useWindowDimensions } from "react-native";
@@ -15,6 +15,7 @@ import { AheadGlyph } from "@/components/art/AheadGlyph";
 import { AHEAD_COLOURS } from "@/theme/colors";
 import type { AheadKind } from "@/nav/ahead/aheadKinds";
 import { MapSheet } from "@/components/MapSheet";
+import type { DirectionsRow } from "@/nav/directionsRows";
 
 export interface StopsSection {
   rows: { id: string; number: number; name: string; aheadM: number; etaSeconds: number | null; first: boolean; last: boolean }[];
@@ -97,6 +98,10 @@ interface Props {
   detectionBatteryLow?: boolean;
   /** Bottom of the turn instruction bar (status bar included, pt): the sheet stays 120pt under it. */
   topBarBottom?: number;
+  /** The turns still to come (nav/directionsRows.ts) and the one being driven. */
+  directions?: { rows: DirectionsRow[]; current: number } | null;
+  /** "All directions": the full list sheet. */
+  onOpenDirections?: () => void;
 }
 
 type LeaveState = { status: "idle" } | { status: "loading" } | { status: "done"; predictions: LeavePrediction[] } | { status: "failed"; reason: string };
@@ -142,6 +147,8 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
     onSheetChange,
     detectionBatteryLow,
     topBarBottom,
+    directions = null,
+    onOpenDirections,
   },
   ref
 ) {
@@ -154,16 +161,21 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
   }, [screenHeight, topBarBottom, insets.top]);
   const [leave, setLeave] = useState<LeaveState>({ status: "idle" });
 
+  // Fix pass 9 §9 root cause of the flicker: this ran on EVERY snap change (half <-> full) and
+  // always swapped the chart for a spinner first. Now it runs when the sheet opens from closed,
+  // and bars already on screen stay up while they refresh (a failed refresh keeps them too).
   const fetchLeaveTimes = () => {
-    setLeave({ status: "loading" });
+    setLeave((prev) => (prev.status === "done" ? prev : { status: "loading" }));
     withTimeout(loadLeaveTimes(), LEAVE_TIMEOUT_MS)
       .then((predictions) =>
         predictions.some((p) => p.durationSeconds != null)
           ? setLeave({ status: "done", predictions })
-          : setLeave({ status: "failed", reason: "no drive times came back" })
+          : setLeave((prev) => (prev.status === "done" ? prev : { status: "failed", reason: "no drive times came back" }))
       )
-      .catch((err: unknown) => setLeave({ status: "failed", reason: err instanceof Error ? err.message : "request failed" }));
+      .catch((err: unknown) => setLeave((prev) => (prev.status === "done" ? prev : { status: "failed", reason: err instanceof Error ? err.message : "request failed" })));
   };
+  const sheetIndexRef = useRef(-1);
+  const [directionsOpen, setDirectionsOpen] = useState(false);
 
   return (
     <MapSheet
@@ -173,7 +185,9 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
       enableDynamicSizing={false}
       enablePanDownToClose
       onChange={(index) => {
-        if (index >= 0 && leave.status !== "loading") fetchLeaveTimes();
+        const opening = sheetIndexRef.current < 0 && index >= 0;
+        sheetIndexRef.current = index;
+        if (opening && leave.status !== "loading") fetchLeaveTimes();
         onSheetChange?.(index);
       }}
       handleIndicatorStyle={styles.handleIndicator}
@@ -225,6 +239,11 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
 
         {parking ? <ParkingList section={parking} unit={distanceUnit} /> : null}
 
+        {/* Fix pass 9 §9: the turns ahead, folded away until asked for. */}
+        {directions && directions.rows.length > 0 ? (
+          <DirectionsSection rows={directions.rows} current={directions.current} unit={distanceUnit} open={directionsOpen} onToggle={() => setDirectionsOpen((o) => !o)} onAll={onOpenDirections} />
+        ) : null}
+
         <Text style={styles.sectionLabel}>Find the best time to leave</Text>
         <LeaveTimesChart state={leave} onRetry={fetchLeaveTimes} />
         <Button variant="ghost" label="Show more" inline onPress={onShowMoreTimes} accessibilityLabel="Show more leave times in Plan a drive" testID="eta-sheet-more" />
@@ -264,6 +283,56 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
     </MapSheet>
   );
 });
+
+/** How many turns the folded-open section lists before "All directions". */
+export const DIRECTIONS_PREVIEW = 5;
+
+function DirectionsSection({
+  rows,
+  current,
+  unit,
+  open,
+  onToggle,
+  onAll,
+}: {
+  rows: DirectionsRow[];
+  current: number;
+  unit: DistanceUnit;
+  open: boolean;
+  onToggle: () => void;
+  onAll?: () => void;
+}) {
+  const ahead = rows.slice(current, current + DIRECTIONS_PREVIEW);
+  const next = rows[current];
+  return (
+    <View style={styles.card} testID="eta-sheet-directions">
+      <Pressable onPress={onToggle} style={styles.directionsHeader} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="eta-sheet-directions-toggle">
+        <View style={{ flex: 1 }}>
+          <Text style={styles.toName}>Directions</Text>
+          {next ? (
+            <Text style={styles.toSub} numberOfLines={1}>
+              {`Next: ${next.street}${next.meters > 0 ? ` in ${formatDistance(next.meters, unit)}` : ""}`}
+            </Text>
+          ) : null}
+        </View>
+        <Icon name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.textMuted} />
+      </Pressable>
+      {open ? (
+        <>
+          {ahead.map((r) => (
+            <View key={r.key} style={styles.directionsRow} testID={`eta-sheet-direction-${r.key}`}>
+              <Text style={styles.directionsDist}>{r.meters > 0 ? formatDistance(r.meters, unit) : ""}</Text>
+              <Text style={[styles.toName, { flex: 1 }]} numberOfLines={1}>
+                {r.street}
+              </Text>
+            </View>
+          ))}
+          {onAll ? <Button variant="ghost" label="All directions" inline onPress={onAll} testID="eta-sheet-all-directions" /> : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
 
 function StopsList({ section, unit }: { section: StopsSection; unit: DistanceUnit }) {
   return (
@@ -438,7 +507,7 @@ function LeaveTimesChart({ state, onRetry }: { state: LeaveState; onRetry: () =>
               </View>
             ) : null}
             {b.minutes != null ? <Text style={styles.chartValue}>{b.minutes}</Text> : null}
-            <View style={[styles.bar, b.minutes == null ? styles.barMissing : { backgroundColor: b.slow ? colors.chartSlow : colors.chartFast }, { height: b.height }, b.best && styles.barBest]} />
+            <View style={[styles.bar, b.minutes == null ? styles.barMissing : { backgroundColor: b.tone === "slow" ? colors.chartSlow : b.tone === "typical" ? colors.chartTypical : colors.chartFast }, { height: b.height }, b.best && styles.barBest]} />
             <Text style={[styles.chartLabel, b.best && styles.chartLabelBest]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {b.label}
             </Text>
@@ -511,6 +580,9 @@ function OptionRow({
 }
 
 const styles = StyleSheet.create({
+  directionsHeader: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.sm },
+  directionsRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 36 },
+  directionsDist: { width: 64, color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   aheadRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 52 },
   aheadIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   aheadText: { flex: 1, minWidth: 0 },

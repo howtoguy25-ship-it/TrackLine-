@@ -10,6 +10,7 @@ import {
   PURPLE,
   PURPLE_BEST,
   RED,
+  AMBER,
   RED_SOFT,
   RED_TEXT,
   SELECTED_TINT,
@@ -60,8 +61,9 @@ export const colors = {
   recenterGrey: DARK_GREY,
   /** The 1px edge on white map buttons. */
   hairline: "rgba(16,24,40,0.06)",
-  // Best time to leave chart: slower times red, faster ones yellow.
+  // Best time to leave chart: slower times red, middling amber, faster ones yellow (fix pass 9 §9).
   chartSlow: RED,
+  chartTypical: AMBER,
   chartFast: YELLOW,
 } as const;
 
