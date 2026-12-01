@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it, jest } from "@jest/globals";
 import fixture from "../fixtures/abs-sal-punchbowl.json";
-import { areaBounds, cleanSuburbName, HIGHLIGHT_STYLE, isAreaPlace, labelPoint, pointInRing } from "@/map/suburbHighlight";
+import { areaBounds, cleanSuburbName, HIGHLIGHT_STYLE, isAreaPlace, labelPoint, pointInRing, SUBURB_FIT_MARGIN } from "@/map/suburbHighlight";
 import { fetchSuburbArea, parseSuburbAnswer, suburbQueryUrl } from "@/services/suburbBoundary";
 
 describe("which places are areas", () => {
@@ -45,6 +45,9 @@ describe("the real Punchbowl boundary", () => {
     const L: GeoJSON.Polygon = { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 1], [1, 1], [1, 10], [0, 10], [0, 0]]] };
     expect(labelPoint(L, [0.5, 5])).toEqual([0.5, 5]);
   });
+  it("the fit only adds a small margin (the sheet is already in the map's padding)", () => {
+    expect(SUBURB_FIT_MARGIN).toEqual({ top: 24, right: 24, bottom: 24, left: 24 });
+  });
   it("style: ~15% light-blue fill, 2 pt outline, glow", () => {
     expect(HIGHLIGHT_STYLE.fillOpacity).toBe(0.15);
     expect(HIGHLIGHT_STYLE.lineWidth).toBe(2);
@@ -83,9 +86,13 @@ describe("wiring", () => {
   const read = (p: string) => fs.readFileSync(path.join(__dirname, "../..", p), "utf8");
   const map = read("src/screens/MapScreen.tsx");
   it("an area place: fetch the boundary, fit once, no red dot; cleared on close", () => {
-    expect(map).toMatch(/if \(isAreaPlace\(place\.types\)\) \{/);
+    expect(map).toMatch(/if \(!isAreaPlace\(place\.types\)\) \{/);
     expect(map).toMatch(/fetchSuburbArea\(place\.location\.latitude, place\.location\.longitude\)/);
-    expect(map).toMatch(/camera\.fit\(\s*"focus",\s*\[\s*\{ latitude: b\.sw\[1\]/);
+    expect(map).toMatch(/camera\.fit\(\s*"focus",\s*\[\s*\{ latitude: b\.sw\[1\][\s\S]{0,160}edgePadding: SUBURB_FIT_MARGIN/);
+    // The camera moves after the page has rendered (with its sheet padding), not in the tap handler.
+    const handler = map.slice(map.indexOf("const onPlaceChosen = useCallback("), map.indexOf("// Fix pass 9 §4 recording"));
+    expect(handler).not.toMatch(/camera\.(move|fit)\(/);
+    expect(map).toMatch(/useEffect\(\(\) => \{\s*if \(!placePage\) return;/);
     expect(map).toMatch(/!pendingDestination && !isAreaPlace\(placePage\.types\)\) \{\s*add\(\{ id: `place-page:/);
     expect(map).toMatch(/setPlacePage\(null\);\s*setPlaceArea\(null\);/);
     expect(map).toMatch(/areaHighlight=\{/);

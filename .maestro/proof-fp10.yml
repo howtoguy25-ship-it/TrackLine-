@@ -74,7 +74,8 @@ appId: com.trackline.navigate
     visible: "Recommended"
     timeout: 20000
 - takeScreenshot: 06-voices-recommended
-- tapOn: "Matilda"
+# Each voice row is one element: "Matilda, Aussie female".
+- tapOn: "Matilda.*"
 - runFlow:
     when:
       visible: "Use this voice\\?"
@@ -84,11 +85,11 @@ appId: com.trackline.navigate
     timeout: 4000
 - takeScreenshot: 07-matilda-selected-sample
 - scrollUntilVisible:
-    element: "Get more voices"
+    element: "Get more voices.*"
     direction: DOWN
     timeout: 60000
 - takeScreenshot: 08-all-voices-get-more
-- tapOn: "Get more voices"
+- tapOn: "Get more voices.*"
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: 09-get-more-voices

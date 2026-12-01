@@ -40,6 +40,12 @@ export const HIGHLIGHT_STYLE = {
   glowBlur: 6,
 } as const;
 
+/**
+ * Extra room around a suburb when the camera fits it. Small, because the map's own padding on the
+ * place page already keeps the sheet (the bottom 60%) clear; the old 360 pt here doubled it.
+ */
+export const SUBURB_FIT_MARGIN = { top: 24, right: 24, bottom: 24, left: 24 } as const;
+
 type Ring = number[][];
 type Poly = Ring[];
 

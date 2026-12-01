@@ -64,7 +64,7 @@ import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
 import { HEADING_MIN_KMH, StreetNameHold } from "@/map/streetMatch";
 import { AVOID_UPDATING, avoidChangeOutcome } from "@/nav/avoidChange";
-import { areaBounds, isAreaPlace, labelPoint } from "@/map/suburbHighlight";
+import { areaBounds, isAreaPlace, labelPoint, SUBURB_FIT_MARGIN } from "@/map/suburbHighlight";
 import { locationGateState, SLOW_FIX_MS } from "@/location/locationGate";
 import { fetchSuburbArea } from "@/services/suburbBoundary";
 import type { AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
@@ -3866,34 +3866,45 @@ export function MapScreen() {
       whereToSheetRef.current?.collapse();
       setPlacePage(place);
       setPlaceArea(null);
-      const req = ++placeAreaReqRef.current;
       // The camera stops following the driver while the place is shown (the follow effect checks
-      // placePage), and comes back to them when the page closes.
+      // placePage), and comes back to them when the page closes. The camera move itself is in the
+      // effect below, after the page has rendered.
       mapBearing.set(0);
-      if (isAreaPlace(place.types)) {
-        // A suburb: its official boundary, fitted once (never re-fitted as you pan).
-        camera.move("focus", { center: place.location, zoom: 13, heading: 0, pitch: 0 }, { duration: 500 });
-        fetchSuburbArea(place.location.latitude, place.location.longitude).then((area) => {
-          if (!area || req !== placeAreaReqRef.current) return;
-          setPlaceArea({ feature: area.feature, name: area.name, label: labelPoint(area.feature.geometry, [place.location.longitude, place.location.latitude]) });
-          const b = areaBounds(area.feature.geometry);
-          if (b) {
-            camera.fit(
-              "focus",
-              [
-                { latitude: b.sw[1], longitude: b.sw[0] },
-                { latitude: b.ne[1], longitude: b.ne[0] },
-              ],
-              { edgePadding: { top: 120, bottom: 360, left: 40, right: 40 }, animated: true }
-            );
-          }
-        });
-        return;
-      }
-      camera.move("focus", { center: place.location, zoom: 16, heading: 0, pitch: 0 }, { duration: 500 });
     },
-    [closeAllPlaceSheets, mapBearing, camera]
+    [closeAllPlaceSheets, mapBearing]
   );
+  // Fix pass 9 §4 recording: the place used to sit hidden behind the place page. Root cause: the
+  // camera moved inside onPlaceChosen, in the same tick as setPlacePage -- before the re-render
+  // that gives the map its place-page padding (the bottom 60% kept for the sheet, read from a ref
+  // the map updates after each render). So the move used the home map's padding and put the
+  // place (or the suburb) under the sheet. It now runs here, once the page is on screen.
+  useEffect(() => {
+    if (!placePage) return;
+    const place = placePage;
+    const req = ++placeAreaReqRef.current;
+    if (!isAreaPlace(place.types)) {
+      camera.move("focus", { center: place.location, zoom: 16, heading: 0, pitch: 0 }, { duration: 500 });
+      return;
+    }
+    // A suburb: its official boundary, fitted once (never re-fitted as you pan).
+    camera.move("focus", { center: place.location, zoom: 13, heading: 0, pitch: 0 }, { duration: 500 });
+    fetchSuburbArea(place.location.latitude, place.location.longitude).then((area) => {
+      if (!area || req !== placeAreaReqRef.current) return;
+      setPlaceArea({ feature: area.feature, name: area.name, label: labelPoint(area.feature.geometry, [place.location.longitude, place.location.latitude]) });
+      const b = areaBounds(area.feature.geometry);
+      if (!b) return;
+      // The map's padding already keeps the sheet's 60% clear: only a small margin on top of it.
+      camera.fit(
+        "focus",
+        [
+          { latitude: b.sw[1], longitude: b.sw[0] },
+          { latitude: b.ne[1], longitude: b.ne[0] },
+        ],
+        { edgePadding: SUBURB_FIT_MARGIN, animated: true }
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per place opened
+  }, [placePage]);
   const closePlacePage = useCallback(() => {
     setPlacePage(null);
     setPlaceArea(null);
