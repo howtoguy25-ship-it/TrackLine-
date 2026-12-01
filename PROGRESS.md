@@ -6,6 +6,24 @@ Items 1-6 DONE in code (items 1-4 earlier; item 5 owner dashboard + account reco
 branch `admin`, merged; item 6 FINAL_STATUS.md + BLOCKED.md). Final checks pasted in
 FINAL_STATUS.md. Web ships with each iOS/Android build via Actions > "Deploy web app (main website)" (DEPLOY.md > Web app). **Next step:** owner sets the real Mapbox `pk.` token in EAS `MAPBOX_PUBLIC_TOKEN` (BLOCKED.md #23 -- it currently holds placeholder text), then Claude ships it with `eas update --channel production --environment production` and checks Diagnostics. TestFlight build 203 has the map/routing fixes + Diagnostics.
 
+## Fix passes 9 + 10 — 2026-12-01
+
+On `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §56).
+- **FP9 §1 reports end to end, §3 anti-spam, §5 Avoid, §6 report pin, §7 view modes, §8 Plan a
+  drive, §9 nav sheet**: done with tests (see their commits).
+- **FP9 §4 suburb highlight**: root cause -- every place, suburbs too, was a zoom-16 dot. Area places
+  now draw their official ABS boundary (fill, outline, glow, name), fit once, no pin.
+  `fixPass9/suburbHighlight` (real ABS answer for Punchbowl).
+- **FP9 §2 AI report agent**: triage + dedupe, versioned/undoable map fixes, app bugs -> GitHub
+  issue -> fix PR -> approve on the dashboard -> EAS Update 10% -> auto promote/rollback.
+  docs/REPORT_AGENT.md. Unit + emulator tests pass; live run needs keys (BLOCKED #31).
+- **FP10 §1-§5**: one default view, map detail/palette, heading-matched street name, no camera
+  writes during gestures (Camera zoom bounds removed: they froze the iOS map), all device voices.
+- **No endless location spinner**: after 20 s it explains, with Try again / Location settings; a
+  failed location watch restarts itself.
+- Reminders: run Actions › Deploy Firebase (add `FIREBASE_SERVICE_ACCOUNT` first); delete the stray
+  remote branch `fp9-reports`.
+
 ## Open items after fix pass 8 — 2026-11-30
 
 Merged to `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §55 items 16-17).

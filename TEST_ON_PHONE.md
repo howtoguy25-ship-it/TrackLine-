@@ -844,3 +844,29 @@ Delete TrackLine first, then install the new build so every permission is asked 
 16. The street-name pill under the arrow shows your street within a couple of seconds of opening the app, every time — even on weak signal (it now reads the name from the map itself when the online lookup is slow). If it ever names a street you are not on, tell me which.
 17. Drive through an average-speed zone (e.g. Warrego Hwy near Fernvale, Cunningham Hwy near Ipswich, QLD): at the start you hear "Average speed zone, N kilometres" and a card appears above the speedometer — your average since the start (green at or under the limit, red over), the limit, a bar filling up and the distance to go. At the end it shows "Zone done" with your average for a few seconds. Tell me if your average looks wrong against the car's trip computer.
 
+
+## 56. Fix passes 9 + 10 — NEEDS DEVICE TEST
+
+**Map view and zoom**
+1. Open the app: the map leans about 45°, turns with you (heading-up), zoom about street level, arrow low on screen. Lock and unlock the phone, finish a drive, tap Re-centre: the same view every time.
+2. Pinch in and out for a few seconds, then drag: the map follows your fingers and never jumps back while you touch it or for a second after. Zoom stops at roughly country level and at house level.
+3. Tap the compass: a short message says "North-up", the compass gets a ring; tap again: "Heading-up 3D". Settings › Map view lets you pick Heading-up 3D / North-up / Overhead 2D and it is remembered.
+4. Indoors with no GPS (or Location turned off for TrackLine, then on): after about 20 seconds the start screen says "Still looking for your location" with Try again and Location settings, instead of spinning forever.
+
+**Street name**
+5. Drive along a street that meets another (e.g. Old Kent Rd at Stacey St, Greenacre): the pill keeps your street until you have really turned, and never shows the cross street while you wait at the lights.
+
+**Map look**
+6. Zoom in on a suburb: small streets and lanes appear from street level, footpaths only when close; every named road is labelled; no crossing or walking-man icons on the home map.
+
+**Voices**
+7. Settings › Sound › Current voice: every voice on the phone is listed (Premium/Enhanced too) with a sample; "Get more voices" opens Settings › Accessibility › Spoken Content. Your own recorded voice can be picked right away. Matilda / Aussie Footy Fan / Sarcastic Co-pilot / Dry Wit play a sample.
+
+**Reports and places**
+8. Search a suburb (e.g. "Punchbowl NSW"): the suburb is shaded light blue with an outline and its name in the middle, the map fits it once, and there is no red dot.
+9. Report something: the pin shows exactly what you are placing, the map leans about 40° at street level, and you can pan freely. "Report sent — thanks" appears; Menu › My reports shows it as Received, later Confirmed / Fixed / Not accepted.
+10. Send three false reports quickly (on a test account): a speed check card, then warnings, then "Reporting paused until <date>" with Appeal.
+11. Plan a route, open Options › Avoid tolls: "Updating route…" then a route without tolls (or a message if there isn't one).
+12. Plan a drive: your planned drives load (if it says it couldn't, Settings › About › Diagnostics shows the reason; the Firebase deploy fixes it — see BLOCKED #30).
+13. While driving, open the ETA sheet: the best-time bars don't flicker, their heights run from the quickest to the slowest time of the day in three colours, "Best" only appears when it really is faster than leaving now, and a Directions section shows the next turn (open it for all turns).
+14. Open the report sheet while driving: the map is only dimmed; the speedometer and the street pill stay.
