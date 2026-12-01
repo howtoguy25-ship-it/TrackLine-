@@ -1645,6 +1645,14 @@ Object.assign(
 );
 
 
+// ---- Fix pass 9 §2: the AI report agent (firebase/functions/agent/, docs/REPORT_AGENT.md) ----
+// Triage + dedupe of new road reports and Help tickets, versioned map fixes, app bugs to GitHub
+// issues; the dashboard's "AI agent" page (adminAgent) approves fixes and OTA releases.
+Object.assign(
+  exports,
+  require("./agent").register({ onCall, onDocumentCreated, HttpsError, getFirestore, getAuth: () => require("firebase-admin/auth").getAuth(), FieldValue, defineSecret })
+);
+
 // =====================================================================
 // "N Trackys around you" (startup §2) + tonight's private zone (startup §3).
 //

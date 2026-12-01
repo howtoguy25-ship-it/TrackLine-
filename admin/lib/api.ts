@@ -3,7 +3,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "@/lib/firebase";
 
 // Every dashboard read and action is one call to a section function (firebase/functions/admin).
-export type Section = "adminUsers" | "adminMessages" | "adminConfig" | "adminModeration" | "adminSupport" | "adminInsights" | "adminGovernance";
+export type Section = "adminUsers" | "adminMessages" | "adminConfig" | "adminModeration" | "adminSupport" | "adminInsights" | "adminGovernance" | "adminAgent";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string) {

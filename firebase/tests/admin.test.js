@@ -23,9 +23,9 @@ describe("roles: every role can and can't do each action", () => {
   const EXPECT = {
     owner: Object.keys(roles.PERMISSIONS),
     admin: Object.keys(roles.PERMISSIONS).filter((a) => !["health.run", "legal.write", "roles.grant"].includes(a)),
-    support: ["overview.read", "users.read", "users.reveal", "users.passwordReset", "users.signOut", "users.disable", "users.message", "users.reportBan", "users.resetTrust", "users.removeReport", "users.exportData", "support.read", "support.act", "recovery.review", "privacy.read"],
-    moderator: ["overview.read", "users.read", "users.reportBan", "users.resetTrust", "users.removeReport", "moderation.read", "moderation.act"],
-    viewer: ["overview.read", "users.read", "messages.read", "config.read", "moderation.read", "support.read", "money.read", "health.read", "privacy.read"],
+    support: ["overview.read", "users.read", "users.reveal", "users.passwordReset", "users.signOut", "users.disable", "users.message", "users.reportBan", "users.resetTrust", "users.removeReport", "users.exportData", "support.read", "support.act", "recovery.review", "privacy.read", "agent.read"],
+    moderator: ["overview.read", "users.read", "users.reportBan", "users.resetTrust", "users.removeReport", "moderation.read", "moderation.act", "agent.read", "agent.mapFix"],
+    viewer: ["overview.read", "users.read", "messages.read", "config.read", "moderation.read", "support.read", "money.read", "health.read", "privacy.read", "agent.read"],
   };
   for (const role of roles.ROLES) {
     test(`${role}`, () => {
@@ -39,6 +39,10 @@ describe("roles: every role can and can't do each action", () => {
     expect(roles.can("support", "config.write")).toBe(false);
     expect(roles.can("moderator", "messages.send")).toBe(false);
     expect(roles.can("admin", "roles.grant")).toBe(false);
+    // Fix pass 9 §2: shipping code (an OTA release) is owner/admin only.
+    expect(roles.can("moderator", "agent.release")).toBe(false);
+    expect(roles.can("support", "agent.release")).toBe(false);
+    expect(roles.can("admin", "agent.release")).toBe(true);
   });
   test("owner by verified email only; claims can't make an owner", () => {
     expect(roles.roleOf({ email: "howtoguy25@gmail.com", email_verified: true })).toBe("owner");

@@ -56,6 +56,10 @@ service cloud.firestore {
       allow read, write: if false;
       match /{sub=**} { allow read, write: if false; }
     }
+    // Fix pass 9 §2: the AI report agent's records -- server only (adminAgent reads them).
+    match /agentItems/{id} { allow read, write: if false; }
+    match /agentOverlayVersions/{id} { allow read, write: if false; }
+    match /agentMeta/{id} { allow read, write: if false; }
     // Remote config and the legal text the app shows: anyone can read (also before sign-in).
     match /appConfig/{id} {
       allow read: if true;

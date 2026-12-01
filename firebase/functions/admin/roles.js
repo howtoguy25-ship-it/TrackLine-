@@ -44,6 +44,12 @@ const PERMISSIONS = {
   "moderation.read": ["owner", "admin", "moderator", "viewer"],
   "moderation.act": MODERATION,
 
+  // Fix pass 9 §2: the AI report agent page. Shipping code (an OTA release) is owner/admin only.
+  "agent.read": ["owner", "admin", "moderator", "support", "viewer"],
+  "agent.mapFix": MODERATION,
+  "agent.release": OWNER_ADMIN,
+  "agent.settings": OWNER_ADMIN,
+
   "support.read": ["owner", "admin", "support", "viewer"],
   "support.act": SUPPORT,
   "recovery.review": SUPPORT,
