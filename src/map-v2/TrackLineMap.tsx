@@ -3,6 +3,7 @@ import { AutoTilt, TILT_SETTLE_MS, tiltWritePolicy } from "@/map/tiltCurve";
 import { clampPitch, MAX_ZOOM, MIN_ZOOM } from "@/map/viewMode";
 
 import { nearestRoadName } from "@/map/roadNameFromMap";
+import type { StreetFixInfo } from "@/map/streetMatch";
 import { useLatest } from "@/hooks/useLatest";
 import { BADGE_CANDIDATE_LAYER_ID, RANKED_BADGE_LAYER_ID, withRankedBadges } from "@/map/poiBadges";
 import { candidateFromFeature, rankBadges, rankedBadgeCollection, type BadgeCandidate } from "@/map/poiRanking";
@@ -76,7 +77,8 @@ export interface MapHandle {
   fitToCoordinates(coords: LatLng[], options?: { edgePadding?: Partial<EdgePadding>; animated?: boolean; basePadding?: boolean }): void;
   getCamera(): Promise<CameraLike>;
   /** The name of the road drawn under this point (the map's own tiles), or null. */
-  roadNameAt(coordinate: LatLng): Promise<string | null>;
+  /** Fix pass 10 §3: with the fix's heading / speed / accuracy and the street shown now. */
+  roadNameAt(coordinate: LatLng, fix?: StreetFixInfo, currentName?: string | null): Promise<string | null>;
 }
 
 export interface PoiPress {
@@ -250,7 +252,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
     getCamera() {
       return Promise.resolve(lastCamera.current);
     },
-    async roadNameAt(coordinate) {
+    async roadNameAt(coordinate, fix, currentName) {
       const map = mapRef.current;
       if (!map) return null;
       try {
@@ -258,7 +260,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
         const r = 40; // pt around the point
         const fc = await map.queryRenderedFeaturesInRect([y - r, x - r, y + r, x + r], [], ROAD_DRAW_ORDER.map((cls) => `road-${cls}`));
         const field = ((props.labelLanguage ?? "local") === "local" ? null : mapboxNameField(deviceLocale())) ?? "name";
-        return nearestRoadName((fc?.features ?? []) as never, coordinate, field);
+        return nearestRoadName((fc?.features ?? []) as never, coordinate, field, fix, currentName ?? null);
       } catch {
         return null; // style still loading
       }

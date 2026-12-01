@@ -5,6 +5,7 @@
 // in time. The map's own vector tiles already carry every road's name, so when that lookup has no
 // answer the pill reads the nearest named road drawn under the arrow -- instant, no network.
 import type { LatLng } from "@/utils/polyline";
+import { pickStreet, type StreetCandidate, type StreetFixInfo } from "@/map/streetMatch";
 
 export interface RoadFeature {
   geometry: { type: string; coordinates: unknown };
@@ -38,22 +39,42 @@ function lines(geometry: RoadFeature["geometry"]): number[][][] {
   return [];
 }
 
-/** The nearest named road within ROAD_NAME_MAX_M; service lanes only if nothing else is near. */
-export function nearestRoadName(features: readonly RoadFeature[], at: LatLng, nameField = "name"): string | null {
-  let best: { name: string; d: number; service: boolean } | null = null;
+/**
+ * The street from the map's own road features: fix pass 10 §3 -- within GPS accuracy and running
+ * your way when moving (pickStreet), the current street kept while it fits. With no fix info it is
+ * the nearest named road within ROAD_NAME_MAX_M (service lanes only if nothing else is near).
+ */
+export function nearestRoadName(
+  features: readonly RoadFeature[],
+  at: LatLng,
+  nameField = "name",
+  fix: StreetFixInfo = { headingDeg: null, speedKmh: null, accuracyM: ROAD_NAME_MAX_M },
+  currentName: string | null = null
+): string | null {
+  return pickStreet(roadCandidates(features, at, nameField), fix, currentName);
+}
+
+/** Each named road near `at`: its nearest segment's distance and bearing. */
+export function roadCandidates(features: readonly RoadFeature[], at: LatLng, nameField = "name"): StreetCandidate[] {
+  const out: StreetCandidate[] = [];
   for (const f of features) {
     const raw = f.properties?.[nameField] ?? f.properties?.name;
     const name = typeof raw === "string" ? raw.trim() : "";
     if (!name) continue;
-    const service = f.properties?.class === "service" || f.properties?.class === "path";
+    const minor = f.properties?.class === "service" || f.properties?.class === "path";
     for (const line of lines(f.geometry)) {
       for (let i = 1; i < line.length; i++) {
         const d = segmentDistanceM(at, line[i - 1], line[i]);
         if (d > ROAD_NAME_MAX_M) continue;
-        // A real road beats a service lane; then the nearer one.
-        if (!best || (best.service && !service) || (best.service === service && d < best.d)) best = { name, d, service };
+        out.push({ name, distM: d, bearingDeg: segmentBearing(line[i - 1], line[i]), minor });
       }
     }
   }
-  return best?.name ?? null;
+  return out;
+}
+
+function segmentBearing(a: number[], b: number[]): number {
+  const k = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+  const deg = (Math.atan2((b[0] - a[0]) * k, b[1] - a[1]) * 180) / Math.PI;
+  return (deg + 360) % 360;
 }

@@ -59,13 +59,15 @@ describe("street pill wiring", () => {
   const map = fs.readFileSync(path.join(__dirname, "../../src/map-v2/TrackLineMap.tsx"), "utf8");
 
   it("the map reads road names from its own rendered road layers", () => {
-    expect(map).toMatch(/roadNameAt\(coordinate: LatLng\): Promise<string \| null>/);
+    expect(map).toMatch(/roadNameAt\(coordinate: LatLng, fix\?: StreetFixInfo, currentName\?: string \| null\): Promise<string \| null>/);
     expect(map).toMatch(/queryRenderedFeaturesInRect\([\s\S]*?ROAD_DRAW_ORDER\.map\(\(cls\) => `road-\$\{cls\}`\)/);
     expect(map).toMatch(/nearestRoadName\(/);
   });
 
   it("the pill falls back to the map's name only while OpenStreetMap has none", () => {
-    expect(screen).toMatch(/const streetName = currentRoadName \?\? \(hasPosition \? mapRoadName : null\);/);
+    // Fix pass 10 §3: OSM's pick, else the map's, through the 15 m / 2-fix hold.
+    expect(screen).toMatch(/streetHoldRef\.current\.update\(road\?\.roadName \?\? mapRoadNameRef\.current, fix\)/);
+    expect(screen).toMatch(/const streetName = hasPosition \? heldStreetName : null;/);
     expect(screen).toMatch(/if \(currentRoadName !== null \|\| !hasPosition\) return;/);
     expect(screen).toMatch(/setInterval\(read, MAP_ROAD_NAME_EVERY_MS\)/);
     expect(screen).toMatch(/streetPill=\{[^}]*\{ streetName, reportsAround, stationary \}/);

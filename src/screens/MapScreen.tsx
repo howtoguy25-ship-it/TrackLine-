@@ -62,6 +62,7 @@ import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLine
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
+import { HEADING_MIN_KMH, StreetNameHold } from "@/map/streetMatch";
 import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
 import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
 import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
@@ -1574,14 +1575,18 @@ export function MapScreen() {
   // -- and it is re-read every second -- everything comes from memory.
   const roadTrackerRef = useRef(new RoadLookupTracker<{ roadName: string | null; kmh: number | null; estimated: boolean; conditional: string | null }>());
   const [speedLimitConditional, setSpeedLimitConditional] = useState<string | null>(null);
-  const roadFixRef = useRef<{ latitude: number; longitude: number; heading: number; speedKmh: number | null } | null>(null);
+  const roadFixRef = useRef<{ latitude: number; longitude: number; heading: number; speedKmh: number | null; accuracyM: number | null } | null>(null);
+  // Fix pass 10 §3: the shown street only changes after 2 fixes and 15 m (streetMatch.ts).
+  const streetHoldRef = useRef(new StreetNameHold());
+  const mapRoadNameRef = useRef<string | null>(null);
+  const [heldStreetName, setHeldStreetName] = useState<string | null>(null);
   // When the driver last actually moved -- the street pill swaps to "N reports around you"
   // after ten seconds without.
   const lastMovedAtRef = useRef(0);
   const [stationary, setStationary] = useState(false);
   useEffect(() => {
     roadFixRef.current = currentLatLng
-      ? { latitude: currentLatLng.latitude, longitude: currentLatLng.longitude, heading, speedKmh: currentSpeedKmh }
+      ? { latitude: currentLatLng.latitude, longitude: currentLatLng.longitude, heading, speedKmh: currentSpeedKmh, accuracyM: currentAccuracyMeters }
       : null;
     // Off a drive the map faces where the turret points (compass when still, course when moving).
     followHeadingRef.current = !route && turret.heading !== null ? turret.heading : heading;
@@ -1621,9 +1626,12 @@ export function MapScreen() {
       setSpeedLimitEstimated(road?.estimated ?? false);
       setSpeedLimitConditional(road?.conditional ?? null);
       setCurrentRoadName(road?.roadName ?? null);
+      // OSM's pick first, else the map's own roads; held so a cross street can't flick in.
+      setHeldStreetName(streetHoldRef.current.update(road?.roadName ?? mapRoadNameRef.current, fix));
     };
     if (tracker.update(fix)) {
-      fetchSpeedLimitNear(fix.latitude, fix.longitude, fix.heading)
+      // Heading only once moving: a parked phone's course is noise (fix pass 10 §3).
+      fetchSpeedLimitNear(fix.latitude, fix.longitude, (fix.speedKmh ?? 0) >= HEADING_MIN_KMH ? fix.heading : null)
         .then((result) => {
           tracker.resolve(
             fix,
@@ -1657,14 +1665,17 @@ export function MapScreen() {
     setSpeedLimitKmh(null);
     setSpeedLimitEstimated(false);
     setCurrentRoadName(null);
+    setHeldStreetName(null);
   }
   useEffect(() => {
-    if (!currentLatLng) roadTrackerRef.current.reset();
+    if (!currentLatLng) {
+      roadTrackerRef.current.reset();
+      streetHoldRef.current.reset();
+    }
   }, [currentLatLng]);
   // The street pill's fallback: while the OpenStreetMap lookup has no name (slow or no answer),
   // read the nearest named road from the map's own tiles under the arrow (roadNameFromMap.ts).
   // Every two seconds at most; the OSM name always wins when it has one.
-  const [mapRoadName, setMapRoadName] = useState<string | null>(null);
   const hasPosition = currentLatLng !== null;
   useEffect(() => {
     if (currentRoadName !== null || !hasPosition) return;
@@ -1673,9 +1684,10 @@ export function MapScreen() {
       const at = roadFixRef.current;
       if (!at) return;
       void mapRef.current
-        ?.roadNameAt({ latitude: at.latitude, longitude: at.longitude })
+        ?.roadNameAt({ latitude: at.latitude, longitude: at.longitude }, { headingDeg: at.heading, speedKmh: at.speedKmh, accuracyM: at.accuracyM }, streetHoldRef.current.value)
         .then((name) => {
-          if (alive) setMapRoadName(name);
+          if (!alive) return;
+          mapRoadNameRef.current = name;
         });
     };
     read();
@@ -1685,7 +1697,8 @@ export function MapScreen() {
       clearInterval(t);
     };
   }, [currentRoadName, hasPosition]);
-  const streetName = currentRoadName ?? (hasPosition ? mapRoadName : null);
+  // Fix pass 10 §3: the held, heading-matched street (OSM's pick, else the map's roads).
+  const streetName = hasPosition ? heldStreetName : null;
 
 
   // Set once shareEta actually starts a live share for the current trip; cleared on

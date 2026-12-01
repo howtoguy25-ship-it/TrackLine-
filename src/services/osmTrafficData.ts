@@ -1,4 +1,5 @@
 import { distanceKm } from "@/utils/geo";
+import { BEARING_GATE_DEG } from "@/map/streetMatch";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Real traffic-signal and speed-camera locations from OpenStreetMap (via the public
@@ -534,6 +535,7 @@ interface RoadScene {
 }
 let lastScene: RoadScene | null = null;
 let lastPickedWayId: number | null = null;
+let lastPickedName: string | null = null;
 /** The query asks for roads within 120 m; a fix within this of where it was asked still has all
  *  the roads that could be within match range (40 m) of it. */
 export const SCENE_REUSE_M = 70;
@@ -555,9 +557,15 @@ export interface PickedWay {
 
 /** The road the driver is on, from the roads around them: nearest, preferring one running the
  *  driver's way; the current road keeps it unless another is clearly better. */
-export function pickRoadInScene(ways: SceneWay[], lat: number, lng: number, headingDeg: number | null | undefined, currentWayId: number | null = null): PickedWay | null {
-  let best: PickedWay | null = null;
-  let current: PickedWay | null = null;
+export function pickRoadInScene(
+  ways: SceneWay[],
+  lat: number,
+  lng: number,
+  headingDeg: number | null | undefined,
+  currentWayId: number | null = null,
+  currentName: string | null = null
+): PickedWay | null {
+  const all: PickedWay[] = [];
   for (const way of ways) {
     if (!way.geometry || way.geometry.length < 2 || !way.tags?.highway) continue;
     const conditionalRaw = way.tags["maxspeed:conditional"];
@@ -600,11 +608,39 @@ export function pickRoadInScene(ways: SceneWay[], lat: number, lng: number, head
       roadName: way.tags.name ?? null,
       geometry: way.geometry,
     };
-    if (way.id === currentWayId) current = candidate;
-    if (!best || candidate.score < best.score) best = candidate;
+    all.push(candidate);
+  }
+  // Fix pass 10 §3: a road running more than ±35° off your heading isn't the one you're on (the
+  // cross street at a corner) -- unless nothing runs your way (then the old scoring decides).
+  const gated = headingDeg != null ? all.filter((c) => bearingDiffDeg(segmentBearingNear(c.geometry, lat, lng), headingDeg) <= BEARING_GATE_DEG) : all;
+  const pool = gated.length ? gated : all;
+  let best: PickedWay | null = null;
+  let current: PickedWay | null = null;
+  for (const c of pool) {
+    if (!best || c.score < best.score) best = c;
+    // The current road is kept by way id OR by name: one street is many OSM ways, split at
+    // junctions, and the hold used to be lost at every split.
+    const same = c.wayId === currentWayId || (!!currentName && c.roadName === currentName);
+    if (same && (!current || c.score < current.score)) current = c;
   }
   if (current && best && best.wayId !== current.wayId && best.score > current.score - SWITCH_MARGIN_KM) return current;
   return best;
+}
+
+/** Bearing of the way's segment nearest to lat/lng. */
+function segmentBearingNear(geometry: { lat: number; lon: number }[], lat: number, lng: number): number {
+  let min = Infinity;
+  let bearing = 0;
+  for (let i = 0; i < geometry.length - 1; i++) {
+    const a = geometry[i];
+    const b = geometry[i + 1];
+    const d = pointToSegmentDistanceKm(lat, lng, a.lat, a.lon, b.lat, b.lon);
+    if (d < min) {
+      min = d;
+      bearing = bearingDeg(a.lat, a.lon, b.lat, b.lon);
+    }
+  }
+  return bearing;
 }
 
 /** Whether the roads fetched around `scene` still cover a fix at lat/lng. */
@@ -616,6 +652,7 @@ export function sceneCovers(scene: { lat: number; lng: number } | null, lat: num
 export function resetRoadScene(): void {
   lastScene = null;
   lastPickedWayId = null;
+  lastPickedName = null;
 }
 
 export async function fetchSpeedLimitNear(
@@ -673,12 +710,14 @@ export async function fetchSpeedLimitNear(
     lastScene = { lat, lng, ways };
   }
 
-  const best = pickRoadInScene(ways, lat, lng, headingDeg, lastPickedWayId);
+  const best = pickRoadInScene(ways, lat, lng, headingDeg, lastPickedWayId, lastPickedName);
   if (!best) {
     lastPickedWayId = null;
+    lastPickedName = null;
     return null;
   }
   lastPickedWayId = best.wayId;
+  lastPickedName = best.roadName;
   if (!speedLimitCache.has(best.wayId)) {
     speedLimitCache.set(best.wayId, {
       baseKmh: best.baseKmh,
