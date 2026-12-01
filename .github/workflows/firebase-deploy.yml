@@ -34,8 +34,10 @@ on:
         type: boolean
         default: true
   # Also: a push to the session branch whose commit message contains [firebase-deploy] deploys
-  # functions + Firestore rules/indexes + Storage rules (keys left as they are, no school-zone
-  # refresh). workflow_dispatch only works for workflows on the default branch, and the project
+  # functions + Firestore rules/indexes + Storage rules (no school-zone refresh). Keys are left as
+  # they are unless the message also contains [copy-keys]: then the repository's key secrets are
+  # copied into Firebase too (same step as the manual "Copy API keys" box; empty ones are skipped).
+  # workflow_dispatch only works for workflows on the default branch, and the project
   # owner asked for the deploy to be run from here. Any other push does nothing.
   push:
     branches: [claude/go-session-0d5bup]
@@ -80,7 +82,7 @@ jobs:
       DEPLOY_FUNCTIONS: ${{ github.event_name == 'push' || inputs.deployFunctions }}
       DEPLOY_FIRESTORE: ${{ github.event_name == 'push' || inputs.deployFirestoreRules }}
       DEPLOY_STORAGE: ${{ github.event_name == 'push' || inputs.deployStorageRules }}
-      COPY_KEYS: ${{ github.event_name != 'push' && inputs.updateApiKeys }}
+      COPY_KEYS: ${{ (github.event_name != 'push' && inputs.updateApiKeys) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[copy-keys]')) }}
       REFRESH_ZONES: ${{ github.event_name != 'push' && inputs.refreshSchoolZones }}
     steps:
       - name: Checkout
