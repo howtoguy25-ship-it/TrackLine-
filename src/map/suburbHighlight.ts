@@ -40,11 +40,27 @@ export const HIGHLIGHT_STYLE = {
   glowBlur: 6,
 } as const;
 
+/** The place page's sheet covers this share of the screen (PlacePage.PLACE_PAGE_SHEET_FRACTION). */
+const PLACE_SHEET_FRACTION = 0.6;
+/** Room for the place page's back / close buttons under the status bar. */
+const PLACE_TOP_BUTTONS = 72;
+const FIT_MARGIN = 24;
+
 /**
- * Extra room around a suburb when the camera fits it. Small, because the map's own padding on the
- * place page already keeps the sheet (the bottom 60%) clear; the old 360 pt here doubled it.
+ * The whole padding for fitting a suburb above the place page, used ON ITS OWN (basePadding
+ * false). Root cause of the close-up in the fix pass 9 §4 recording: the fit's padding was stacked
+ * on the screen's padding (which already keeps the sheet clear), leaving Mapbox too little room,
+ * and it answered with a street-level close-up -- the same trap fix pass 8 found for the add-stop
+ * preview. Pure; tested in __tests__/fixPass9/suburbHighlight.test.ts.
  */
-export const SUBURB_FIT_MARGIN = { top: 24, right: 24, bottom: 24, left: 24 } as const;
+export function suburbFitPadding(windowHeight: number, topInset: number): { top: number; right: number; bottom: number; left: number } {
+  return {
+    top: topInset + PLACE_TOP_BUTTONS,
+    right: FIT_MARGIN,
+    bottom: Math.round(windowHeight * PLACE_SHEET_FRACTION) + FIT_MARGIN,
+    left: FIT_MARGIN,
+  };
+}
 
 type Ring = number[][];
 type Poly = Ring[];

@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it, jest } from "@jest/globals";
 import fixture from "../fixtures/abs-sal-punchbowl.json";
-import { areaBounds, cleanSuburbName, HIGHLIGHT_STYLE, isAreaPlace, labelPoint, pointInRing, SUBURB_FIT_MARGIN } from "@/map/suburbHighlight";
+import { areaBounds, cleanSuburbName, HIGHLIGHT_STYLE, isAreaPlace, labelPoint, pointInRing, suburbFitPadding } from "@/map/suburbHighlight";
 import { fetchSuburbArea, parseSuburbAnswer, suburbQueryUrl } from "@/services/suburbBoundary";
 
 describe("which places are areas", () => {
@@ -45,8 +45,13 @@ describe("the real Punchbowl boundary", () => {
     const L: GeoJSON.Polygon = { type: "Polygon", coordinates: [[[0, 0], [10, 0], [10, 1], [1, 1], [1, 10], [0, 10], [0, 0]]] };
     expect(labelPoint(L, [0.5, 5])).toEqual([0.5, 5]);
   });
-  it("the fit only adds a small margin (the sheet is already in the map's padding)", () => {
-    expect(SUBURB_FIT_MARGIN).toEqual({ top: 24, right: 24, bottom: 24, left: 24 });
+  it("the fit uses its own padding: the sheet's 60% and the top buttons kept clear, real room left", () => {
+    // iPhone 16 Plus (932 pt, 59 pt inset) and the smallest phone (SE: 667 pt, 20 pt inset).
+    expect(suburbFitPadding(932, 59)).toEqual({ top: 131, right: 24, bottom: 583, left: 24 });
+    for (const [h, inset] of [[932, 59], [844, 47], [667, 20]]) {
+      const p = suburbFitPadding(h, inset);
+      expect(h - p.top - p.bottom).toBeGreaterThanOrEqual(150);
+    }
   });
   it("style: ~15% light-blue fill, 2 pt outline, glow", () => {
     expect(HIGHLIGHT_STYLE.fillOpacity).toBe(0.15);
@@ -88,7 +93,7 @@ describe("wiring", () => {
   it("an area place: fetch the boundary, fit once, no red dot; cleared on close", () => {
     expect(map).toMatch(/if \(!isAreaPlace\(place\.types\)\) \{/);
     expect(map).toMatch(/fetchSuburbArea\(place\.location\.latitude, place\.location\.longitude\)/);
-    expect(map).toMatch(/camera\.fit\(\s*"focus",\s*\[\s*\{ latitude: b\.sw\[1\][\s\S]{0,160}edgePadding: SUBURB_FIT_MARGIN/);
+    expect(map).toMatch(/camera\.fit\(\s*"focus",\s*\[\s*\{ latitude: b\.sw\[1\][\s\S]{0,160}edgePadding: suburbFitPadding\(windowHeight, insets\.top\), animated: true, basePadding: false \}/);
     // The camera moves after the page has rendered (with its sheet padding), not in the tap handler.
     const handler = map.slice(map.indexOf("const onPlaceChosen = useCallback("), map.indexOf("// Fix pass 9 §4 recording"));
     expect(handler).not.toMatch(/camera\.(move|fit)\(/);
@@ -96,6 +101,10 @@ describe("wiring", () => {
     expect(map).toMatch(/!pendingDestination && !isAreaPlace\(placePage\.types\)\) \{\s*add\(\{ id: `place-page:/);
     expect(map).toMatch(/setPlacePage\(null\);\s*setPlaceArea\(null\);/);
     expect(map).toMatch(/areaHighlight=\{/);
+  });
+  it("the fit's sheet share is the place page's own", () => {
+    expect(read("src/screens/PlacePage.tsx")).toMatch(/export const PLACE_PAGE_SHEET_FRACTION = 0\.6;/);
+    expect(read("src/map/suburbHighlight.ts")).toMatch(/const PLACE_SHEET_FRACTION = 0\.6;/);
   });
   it("place details ask Google for types", () => {
     expect(read("src/services/places.ts")).toMatch(/fields: "place_id,name,formatted_address,geometry,types"/);

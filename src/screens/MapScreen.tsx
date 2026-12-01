@@ -64,7 +64,7 @@ import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
 import { HEADING_MIN_KMH, StreetNameHold } from "@/map/streetMatch";
 import { AVOID_UPDATING, avoidChangeOutcome } from "@/nav/avoidChange";
-import { areaBounds, isAreaPlace, labelPoint, SUBURB_FIT_MARGIN } from "@/map/suburbHighlight";
+import { areaBounds, isAreaPlace, labelPoint, suburbFitPadding } from "@/map/suburbHighlight";
 import { locationGateState, SLOW_FIX_MS } from "@/location/locationGate";
 import { fetchSuburbArea } from "@/services/suburbBoundary";
 import type { AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
@@ -3893,14 +3893,14 @@ export function MapScreen() {
       setPlaceArea({ feature: area.feature, name: area.name, label: labelPoint(area.feature.geometry, [place.location.longitude, place.location.latitude]) });
       const b = areaBounds(area.feature.geometry);
       if (!b) return;
-      // The map's padding already keeps the sheet's 60% clear: only a small margin on top of it.
+      // Its own full padding, not stacked on the screen's (that gave a street-level close-up).
       camera.fit(
         "focus",
         [
           { latitude: b.sw[1], longitude: b.sw[0] },
           { latitude: b.ne[1], longitude: b.ne[0] },
         ],
-        { edgePadding: SUBURB_FIT_MARGIN, animated: true }
+        { edgePadding: suburbFitPadding(windowHeight, insets.top), animated: true, basePadding: false }
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per place opened
