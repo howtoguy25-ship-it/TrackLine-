@@ -22,7 +22,7 @@ repo: GitHub secrets → "Deploy Firebase" workflow with *Copy API keys* ticked 
 | 9 | Live NSW traffic + transit live/late | TfNSW key | Secret `TFNSW_API_KEY` | Map shows LTN incidents; transit trip shows "On time / 3 min late" |
 | 10 | Badge popularity ranking | Google Places (New) server key | Secret `GOOGLE_PLACES_SERVER_KEY` | Zoom 15 in a busy street: popular places get badges first |
 | 11 | Vehicle full check sales | Provider keys, odometer adapter, store products | PROVIDERS.md steps 1-4 | TEST_ON_PHONE §20 |
-| 12 | Character voices | ElevenLabs key | Secret `ELEVENLABS_API_KEY` | Voice picker: persona voices unlocked |
+| 12 | ~~Character voices~~ **Unblocked 2026-12-01 (fix pass 10 §5)** | Nothing for guidance: the four voices' phrases are pre-rendered with ElevenLabs and ship with the app (`assets/voices`, `scripts/prerender-persona-voices.ts`). Street names are said by the phone's voice. The server secret `ELEVENLABS_API_KEY` is only needed for whole sentences with the street name in the character's voice | Optional: the secret, then the Firebase deploy | Voice picker: Matilda / Aussie Footy Fan / Sarcastic Co-pilot / Dry Wit listed and speak the sample |
 | 13 | Bad weather from a weather API | No weather key (bad weather is live from LTN floods + reports) | Say if you want OpenWeather added | -- |
 | 14 | Official NSW enforcement-camera list | Dataset not integrated (cameras come from OSM + reports) | Send the dataset link to use | -- |
 | 15 | Walk stairs warning | No stairs data in Mapbox walking steps | -- (no source) | -- |

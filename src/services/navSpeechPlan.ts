@@ -212,6 +212,16 @@ export interface SpeechPlan {
   fullText: string;
 }
 
+/**
+ * Fix pass 10 §5: the street part of a turn sentence ("onto George Street", "towards Parramatta")
+ * -- the one thing a character voice's pre-recorded clips can't say, so the phone's voice says it.
+ * Null when the sentence names no street. English only.
+ */
+export function streetTail(sentence: string): string | null {
+  const m = /\b(onto|into|towards|toward)\s+([^,]+)/i.exec(sentence);
+  return m ? `${m[1].toLowerCase()} ${m[2].trim()}` : null;
+}
+
 export function planStepAnnouncement(
   announcement: StepAnnouncement,
   unit: DistanceUnit,

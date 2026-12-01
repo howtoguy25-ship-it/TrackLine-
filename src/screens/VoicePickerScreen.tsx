@@ -2,23 +2,26 @@ import { useFeature } from "@/remote/useAppConfig";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { StyleSheet, SectionList, ActivityIndicator, Modal } from "react-native";
+import { StyleSheet, SectionList, ActivityIndicator, Modal, Alert, AppState, Linking, Platform } from "react-native";
 import { View, Pressable } from "@/components/ui/Surface";
 import { SurfaceScheme } from "@/components/ui/surfaceScheme";
 import { useSettingsNativeHeader } from "@/components/settings/SettingsKit";
 import { Text, TextInput } from "@/components/AppText";
 import * as Speech from "expo-speech";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   getAllDeviceVoices,
+  voiceTier,
   getVoiceConsentShownCount,
   incrementVoiceConsentShownCount,
   VOICE_CONSENT_MAX_SHOWS,
 } from "@/services/voice";
 import { PERSONA_VOICES, type PersonaVoice } from "@/services/personaVoices";
 import { getPersonaVoicesAvailable } from "@/services/personaSpeech";
+import { hasBundledPersona } from "@/services/personaClips";
 import { getRecordedClipUris, getRecordedVoiceName, totalClipCount } from "@/services/recordedVoices";
 import { speakPlan, stopNavSpeech } from "@/services/navSpeech";
 import {
@@ -62,6 +65,7 @@ function previewPlan(language: NavLanguage) {
 
 type Row =
   | { kind: "deviceDefault" }
+  | { kind: "getMore" }
   | { kind: "recorded"; name: string; recordedCount: number }
   | { kind: "persona"; persona: PersonaVoice }
   | { kind: "language"; entry: NamedLanguageVoice; voice: Speech.Voice | null }
@@ -74,6 +78,7 @@ interface Section {
 
 function rowKey(row: Row): string {
   if (row.kind === "deviceDefault") return "device-default";
+  if (row.kind === "getMore") return "get-more-voices";
   if (row.kind === "recorded") return RECORDED_VOICE_IDENTIFIER;
   if (row.kind === "language") return `language:${row.entry.id}`;
   if (row.kind === "persona") return `persona:${row.persona.id}`;
@@ -101,7 +106,10 @@ export function VoicePickerScreen() {
   const [personasReady, setPersonasAvailable] = useState(false);
   // Owner dashboard > App control can switch the character voices off.
   const characterVoicesOn = useFeature("characterVoices");
-  const personasAvailable = personasReady && characterVoicesOn;
+  // Fix pass 10 §5: real ElevenLabs clips ship with the app (personaClips.ts), so a character
+  // is available as soon as its clips are bundled -- or the server can make them. Otherwise it's
+  // hidden (not shown locked).
+  const personaIsAvailable = useCallback((id: string) => characterVoicesOn && (hasBundledPersona(id) || personasReady), [characterVoicesOn, personasReady]);
   const [recordedVoice, setRecordedVoice] = useState<{ name: string; recordedCount: number } | null>(null);
 
   // The phone's voices; if they can't be read the screen says so (never an empty list).
@@ -124,6 +132,11 @@ export function VoicePickerScreen() {
     getPersonaVoicesAvailable()
       .then(setPersonasAvailable)
       .catch(() => {});
+    // Back from the phone's Settings after downloading a voice: it shows up straight away.
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") readDeviceVoices();
+    });
+    return () => sub.remove();
   }, [readDeviceVoices]);
 
   // Re-read every time this screen comes back into view -- the driver may have just recorded
@@ -163,6 +176,11 @@ export function VoicePickerScreen() {
   // persisted), then select directly."
   const onSelectRow = useCallback(
     async (identifier: string | null, key: string, language: NavLanguage = "en") => {
+      // The driver's own recorded voice is theirs already: picked straight away, no question.
+      if (identifier === RECORDED_VOICE_IDENTIFIER) {
+        commitSelection(identifier, key, language);
+        return;
+      }
       const shownCount = await getVoiceConsentShownCount();
       if (shownCount >= VOICE_CONSENT_MAX_SHOWS) {
         commitSelection(identifier, key, language);
@@ -181,13 +199,16 @@ export function VoicePickerScreen() {
   }, [pendingSelection, commitSelection]);
 
   const recommended = useMemo<Row[]>(() => {
-    const topDevice = deviceVoices.filter((v) => v.language?.toLowerCase().startsWith("en")).slice(0, 2);
+    const topDevice = deviceVoices
+      .filter((v) => v.language?.toLowerCase().startsWith("en"))
+      .sort((a, b) => ["Premium", "Enhanced", "Default"].indexOf(voiceTier(a)) - ["Premium", "Enhanced", "Default"].indexOf(voiceTier(b)))
+      .slice(0, 2);
     return [
       { kind: "deviceDefault" as const },
-      ...PERSONA_VOICES.map((persona) => ({ kind: "persona" as const, persona })),
+      ...PERSONA_VOICES.filter((persona) => personaIsAvailable(persona.id)).map((persona) => ({ kind: "persona" as const, persona })),
       ...topDevice.map((voice) => ({ kind: "device" as const, voice })),
     ];
-  }, [deviceVoices]);
+  }, [deviceVoices, personaIsAvailable]);
 
   const filteredDeviceVoices = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -214,7 +235,10 @@ export function VoicePickerScreen() {
           voice: findVoiceForNamedLanguage(entry, deviceVoices),
         })),
       },
-      { title: "All languages", data: filteredDeviceVoices.map((voice) => ({ kind: "device" as const, voice })) },
+      {
+        title: "All languages",
+        data: [...filteredDeviceVoices.map((voice) => ({ kind: "device" as const, voice })), { kind: "getMore" as const }],
+      },
     ];
   }, [query, recommended, filteredDeviceVoices, recordedVoice, deviceVoices]);
 
@@ -249,15 +273,27 @@ export function VoicePickerScreen() {
           />
         );
       }
+      if (row.kind === "getMore") {
+        return (
+          <VoiceRow
+            name="Get more voices"
+            subtitle={Platform.OS === "ios" ? "Settings › Accessibility › Spoken Content › Voices" : "Your phone's text-to-speech settings"}
+            selected={false}
+            previewing={false}
+            action
+            testID="voices-get-more"
+            onPress={openGetMoreVoices}
+          />
+        );
+      }
       if (row.kind === "persona") {
         const identifier = personaVoiceIdentifier(row.persona.id);
         return (
           <VoiceRow
             name={row.persona.name}
-            subtitle={personasAvailable ? row.persona.description : "Voice not available yet"}
-            selected={personasAvailable && voiceIdentifier === identifier}
+            subtitle={row.persona.description}
+            selected={voiceIdentifier === identifier}
             previewing={previewingKey === identifier}
-            locked={!personasAvailable}
             onPress={() => onSelectRow(identifier, identifier)}
           />
         );
@@ -272,7 +308,7 @@ export function VoicePickerScreen() {
                 ? `${installed.name}. Directions are spoken in this language`
                 : "Not installed on this phone. Add it in your phone's text-to-speech settings"
             }
-            enhanced={installed?.quality === "Enhanced"}
+            enhanced={!!installed && voiceTier(installed) !== "Default"}
             selected={!!installed && voiceIdentifier === installed.identifier}
             previewing={!!installed && previewingKey === installed.identifier}
             locked={!installed}
@@ -288,8 +324,8 @@ export function VoicePickerScreen() {
       return (
         <VoiceRow
           name={voice.name}
-          subtitle={voice.language ?? undefined}
-          enhanced={voice.quality === "Enhanced"}
+          subtitle={[voice.language, voiceTier(voice) === "Default" ? null : voiceTier(voice)].filter(Boolean).join(" · ") || undefined}
+          enhanced={voiceTier(voice) !== "Default"}
           selected={selected}
           previewing={previewing}
           // A voice in one of the supported languages brings its language with it, wherever in
@@ -298,11 +334,13 @@ export function VoicePickerScreen() {
         />
       );
     },
-    [voiceIdentifier, previewingKey, onSelectRow, personasAvailable]
+    [voiceIdentifier, previewingKey, onSelectRow]
   );
 
   return (
     <SurfaceScheme value={headerTheme.scheme}>
+        {/* Fix pass 10 §5: the status bar matches this page (dark text on light, light on dark). */}
+        <StatusBar style={headerTheme.scheme === "dark" ? "light" : "dark"} />
         <View style={[styles.container, { paddingBottom: insets.bottom, backgroundColor: headerTheme.colours.page }]}>
         <View style={styles.searchRow}>
           <Icon name="search" size={16} color={colors.textMuted} />
@@ -385,6 +423,23 @@ export function VoicePickerScreen() {
   );
 }
 
+/**
+ * Fix pass 10 §5: where to download more (and enhanced / premium) voices. iOS has no public link
+ * into Spoken Content, so it says the way there; Android opens its text-to-speech settings.
+ * Coming back re-reads the list (the AppState listener above).
+ */
+function openGetMoreVoices() {
+  if (Platform.OS === "android") {
+    Linking.sendIntent("com.android.settings.TTS_SETTINGS").catch(() => Linking.openSettings());
+    return;
+  }
+  Alert.alert(
+    "Get more voices",
+    "Open the Settings app, then Accessibility › Spoken Content › Voices › English. Download any voice (the Enhanced and Premium ones sound best). Come back here and it's in the list.",
+    [{ text: "OK" }]
+  );
+}
+
 function VoiceRow({
   name,
   subtitle,
@@ -392,6 +447,8 @@ function VoiceRow({
   previewing,
   enhanced,
   locked,
+  action,
+  testID,
   onPress,
 }: {
   name: string;
@@ -400,6 +457,9 @@ function VoiceRow({
   previewing: boolean;
   enhanced?: boolean;
   locked?: boolean;
+  /** A row that does something (opens instructions) rather than a voice to pick. */
+  action?: boolean;
+  testID?: string;
   onPress: () => void;
 }) {
   return (
@@ -407,6 +467,9 @@ function VoiceRow({
       style={({ pressed }) => [styles.row, pressed && !locked && styles.rowPressed, locked && styles.rowLocked]}
       onPress={onPress}
       disabled={locked}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
     >
       <View style={{ flex: 1 }}>
         <View style={styles.rowTitleLine}>
@@ -422,7 +485,9 @@ function VoiceRow({
           </Text>
         )}
       </View>
-      {locked ? (
+      {action ? (
+        <Icon name="chevron-forward" size={18} color={colors.textFaint} />
+      ) : locked ? (
         <Icon name="lock-outline" size={18} color={colors.textFaint} />
       ) : selected ? (
         <Icon name="checkmark-circle" size={22} color={colors.accent} />
@@ -458,11 +523,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   sectionHeader: {
-    fontSize: 12,
+    // Fix pass 10 §5: sentence case, as written ("My recorded voices"), not shouted capitals.
+    fontSize: 14,
     fontWeight: "700",
     color: colors.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
   },
   sectionHeaderAction: { fontSize: 12, fontWeight: "700", color: colors.accent },
   emptySectionText: {

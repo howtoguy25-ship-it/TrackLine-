@@ -69,11 +69,28 @@ export async function setStoredNavLanguage(language: NavLanguage): Promise<void>
 // voices first (Speech.VoiceQuality.Enhanced -- the OS's own higher-fidelity neural voices,
 // where installed) since those are the ones actually worth surfacing as a real "which voice"
 // choice; Default-quality entries still show, just after.
+/**
+ * Fix pass 10 §5: a voice's real quality. expo-speech's iOS module reports only `.enhanced` as
+ * "Enhanced" and everything else -- including iOS's best, the Premium neural voices -- as
+ * "Default" (node_modules/expo-speech/ios/SpeechModule.swift), so Premium voices were listed and
+ * sorted as ordinary ones. Apple's identifiers say which they are (com.apple.voice.premium.…).
+ */
+export type VoiceTier = "Premium" | "Enhanced" | "Default";
+export function voiceTier(v: { identifier: string; quality?: string | null }): VoiceTier {
+  const id = v.identifier.toLowerCase();
+  if (id.includes(".premium.")) return "Premium";
+  if (v.quality === "Enhanced" || id.includes(".enhanced.")) return "Enhanced";
+  return "Default";
+}
+const TIER_RANK: Record<VoiceTier, number> = { Premium: 0, Enhanced: 1, Default: 2 };
+/** Best voices first, then by name. */
+export function compareVoices(a: Speech.Voice, b: Speech.Voice): number {
+  return TIER_RANK[voiceTier(a)] - TIER_RANK[voiceTier(b)] || a.name.localeCompare(b.name);
+}
+
 export async function getAvailableVoices(): Promise<Speech.Voice[]> {
   const voices = await Speech.getAvailableVoicesAsync();
-  const englishVoices = voices
-    .filter((v) => v.language?.toLowerCase().startsWith("en"))
-    .sort((a, b) => (a.quality === b.quality ? a.name.localeCompare(b.name) : a.quality === "Enhanced" ? -1 : 1));
+  const englishVoices = voices.filter((v) => v.language?.toLowerCase().startsWith("en")).sort(compareVoices);
 
   // Real, confirmed duplicate: the same named voice (e.g. "Eddy", "Flo", "Grandma") is often
   // registered under more than one English locale (en-US, en-GB, en-AU, ...) as two separate
@@ -109,8 +126,7 @@ export async function getAllDeviceVoices(): Promise<Speech.Voice[]> {
   return deduped.sort((a, b) => {
     const langCompare = (a.language ?? "").localeCompare(b.language ?? "");
     if (langCompare !== 0) return langCompare;
-    if (a.quality !== b.quality) return a.quality === "Enhanced" ? -1 : 1;
-    return a.name.localeCompare(b.name);
+    return compareVoices(a, b);
   });
 }
 

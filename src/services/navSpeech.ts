@@ -4,6 +4,9 @@ import { File } from "expo-file-system";
 import { getRecordedClipUris, getCustomStartPhrases } from "@/services/recordedVoices";
 import { getPersonaSpeechUri, prefetchPersonaSpeech } from "@/services/personaSpeech";
 import { allPersonaLines, personaLine } from "@/services/personaVoices";
+import { bundledPersonaClipKeys, hasBundledPersona, personaClipUris } from "@/services/personaClips";
+import { personaLineClipKey } from "@/services/personaClipKeys";
+
 import { expectedAnnouncements } from "@/services/navigationGuidance";
 import type { RouteStep } from "@/services/directions";
 import type { SpokenDirectionsMode } from "@/services/settings";
@@ -14,6 +17,7 @@ import {
   parseVoiceIdentifier,
   planPhrase,
   planStepAnnouncement,
+  streetTail,
   shouldSpeakPhrase,
   type DistanceUnit,
   type NavPhrase,
@@ -21,14 +25,20 @@ import {
   type SpeechSegment,
 } from "@/services/navSpeechPlan";
 
+/** A character's whole scripted line has its own clip (keyed by its text). */
+function withPersonaLineClips(segments: SpeechSegment[]): SpeechSegment[] {
+  return segments.map((s) => (s.clipKey ? s : { ...s, clipKey: personaLineClipKey(s.text) }));
+}
+
 // The one place navigation audio is actually produced. navSpeechPlan.ts decides WHAT to say;
 // this says it, in whichever voice is selected:
 //
 //   - a phone voice      -> the whole sentence through the phone's own text-to-speech
 //   - "my recorded voice" -> the driver's own clips, in order, with the phone's default voice
 //                            filling in any part they haven't recorded
-//   - a character voice  -> one synthesized clip of the whole sentence (personaSpeech.ts), or
-//                            the phone's default voice if that clip isn't ready in time
+//   - a character voice  -> its own clips shipped with the app (personaClips.ts, fix pass 10 §5)
+//                            with the phone's voice saying only street names; without bundled
+//                            clips, one server-synthesized clip of the sentence (personaSpeech.ts)
 //
 // Only one thing is ever spoken at a time: starting something new cancels whatever was playing,
 // exactly as the old single speak() call did.
@@ -152,6 +162,11 @@ function clipFileExists(uri: string | undefined): uri is string {
 
 async function speakRecorded(segments: SpeechSegment[], volume: number, mine: number): Promise<void> {
   const clips = await getRecordedClipUris().catch(() => ({}) as Record<string, string>);
+  await speakClips(segments, clips, volume, mine);
+}
+
+/** Says each segment from its clip when there is one; the phone's voice says the rest. */
+async function speakClips(segments: SpeechSegment[], clips: Record<string, string>, volume: number, mine: number): Promise<void> {
   // Neighbouring parts that have no clip are spoken as one phrase rather than as separate
   // stop-start fragments.
   let pendingText: string[] = [];
@@ -180,7 +195,19 @@ async function speakRecorded(segments: SpeechSegment[], volume: number, mine: nu
   await flushText();
 }
 
-async function speakPersona(personaId: string, text: string, volume: number, mine: number): Promise<void> {
+async function speakPersona(personaId: string, plan: SpeechPlan, volume: number, mine: number): Promise<void> {
+  // Fix pass 10 §5: the character's own bundled clips (shipped with the app) when it has them.
+  if (hasBundledPersona(personaId)) {
+    const clips = await personaClipUris(personaId).catch(() => ({}) as Record<string, string>);
+    if (mine !== generation) return;
+    // The clips say the distance and the manoeuvre; the street ("onto George Street") is the one
+    // part no pre-recorded clip can say, so the phone's voice says just that.
+    const tail = plan.segments.some((x) => x.clipKey) ? streetTail(plan.fullText) : null;
+    const segments = tail && !plan.segments.some((x) => x.text.includes(tail)) ? [...plan.segments, { text: tail }] : plan.segments;
+    await speakClips(withPersonaLineClips(segments), clips, volume, mine);
+    return;
+  }
+  const text = plan.fullText;
   const uri = await Promise.race([
     getPersonaSpeechUri(personaId, text).catch(() => null),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), PERSONA_WAIT_MS)),
@@ -223,7 +250,7 @@ export function speakPlan(plan: SpeechPlan, options: SpeakOptions, politely = fa
 
   let run: Promise<void>;
   if (voice.kind === "recorded") run = speakRecorded(plan.segments, options.volume, mine);
-  else if (voice.kind === "persona") run = speakPersona(voice.personaId, plan.fullText, options.volume, mine);
+  else if (voice.kind === "persona") run = speakPersona(voice.personaId, plan, options.volume, mine);
   else run = speakText(plan.fullText, options.volume, voice.identifier);
 
   run
@@ -268,7 +295,7 @@ export async function speakNavPhrase(phrase: NavPhrase, options: NavPhraseOption
       recordedKeys: new Set(Object.keys(clips)),
     });
   } else {
-    plan = planPhrase(phrase, { language: options.language });
+    plan = planPhrase(phrase, { language: options.language, ...(voice.kind === "persona" ? { recordedKeys: bundledPersonaClipKeys(voice.personaId) } : {}) });
     if (voice.kind === "persona") {
       const line = personaLine(voice.personaId, phrase);
       if (line) plan = { segments: [{ text: line }], fullText: line };
@@ -295,6 +322,8 @@ export function prefetchUpcomingSpeech(
   // Character voices are English, so no language is involved in what gets pre-fetched.
   const voice = parseVoiceIdentifier(voiceIdentifier);
   if (voice.kind !== "persona" || mode === "off" || mode === "onlyAlerts") return;
+  // Bundled with the app: nothing to fetch.
+  if (hasBundledPersona(voice.personaId)) return;
   const thresholds = mode === "normal" ? earlyAnnouncementThresholds(unit) : [];
   const texts: string[] = [];
   for (let i = fromStepIndex; i < Math.min(steps.length, fromStepIndex + PERSONA_PREFETCH_STEPS); i++) {
