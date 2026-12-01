@@ -515,7 +515,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
             belowLayerID="road-label-service"
             filter={["match", ["get", "congestion"], ["moderate", "heavy", "severe"], true, false]}
             style={{
-              lineColor: ["match", ["get", "congestion"], "moderate", TRAFFIC.slow, "heavy", TRAFFIC.heavy, "severe", TRAFFIC.standstill, "#00000000"],
+              lineColor: ["match", ["get", "congestion"], "moderate", TRAFFIC.slow, "heavy", TRAFFIC.heavy, "severe", TRAFFIC.standstill, "rgba(0,0,0,0)"],
               // Thin lines along the road, not a fill over it (map polish §4).
               lineWidth: TRAFFIC_LINE_WIDTH as never,
               lineCap: "round",

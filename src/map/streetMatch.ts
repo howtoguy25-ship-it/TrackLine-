@@ -15,7 +15,9 @@
 /** A road running more than this off your heading isn't the one you're driving on. */
 export const BEARING_GATE_DEG = 35;
 /** Search radius: the fix's own accuracy, kept between these (m). */
-export const MATCH_MIN_M = 15;
+// 25 m floor: a wide road's centre line is often 15-25 m from a good GPS fix (a 15 m floor hid
+// the pill in the fix pass 10 simulator run, at King St / Pitt St).
+export const MATCH_MIN_M = 25;
 export const MATCH_MAX_M = 40;
 /** Below this speed the GPS course is noise: heading isn't used. */
 export const HEADING_MIN_KMH = 5;

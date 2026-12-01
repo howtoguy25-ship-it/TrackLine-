@@ -75,6 +75,9 @@ appId: com.trackline.navigate
 
 # §5: the voice list (Sound > Current voice).
 - tapOn: "Sound"
+- extendedWaitUntil:
+    visible: "Current voice.*"
+    timeout: 10000
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn: "Current voice.*"

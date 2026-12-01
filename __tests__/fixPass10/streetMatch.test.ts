@@ -24,10 +24,14 @@ const features = scene.map(feature);
 beforeEach(() => resetRoadScene());
 
 describe("pickStreet: within GPS accuracy, running your way", () => {
-  it("radius follows the fix accuracy, 15–40 m", () => {
-    expect(matchRadiusM(null)).toBe(15);
-    expect(matchRadiusM(25)).toBe(25);
+  it("radius follows the fix accuracy, 25–40 m", () => {
+    expect(matchRadiusM(null)).toBe(25);
+    expect(matchRadiusM(5)).toBe(25);
+    expect(matchRadiusM(32)).toBe(32);
     expect(matchRadiusM(120)).toBe(40);
+  });
+  it("a good fix 22 m from a wide road's centre line still names it (simulator run, King St)", () => {
+    expect(pickStreet([{ name: "King St", distM: 22, bearingDeg: 95 }], { headingDeg: null, speedKmh: 0, accuracyM: 5 }, null)).toBe("King St");
   });
   it("road/heading angle ignores direction along the road", () => {
     expect(roadHeadingDiff(90, 270)).toBe(0);
