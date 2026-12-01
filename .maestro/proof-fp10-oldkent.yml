@@ -37,12 +37,12 @@ appId: com.trackline.navigate
 - waitForAnimationToEnd:
     timeout: 2000
 - inputText: "Punchbowl NSW"
+# A result row is one element labelled "Punchbowl, NSW, 2.2 km" (the suburb itself, not the
+# businesses with Punchbowl in their address).
 - extendedWaitUntil:
-    visible: "Punchbowl"
+    visible: "Punchbowl, NSW, .*"
     timeout: 20000
-- tapOn:
-    text: "Punchbowl"
-    index: 0
+- tapOn: "Punchbowl, NSW, .*"
 - extendedWaitUntil:
     visible: "Punchbowl.*"
     timeout: 20000
