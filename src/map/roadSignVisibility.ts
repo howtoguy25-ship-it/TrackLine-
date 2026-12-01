@@ -16,6 +16,12 @@
 import { REPORT_ITEM_BY_ID, type ReportItemId } from "@/settings/reportCatalog";
 
 export const CAMERA_MIN_ZOOM = 12;
+/**
+ * Fix pass 10 §2: never drawn on the home map (dozens at every city block, and a crossing is
+ * already painted on the road). Still in the data: the warnings while driving and the report
+ * grid keep them.
+ */
+export const HOME_MAP_HIDDEN: readonly ReportItemId[] = ["pedestrianCrossing", "raisedCrossing"];
 export const ROAD_FEATURE_ICON_ZOOM = 16;
 
 export type RoadFeatureState = "icon" | "hidden";
@@ -75,7 +81,7 @@ export function homeRoadSigns(
   for (const p of points) {
     const kind = signKind(p.item);
     if (kind === "other" ? roadFeatureState(view.zoom) === "hidden" : view.zoom < (kind === "camera" ? CAMERA_MIN_ZOOM : TRAFFIC_LIGHT_MIN_ZOOM)) continue;
-    if (!opts.shown(p.item) || !inView(p, view)) continue;
+    if (HOME_MAP_HIDDEN.includes(p.item) || !opts.shown(p.item) || !inView(p, view)) continue;
     const d = (p.lat - view.latitude) ** 2 + ((p.lng - view.longitude) * cosLat) ** 2;
     byKind[kind].push({ p, d });
   }
@@ -92,5 +98,6 @@ export function homeRoadSigns(
  */
 export function roadFeatureReportIcon(item: ReportItemId, zoom: number): string | "hidden" | null {
   if (signKind(item) !== "other" || REPORT_ITEM_BY_ID[item]?.section !== "roadFeatures") return null;
+  if (HOME_MAP_HIDDEN.includes(item)) return "hidden";
   return roadFeatureState(zoom) === "hidden" ? "hidden" : signIcon(item, zoom);
 }

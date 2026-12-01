@@ -55,19 +55,23 @@ describe("map style", () => {
   });
 
   it("uses the requested colours (map polish §1)", () => {
-    expect(layer("land").paint!["background-color"]).toBe("#F5F6F8");
-    expect(layer("parks").paint!["fill-color"]).toBe("#D2EED8");
+    // Fix pass 10 §2: light grey ground (~#EEF0F3), soft green parks.
+    expect(layer("land").paint!["background-color"]).toBe("#EEF0F3");
+    expect(layer("parks").paint!["fill-color"]).toBe("#CFEBD5");
     // Clear sky-blue water (map look 3).
     expect(layer("water").paint!["fill-color"]).toBe("#A3D2F3");
     // Very light flat buildings, light grey roads with crisp white casing, slate highways and
     // amber motorways with a deeper amber edge (so the motorway network is easy to pick out).
-    expect(layer("buildings").paint!["fill-color"]).toBe("#ECEFF3");
-    expect(layer("road-residential").paint!["line-color"]).toBe("#D3D9E2");
-    expect(layer("road-motorway").paint!["line-color"]).toBe("#E9C27A");
-    expect(layer("road-casing-motorway").paint!["line-color"]).toBe("#D2A75A");
+    expect(layer("buildings").paint!["fill-color"]).toBe("#E4E7EC");
+    // Fix pass 10 §2: white streets with a medium-grey edge, grey-blue arterials.
+    expect(layer("road-residential").paint!["line-color"]).toBe("#FFFFFF");
+    expect(layer("road-primary").paint!["line-color"]).toBe("#C6D2E2");
+    expect(layer("road-secondary").paint!["line-color"]).toBe("#C6D2E2");
+    expect(layer("road-motorway").paint!["line-color"]).toBe("#E6B866");
+    expect(layer("road-casing-motorway").paint!["line-color"]).toBe("#C99A48");
     expect(layer("road-trunk").paint!["line-color"]).toBe("#A7B4C6");
-    expect(layer("road-casing-trunk").paint!["line-color"]).toBe("#FFFFFF");
-    expect(layer("road-casing-residential").paint!["line-color"]).toBe("#FFFFFF");
+    expect(layer("road-casing-trunk").paint!["line-color"]).toBe("#AEB6C2");
+    expect(layer("road-casing-residential").paint!["line-color"]).toBe("#AEB6C2");
     expect(layer("suburb-labels").paint!["text-color"]).toBe("#4A6886");
     expect(layer("road-label-primary").paint!["text-color"]).toBe("#323A45");
   });
@@ -87,8 +91,9 @@ describe("map style", () => {
     ["primary", 11],
     ["secondary", 12.5],
     ["tertiary", 13.5],
-    ["residential", 15], // map look 3: a calmer mid-zoom map
-    ["service", 17],
+    // Fix pass 10 §2: every named street and lane from the app's zoom 15 (Mapbox 14).
+    ["residential", 14],
+    ["service", 14],
   ] as [RoadClass, number][])("%s street names appear from zoom %s", (cls, zoom) => {
     expect(LABEL_MIN_ZOOM[cls]).toBe(zoom);
     expect(layer(`road-label-${cls}`).minzoom).toBe(zoom);
@@ -105,11 +110,12 @@ describe("map style", () => {
   });
 
   it("road lines are drawn from zoom 9 up; motorways from zoom 6, so the network shows zoomed out", () => {
-    for (const l of light.layers.filter((x) => x.id.startsWith("road-") && x.type === "line")) {
+    for (const l of light.layers.filter((x) => x.id.startsWith("road-") && x.type === "line" && x.id !== "road-path")) {
       expect(l.minzoom).toBe(/-motorway$/.test(l.id) ? MOTORWAY_LINE_MIN_ZOOM : /-service$/.test(l.id) ? SERVICE_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
     }
     expect(ROAD_LINE_MIN_ZOOM).toBe(9);
-    expect(SERVICE_LINE_MIN_ZOOM).toBe(16); // fix pass 8 §4: no back lanes in the home view (app zoom 16.5)
+    expect(SERVICE_LINE_MIN_ZOOM).toBe(14); // fix pass 10 §2: laneways from the app's zoom 15
+    expect(layer("road-path").minzoom).toBe(16); // footpaths from the app's zoom 17
     expect(MOTORWAY_LINE_MIN_ZOOM).toBe(6);
   });
 
@@ -391,7 +397,7 @@ describe("Waze-style look (Pass 3 §4)", () => {
   it("dark style: navy-grey roads on a dark background", () => {
      
     const { DARK_PALETTE } = require("../src/map-v2/styles/buildStyle");
-    expect(DARK_PALETTE.road).toBe("#3D4B63");
+    expect(DARK_PALETTE.road).toBe("#414F67");
     expect(DARK_PALETTE.land).toBe("#18202B");
     expect(DARK_PALETTE.streetLabel).toBe("#EEF1F4");
   });

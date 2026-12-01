@@ -57,7 +57,7 @@
       "type": "line",
       "source": "composite",
       "source-layer": "road",
-      "minzoom": 16,
+      "minzoom": 14,
       "filter": [
         "match",
         [
@@ -366,7 +366,7 @@
       "type": "line",
       "source": "composite",
       "source-layer": "road",
-      "minzoom": 16,
+      "minzoom": 14,
       "filter": [
         "match",
         [
@@ -1171,7 +1171,7 @@
       "type": "symbol",
       "source": "composite",
       "source-layer": "road",
-      "minzoom": 15,
+      "minzoom": 14,
       "filter": [
         "all",
         [
@@ -1219,7 +1219,7 @@
           [
             "zoom"
           ],
-          15,
+          14,
           11,
           18,
           14.5
@@ -1242,7 +1242,7 @@
       "type": "symbol",
       "source": "composite",
       "source-layer": "road",
-      "minzoom": 17,
+      "minzoom": 14,
       "filter": [
         "all",
         [
@@ -1289,7 +1289,7 @@
           [
             "zoom"
           ],
-          17,
+          14,
           10,
           18,
           12.5

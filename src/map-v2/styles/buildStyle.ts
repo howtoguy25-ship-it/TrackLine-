@@ -45,18 +45,22 @@ export const LABEL_MIN_ZOOM: Record<RoadClass, number> = {
   trunk: 10,
   primary: 11,
   secondary: 12.5,
+  // Fix pass 10 §2: every named street (and lane) named from the app's zoom 15 (Mapbox 14).
   tertiary: 13.5,
-  residential: 15,
-  service: 17,
+  residential: 14,
+  service: 14,
 };
 
 /** Road lines are drawn from this zoom up (the tiles decide which roads exist that far out). */
 export const ROAD_LINE_MIN_ZOOM = 9;
 /** Motorways show from further out (the whole network across a city / state), thin until z9. */
 export const MOTORWAY_LINE_MIN_ZOOM = 6;
-/** Fix pass 8 §4: service lanes, car parks and driveways only from street level (Mapbox 16 = the
- *  app's zoom 17), so the home view at 16.5 shows the roads you drive on, not every back lane. */
-export const SERVICE_LINE_MIN_ZOOM = 16;
+/** Fix pass 10 §2: service roads and laneways from the app's zoom 15 (Mapbox 14) -- the home
+ *  view (16.5) shows the back lanes you can actually drive down. (Fix pass 8 had them at 17.) */
+export const SERVICE_LINE_MIN_ZOOM = 14;
+/** Footpaths, cycleways, steps and pedestrian streets: thin dashes from the app's zoom 17. */
+export const PATH_LINE_MIN_ZOOM = 16;
+export const PATH_CLASSES = ["path", "pedestrian"];
 export const lineMinZoom = (cls: RoadClass) => (cls === "motorway" ? MOTORWAY_LINE_MIN_ZOOM : cls === "service" ? SERVICE_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
 /** px between repeated labels of one road. */
 export const LABEL_SPACING_PX = 250;
@@ -297,8 +301,13 @@ export interface StylePalette {
   park: string;
   water: string;
   building: string;
+  /** Local streets: white with a medium-grey edge (fix pass 10 §2). */
   road: string;
   roadCasing: string;
+  /** Arterials (primary / secondary): grey-blue. */
+  arterial: string;
+  /** Footpaths and cycleways. */
+  path: string;
   /**
    * Motorways (M1, M2, M4... and their on/off ramps): their own warm colour with a darker edge,
    * so drivers can see at a glance where the motorway network is.
@@ -327,17 +336,22 @@ export const LIGHT_PALETTE: StylePalette = {
   name: "TrackLine Light",
   // Map look 3: TrackLine's own light look -- a cool, airy off-white ground, blue-grey streets
   // with crisp white edges, slate main roads, fresh mint parks and a clear sky-blue water.
-  land: "#F5F6F8",
-  park: "#D2EED8",
+  // Fix pass 10 §2: a light grey ground, white streets with a medium-grey edge, grey-blue
+  // arterials, soft green parks and clear blue water.
+  land: "#EEF0F3",
+  park: "#CFEBD5",
   water: "#A3D2F3",
   // Very light, flat buildings so the roads read first.
-  building: "#ECEFF3",
-  road: "#D3D9E2",
-  roadCasing: "#FFFFFF",
+  building: "#E4E7EC",
+  road: "#FFFFFF",
+  roadCasing: "#AEB6C2",
+  arterial: "#C6D2E2",
+  path: "#B9C1CC",
   // Motorways: a soft warm amber with a deeper edge (fix pass 7 §3: softer than the first,
   // brighter orange); highways keep the slate.
-  motorway: "#E9C27A",
-  motorwayCasing: "#D2A75A",
+  // Fix pass 10 §2: a touch deeper on the greyer ground, so it still reads (contrast rules).
+  motorway: "#E6B866",
+  motorwayCasing: "#C99A48",
   trunk: "#A7B4C6",
   suburbLabel: "#4A6886",
   streetLabel: "#323A45",
@@ -354,8 +368,10 @@ export const DARK_PALETTE: StylePalette = {
   // Clearly water on the dark ground (it was #12304F: 1.18:1, too close to the land).
   water: "#1F4E80",
   building: "#232B39",
-  road: "#3D4B63",
-  roadCasing: "#121722",
+  road: "#414F67",
+  roadCasing: "#0F141D",
+  arterial: "#5A6E90",
+  path: "#3A4559",
   // A muted amber on dark ground: clearly a motorway, not glaring at night.
   motorway: "#A88A5C",
   motorwayCasing: "#7A6340",
@@ -376,6 +392,8 @@ export const SATELLITE_LABEL_PALETTE: StylePalette = {
   suburbLabel: "#FFFFFF",
   // Roads over imagery: light, semi-transparent lines (buildStyle sets the opacity).
   road: "#F2F4F7",
+  arterial: "#F2F4F7",
+  path: "#F2F4F7",
   motorway: "#FFBE45",
   motorwayCasing: "#1F2125",
   trunk: "#FFE9A8",
@@ -398,7 +416,7 @@ type Json = Record<string, unknown>;
 
 /** The fill colour of a road class: motorways amber, highways slate, the rest the street colour. */
 export function roadColour(p: StylePalette, cls: RoadClass): string {
-  return cls === "motorway" ? p.motorway : cls === "trunk" ? p.trunk : p.road;
+  return cls === "motorway" ? p.motorway : cls === "trunk" ? p.trunk : cls === "primary" || cls === "secondary" ? p.arterial : p.road;
 }
 
 function roadFilter(cls: RoadClass): unknown[] {
@@ -521,7 +539,7 @@ function dim(hex: string, amount: number): string {
 export function buildStyle(input: StylePalette, options: BuildOptions = {}): Json {
   const roadScale = options.roadScale ?? 1;
   const p: StylePalette = options.dimmed
-    ? { ...input, land: dim(input.land, 0.08), park: dim(input.park, 0.25), water: dim(input.water, 0.25), road: dim(input.road, 0.15) }
+    ? { ...input, land: dim(input.land, 0.08), park: dim(input.park, 0.25), water: dim(input.water, 0.25), road: dim(input.road, 0.15), arterial: dim(input.arterial, 0.15) }
     : input;
   const layers: Json[] = [];
 
@@ -570,6 +588,20 @@ export function buildStyle(input: StylePalette, options: BuildOptions = {}): Jso
         paint: { "fill-color": p.building, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 15.5, 0, 16.5, 0.75, 18, 0.9] },
       }
     );
+  }
+
+  // Footpaths and cycleways (fix pass 10 §2): thin grey dashes, street level only, under the roads.
+  if (!options.satellite) {
+    layers.push({
+      id: "road-path",
+      type: "line",
+      source: "composite",
+      "source-layer": "road",
+      minzoom: PATH_LINE_MIN_ZOOM,
+      filter: ["match", ["get", "class"], PATH_CLASSES, true, false],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: { "line-color": p.path, "line-width": ["interpolate", ["linear"], ["zoom"], 16, 1, 18, 2], "line-dasharray": [2, 1.5] },
+    });
   }
 
   // Casings first (all classes), then fills, so every junction looks continuous.
@@ -754,10 +786,10 @@ export const THEME_PALETTES: Record<ThemeKey, StylePalette> = {
   normal: LIGHT_PALETTE,
   light: LIGHT_PALETTE,
   dark: DARK_PALETTE,
-  purpleBlue: { ...LIGHT_PALETTE, name: "Purple & Blue", land: "#F4F2FA", road: "#D8D3EC", trunk: "#C7BCEB", water: "#9FC6F2", suburbLabel: "#7563A8" },
-  blueGrey: { ...LIGHT_PALETTE, name: "Blue & Grey", land: "#EEF1F4", road: "#C9D2DC", trunk: "#B3C3D6", motorway: "#E4B96C", motorwayCasing: "#CA9B4A", water: "#8FB7E3", suburbLabel: "#5C7690" },
-  greenYellow: { ...LIGHT_PALETTE, name: "Green & Yellow", land: "#F4F6EC", park: "#BFE6A8", road: "#DAD5A6", trunk: "#E0BC45", motorway: "#E2A35A", motorwayCasing: "#C2853C", water: "#A6D2E8", suburbLabel: "#4E6B33" },
-  blue: { ...LIGHT_PALETTE, name: "Blue", land: "#EEF5FB", road: "#C5DCF0", trunk: "#9CC4EA", water: "#7FB6EC", suburbLabel: "#3E6E9A" },
+  purpleBlue: { ...LIGHT_PALETTE, name: "Purple & Blue", land: "#F4F2FA", road: "#D8D3EC", trunk: "#C7BCEB", water: "#9FC6F2", suburbLabel: "#7563A8" , arterial: "#D8D3EC", roadCasing: "#FFFFFF"},
+  blueGrey: { ...LIGHT_PALETTE, name: "Blue & Grey", land: "#EEF1F4", road: "#C9D2DC", trunk: "#B3C3D6", motorway: "#E4B96C", motorwayCasing: "#CA9B4A", water: "#8FB7E3", suburbLabel: "#5C7690" , arterial: "#C9D2DC", roadCasing: "#FFFFFF"},
+  greenYellow: { ...LIGHT_PALETTE, name: "Green & Yellow", land: "#F4F6EC", park: "#BFE6A8", road: "#DAD5A6", trunk: "#E0BC45", motorway: "#E2A35A", motorwayCasing: "#C2853C", water: "#A6D2E8", suburbLabel: "#4E6B33" , arterial: "#DAD5A6", roadCasing: "#FFFFFF"},
+  blue: { ...LIGHT_PALETTE, name: "Blue", land: "#EEF5FB", road: "#C5DCF0", trunk: "#9CC4EA", water: "#7FB6EC", suburbLabel: "#3E6E9A" , arterial: "#C5DCF0", roadCasing: "#FFFFFF"},
 };
 
 export const ROAD_SCALES: Record<"thin" | "normal" | "bold" | "extraBold", number> = {

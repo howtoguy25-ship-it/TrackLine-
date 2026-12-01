@@ -39,7 +39,8 @@ describe("motorways in their own colour", () => {
     expect(p.motorway).not.toBe(p.trunk);
     expect(roadColour(p, "motorway")).toBe(p.motorway);
     expect(roadColour(p, "trunk")).toBe(p.trunk);
-    expect(roadColour(p, "primary")).toBe(p.road);
+    expect(roadColour(p, "primary")).toBe(p.arterial); // fix pass 10 §2: arterials grey-blue
+    expect(roadColour(p, "residential")).toBe(p.road);
   });
 
   it.each(Object.entries(THEME_PALETTES))("%s: still readable against the ground (contrast rules)", (_name, p) => {
