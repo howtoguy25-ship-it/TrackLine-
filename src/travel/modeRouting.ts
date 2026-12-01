@@ -49,7 +49,7 @@ export interface ModeDeps {
   googleKey: string;
   transit: (origin: LatLng, destination: LatLng) => Promise<Route[]>;
   /** Google routes for drive / bike / walk when this build has no Mapbox token. */
-  fallback?: (mode: "drive" | "bike" | "walk", origin: LatLng, destination: LatLng) => Promise<Route[]>;
+  fallback?: (mode: "drive" | "bike" | "walk", origin: LatLng, destination: LatLng, avoid?: Partial<RouteAvoidPrefs>) => Promise<Route[]>;
   fetchImpl?: typeof fetch;
 }
 
@@ -98,7 +98,7 @@ async function motorbikeRoutes(req: ModeRequest, deps: ModeDeps): Promise<Route[
 }
 
 async function googleFor(mode: "drive" | "bike" | "walk", req: ModeRequest, deps: ModeDeps): Promise<Route[]> {
-  const routes = await deps.fallback!(mode, req.origin, req.destination);
+  const routes = await deps.fallback!(mode, req.origin, req.destination, req.avoid);
   recordDirections(mode, { provider: "google", status: 200, ok: routes.length > 0, message: routes.length ? `${routes.length} route${routes.length === 1 ? "" : "s"}` : "No route found" });
   return routes;
 }

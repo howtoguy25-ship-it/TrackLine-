@@ -63,6 +63,7 @@ import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
 import { HEADING_MIN_KMH, StreetNameHold } from "@/map/streetMatch";
+import { AVOID_UPDATING, avoidChangeOutcome } from "@/nav/avoidChange";
 import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
 import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
 import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
@@ -181,6 +182,7 @@ import {
   avoidPillLabel,
   avoidCount,
   avoidRouteOptions,
+  DEFAULT_ROUTE_AVOID,
   distinctRoutes,
   formatRouteDuration,
   routeHasUturn,
@@ -991,6 +993,12 @@ export function MapScreen() {
   // A short message under the instruction bar ("North up" / "Heading up").
   const [navToast, setNavToast] = useState<string | null>(null);
   const navToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** A short line over the map while driving (compass, Avoid, ...). */
+  const showNavToast = useCallback((text: string) => {
+    if (navToastTimerRef.current) clearTimeout(navToastTimerRef.current);
+    setNavToast(text);
+    navToastTimerRef.current = setTimeout(() => setNavToast(null), NAV_TOAST_MS);
+  }, []);
   useEffect(() => camera.onChange(setCameraMode), [camera]);
   const followTilt = cameraMode === "NAV_FOLLOW";
 
@@ -3091,7 +3099,7 @@ export function MapScreen() {
       waypoint: Waypoints | undefined,
       mode: TravelMode,
       avoidOverride?: RouteAvoidPrefs
-    ) => {
+    ): Promise<Route[] | null> => {
       // Belt-and-suspenders on top of DestinationSearchBar's own Keyboard.dismiss() in
       // selectPlace -- real, confirmed screenshot evidence of the "Choose a route" card coming
       // up with the keyboard still visible behind it. Every real caller of fetchRouteOptions is
@@ -3108,12 +3116,20 @@ export function MapScreen() {
           // Side streets too (avoid highways), unless motorways are already avoided: Google's own
           // alternatives rarely include the back-street way round, so it was never on the list.
           const avoidOpts = avoidRouteOptions(avoid);
-          const [all, side] = await Promise.all([
+          let [all, side] = await Promise.all([
             getRouteChoices(origin, destination, { ...avoidOpts, waypoint }),
             avoidOpts.avoidHighways
               ? Promise.resolve<Route[]>([])
               : getRouteChoices(origin, destination, { ...avoidOpts, avoidHighways: true, waypoint }).catch(() => [] as Route[]),
           ]);
+          // Fix pass 9 §5: no route at all with these Avoid settings -> the routes without them,
+          // said plainly (never an empty list).
+          let noAvoidRouteNote: string | null = null;
+          if (all.length === 0 && (avoidOpts.avoidTolls || avoidOpts.avoidHighways || avoidOpts.avoidFerries)) {
+            all = await getRouteChoices(origin, destination, { waypoint });
+            side = [];
+            noAvoidRouteNote = "No route avoids everything you've switched on, so these routes don't.";
+          }
           if (!waypointList(waypoint).length) rememberRoutes(origin, destination, "", all).catch(() => {});
           const sideRoute: Route | null = side[0] ? { ...side[0], viaSideStreets: true } : null;
           const { routes: usable, allHaveUturns } = avoid.uturns ? withoutUturns(all) : { routes: all, allHaveUturns: false };
@@ -3121,7 +3137,7 @@ export function MapScreen() {
           const choices = withSideStreets(distinctRoutes(usable), sideUsable);
           setRouteChoices(choices);
           setSelectedChoiceIndex(0);
-          setRouteAvoidNote(allHaveUturns ? "Every route here has a U-turn, so they're shown anyway." : null);
+          setRouteAvoidNote(noAvoidRouteNote ?? (allHaveUturns ? "Every route here has a U-turn, so they're shown anyway." : null));
           setModeRoute(null);
           setModeRouteOptions([]);
           fitRoutesOnScreen(previewFitLines(choices, 0, detailedRoutePolyline));
@@ -3129,6 +3145,7 @@ export function MapScreen() {
             autoGoArmedRef.current = true;
             setAutoGoRunning(true);
           }
+          return choices;
         } else {
           // Walking/bicycling/transit: every real alternative Google offers for that mode, not
           // a driving-route estimate scaled by some guessed speed factor -- genuine distance and
@@ -3157,7 +3174,7 @@ export function MapScreen() {
           setModeRouteOptions([]);
           setRouteOfflineNote(`No internet. Using the route saved ${savedAgo(saved.savedAt)}; traffic isn't live.`);
           fitRoutesOnScreen(previewFitLines(saved.routes, 0, detailedRoutePolyline));
-          return;
+          return saved.routes;
         }
         // Same underlying cause as the destination search billing check below -- the
         // Directions API call hits the exact same Google Cloud project/key, so it fails the
@@ -3168,6 +3185,7 @@ export function MapScreen() {
       } finally {
         setLoadingRouteOptions(false);
       }
+      return null;
     },
     [fitRoutesOnScreen, settings.routeAvoid]
   );
@@ -3187,8 +3205,11 @@ export function MapScreen() {
           mapboxToken: usableMapboxToken(),
           googleKey: env.googleDirectionsApiKey,
           transit: (o, d) => getModeRouteOptions(o, d, "transit").catch(() => []),
-          fallback: (mode, o, d) =>
-            mode === "drive" ? getRouteChoices(o, d, {}).catch(() => []) : getModeRouteOptions(o, d, mode === "bike" ? "bicycling" : "walking").catch(() => []),
+          // Fix pass 9 §5: the Drive fallback keeps the Avoid settings (it used to ask with none).
+          fallback: (mode, o, d, avoid) =>
+            mode === "drive"
+              ? getRouteChoices(o, d, avoid ? avoidRouteOptions({ ...DEFAULT_ROUTE_AVOID, ...avoid }) : {}).catch(() => [])
+              : getModeRouteOptions(o, d, mode === "bike" ? "bicycling" : "walking").catch(() => []),
         })
       )
   );
@@ -3196,7 +3217,7 @@ export function MapScreen() {
 
   /** Routes for the chosen mode; remembers it as the last mode used. */
   const requestRoutes = useCallback(
-    async (origin: LatLng, destination: LatLng, waypoint: Waypoints | undefined, requestedMode: ModeId, avoidOverride?: RouteAvoidPrefs, rememberMode = true) => {
+    async (origin: LatLng, destination: LatLng, waypoint: Waypoints | undefined, requestedMode: ModeId, avoidOverride?: RouteAvoidPrefs, rememberMode = true): Promise<Route[] | null> => {
       // Owner dashboard can switch the extra travel modes off: then it's Drive only.
       const mode: ModeId = travelModesOn ? requestedMode : ("drive" as ModeId);
       setSelectedMode(mode);
@@ -3208,8 +3229,7 @@ export function MapScreen() {
       if (mode === "drive" || mode === "transit" || (waypointList(waypoint).length > 0 && mode !== "ferry")) {
         const navMode = MODE_NAVIGATES_AS[mode as Exclude<ModeId, "ferry">];
         setTravelMode(navMode);
-        await fetchRouteOptions(origin, destination, waypoint, navMode, avoidOverride);
-        return;
+        return fetchRouteOptions(origin, destination, waypoint, navMode, avoidOverride);
       }
       Keyboard.dismiss();
       setLoadingRouteOptions(true);
@@ -3237,24 +3257,25 @@ export function MapScreen() {
         };
         if (mode === "ferry") {
           const [drive, transit] = await Promise.all([modeCache.get("drive", req), modeCache.get("transit", req)]);
-          if (trip !== routeTripRef.current) return;
+          if (trip !== routeTripRef.current) return null;
           const opts = ferryOptions({ drive: [...(routeChoices ?? []), ...drive.routes], transit: transit.routes });
           const byTransit = opts.filter((o) => o.mode === "transit").map((o) => o.route);
           const byDrive = opts.filter((o) => o.mode === "drive").map((o) => o.route);
           if (byTransit.length) showModeRoutes(byTransit, "transit");
           else if (byDrive.length) showDriveRoutes(byDrive, null);
           else setRouteOptionsError("No ferry on this trip");
-          return;
+          return byTransit.length ? byTransit : byDrive;
         }
         const result = await modeCache.get(mode, req);
-        if (trip !== routeTripRef.current) return;
+        if (trip !== routeTripRef.current) return null;
         setModeResults((m) => ({ ...m, [mode]: result }));
         if (!result.routes.length) {
           setRouteOptionsError(result.unavailable ?? "No route for this mode");
-          return;
+          return [];
         }
         if (mode === "motorbike") showDriveRoutes(result.routes, result.note);
         else showModeRoutes(result.routes, mode === "bike" ? "bicycling" : "walking");
+        return result.routes;
       } finally {
         if (trip === routeTripRef.current) setLoadingRouteOptions(false);
       }
@@ -4770,14 +4791,18 @@ export function MapScreen() {
 
   // An Avoid switch: remembered, and the routes are asked for again straight away.
   const onToggleAvoid = useCallback(
-    (key: RouteAvoidKey, value: boolean) => {
+    async (key: RouteAvoidKey, value: boolean) => {
       const next = { ...settings.routeAvoid, [key]: value };
       updateSettings({ routeAvoid: next });
       if (travelMode === "driving" && pendingDestination && routeOriginLatLng) {
-        requestRoutes(routeOriginLatLng, pendingDestination.location, stopWaypoints ?? undefined, selectedMode, next);
+        // Fix pass 9 §5: say it's working, then say what happened to the route.
+        const before = routeChoices?.[selectedChoiceIndex] ?? null;
+        setRouteAvoidNote(AVOID_UPDATING);
+        const fresh = await requestRoutes(routeOriginLatLng, pendingDestination.location, stopWaypoints ?? undefined, selectedMode, next);
+        setRouteAvoidNote((current) => (current && current !== AVOID_UPDATING ? current : avoidChangeOutcome(before, fresh ?? [], key, value).message));
       }
     },
-    [settings.routeAvoid, updateSettings, travelMode, pendingDestination, routeOriginLatLng, stopWaypoints, requestRoutes, selectedMode]
+    [settings.routeAvoid, updateSettings, travelMode, pendingDestination, routeOriginLatLng, stopWaypoints, requestRoutes, selectedMode, routeChoices, selectedChoiceIndex]
   );
 
   // "From" row tap on the initial search panel -- opens a second DestinationSearchBar configured
@@ -6184,12 +6209,24 @@ export function MapScreen() {
       const here = currentLatLngRef.current;
       if (!here || !destinationLatLng || travelMode !== "driving") return;
       setRerouting(true);
+      showNavToast(AVOID_UPDATING);
       try {
-        const fresh = (await getRouteChoices(here, destinationLatLng, { ...avoidRouteOptions(next), waypoint: stopWaypoints ?? undefined }))[0];
-        guidanceRef.current = createGuidanceState();
-        setActiveStepIndex(0);
-        setRoute(fresh);
-        setAcceptedSuggestionOriginalRoute(null);
+        // Fix pass 9 §5: the navigated (Mapbox) route with the new Avoid settings, Google's if
+        // Mapbox has none; and if neither has one, the drive keeps its route (it used to be set
+        // to `undefined`).
+        const stops = stopWaypointsLiveRef.current ?? [];
+        const viaMapbox = mapboxRoutingAvailable()
+          ? await mapboxReroute(here, destinationLatLng, navBearingRef.current, next, new AbortController().signal, stops).then((r) => [r]).catch(() => [] as Route[])
+          : [];
+        const fresh = viaMapbox.length ? viaMapbox : await getRouteChoices(here, destinationLatLng, { ...avoidRouteOptions(next), waypoint: stopWaypoints ?? undefined }).catch(() => [] as Route[]);
+        const outcome = avoidChangeOutcome(routeRef.current ?? null, fresh, key, value);
+        if (outcome.changed && outcome.route) {
+          guidanceRef.current = createGuidanceState();
+          setActiveStepIndex(0);
+          setRoute(outcome.route);
+          setAcceptedSuggestionOriginalRoute(null);
+        }
+        showNavToast(outcome.message);
       } catch (err) {
         Sentry.logger.error("map: avoid reroute failed", { error: String(err) });
         Alert.alert("Couldn't change the route", "Your current route is kept. Check your connection and try again.");
@@ -6197,7 +6234,7 @@ export function MapScreen() {
         setRerouting(false);
       }
     },
-    [settings.routeAvoid, updateSettings, currentLatLngRef, destinationLatLng, travelMode, stopWaypoints]
+    [settings.routeAvoid, updateSettings, currentLatLngRef, destinationLatLng, travelMode, stopWaypoints, stopWaypointsLiveRef, navBearingRef, routeRef, showNavToast]
   );
 
   // Voice command while driving (the microphone button): the phone's own speech recogniser hears
