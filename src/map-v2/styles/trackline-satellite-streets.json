@@ -7,7 +7,8 @@
   "sources": {
     "composite": {
       "type": "vector",
-      "url": "mapbox://mapbox.mapbox-streets-v8"
+      "url": "mapbox://mapbox.mapbox-streets-v8",
+      "prefetch-zoom-delta": 4
     },
     "satellite": {
       "type": "raster",
@@ -26,6 +27,10 @@
     "space-color": "#EEF2F6",
     "horizon-blend": 0.12,
     "star-intensity": 0
+  },
+  "transition": {
+    "duration": 300,
+    "delay": 0
   },
   "layers": [
     {

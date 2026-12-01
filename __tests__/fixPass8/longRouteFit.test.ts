@@ -123,7 +123,7 @@ describe("the camera really ends on the fit when padding changes interrupt it", 
   it("the map sends the current padding with every camera move", () => {
     expect(cameraStopFrom({ zoom: 9 }, 600, { paddingTop: 1, paddingRight: 2, paddingBottom: 3, paddingLeft: 4 }).padding).toEqual({ paddingTop: 1, paddingRight: 2, paddingBottom: 3, paddingLeft: 4 });
     const map = readFileSync("src/map-v2/TrackLineMap.tsx", "utf8");
-    expect(map).toMatch(/setCamera\(cameraStopFrom\(camera, options\?\.duration, mapboxPadding\(\)\)\)/);
+    expect(map).toMatch(/setCamera\(cameraStopFrom\(safe, options\?\.duration, mapboxPadding\(\)\)\)/);
     // One writer: no declarative padding on the <Camera> to race the moves.
     const camera = map.slice(map.indexOf("<Camera"), map.indexOf("/>", map.indexOf("<Camera")));
     expect(camera).not.toMatch(/\bpadding=\{/);

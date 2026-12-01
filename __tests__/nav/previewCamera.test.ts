@@ -78,7 +78,7 @@ describe("route preview fit (§1)", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     expect(src).toMatch(/!mapReady \|\| placePage \|\| pendingDestination\) return;/);
     // ...and it is a "follow" move, which the camera controller refuses in ROUTE_PREVIEW.
-    expect(src).toMatch(/camera\.move\("follow", \{ center: at, heading: bearing, zoom: HOME_FOLLOW_ZOOM, pitch: homePitchRef\.current \}/); // the calm position (fix pass 7 §2)
+    expect(src).toMatch(/const pose = homeDefaultPose\(at, followHeadingRef\.current, viewModeRef\.current\);\s*if \(camera\.move\("follow", pose, \{ duration: 500 \}\)\)/); // the calm position (fix pass 7 §2), default view (fix pass 10 §1)
     // And the fit re-runs when the top card or the sheet changes size.
     expect(src).toMatch(/\[previewFit, drawnSelection, inRouteSelection, mapReady, routeTopCardBottom, routeSheetHeight, windowWidth, windowHeight\]/);
   });

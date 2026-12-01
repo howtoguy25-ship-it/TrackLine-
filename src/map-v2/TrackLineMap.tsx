@@ -1,5 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { AutoTilt, TILT_SETTLE_MS } from "@/map/tiltCurve";
+import { AutoTilt, TILT_SETTLE_MS, tiltWritePolicy } from "@/map/tiltCurve";
+import { clampPitch, MAX_ZOOM, MIN_ZOOM } from "@/map/viewMode";
+
 import { nearestRoadName } from "@/map/roadNameFromMap";
 import { useLatest } from "@/hooks/useLatest";
 import { BADGE_CANDIDATE_LAYER_ID, RANKED_BADGE_LAYER_ID, withRankedBadges } from "@/map/poiBadges";
@@ -47,7 +49,13 @@ import {
   type CameraLike,
   type LatLng,
   type Region,
+  mapboxZoomFromGoogle,
 } from "@/map-v2/geo";
+
+/** Fix pass 10 §4: after a finger lifts, the app leaves the camera alone this long. */
+export const GESTURE_QUIET_MS = 1000;
+/** Wall clock for the gesture timing (only ever read from camera events and timers, never in render). */
+const clockMs = () => Date.now();
 
 // The app's map, drawn by Mapbox. Everything on it (routes, pins, the car) is a child layer from
 // src/map-v2/layers. Its ref offers the same camera calls the map screen has always used --
@@ -211,7 +219,9 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
       // barely changes zoom, so it looked fine; a 45-150 km fit (zoom ~16 -> ~9) was left zoomed in
       // on the middle. Now every move carries the current padding, so whichever call lands last
       // sets padding, centre and zoom together.
-      cameraRef.current?.setCamera(cameraStopFrom(camera, options?.duration, mapboxPadding()));
+      // Fix pass 9 §7: never past 60° (beyond it the far edge shows sky / unloaded tiles).
+      const safe = typeof camera.pitch === "number" ? { ...camera, pitch: clampPitch(camera.pitch) } : camera;
+      cameraRef.current?.setCamera(cameraStopFrom(safe, options?.duration, mapboxPadding()));
     },
     animateToRegion(region, duration = 500) {
       const { ne, sw } = boundsOfRegion(region);
@@ -266,13 +276,39 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
   useEffect(() => {
     autoTilt.current.reset();
   }, [props.autoTiltResetKey, props.autoTilt]);
+  // Fix pass 10 §4 root cause (zoom "twitching" / a "barrier" mid-pinch): this used to set the
+  // pitch live DURING the pinch (every 60 ms, animationDuration 0). Every native camera call
+  // interrupts the gesture and kills its momentum, so the zoom stuttered and stopped short. Now
+  // the map is never touched while a finger is down, nor for 1 s after (momentum finishes); the
+  // lean is then eased in once.
+  const lastGestureAtMs = useRef(0);
+  const tiltTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastState = useRef<CameraState | null>(null);
   const applyAutoTilt = (state: CameraState, atRest: boolean) => {
     if (!autoTiltOn.current) return;
     const gesture = !!state.gestures?.isGestureActive;
-    if (!gesture && !atRest) return;
-    const pitch = autoTilt.current.frame({ zoom: googleZoomFromMapbox(state.properties.zoom), pitch: state.properties.pitch, gesture, timeMs: Date.now() });
+    const now = clockMs();
+    const policy = tiltWritePolicy({ gesture, atRest, nowMs: now, lastGestureAtMs: lastGestureAtMs.current, quietMs: GESTURE_QUIET_MS });
+    if (policy === "watch") {
+      lastGestureAtMs.current = now;
+      // Watch the gesture (to notice a two-finger tilt by hand) without moving anything.
+      autoTilt.current.frame({ zoom: googleZoomFromMapbox(state.properties.zoom), pitch: state.properties.pitch, gesture: true, timeMs: now });
+      return;
+    }
+    if (policy === "skip") return;
+    const wait = GESTURE_QUIET_MS - (now - lastGestureAtMs.current);
+    if (policy === "wait") {
+      lastState.current = state;
+      if (tiltTimer.current) clearTimeout(tiltTimer.current);
+      tiltTimer.current = setTimeout(() => {
+        tiltTimer.current = null;
+        if (lastState.current) applyAutoTilt(lastState.current, true);
+      }, wait + 20);
+      return;
+    }
+    const pitch = autoTilt.current.frame({ zoom: googleZoomFromMapbox(state.properties.zoom), pitch: state.properties.pitch, gesture: false, timeMs: now });
     if (pitch == null) return;
-    cameraRef.current?.setCamera({ pitch, animationDuration: gesture ? 0 : TILT_SETTLE_MS, animationMode: gesture ? "none" : "easeTo" });
+    cameraRef.current?.setCamera({ pitch: clampPitch(pitch), animationDuration: TILT_SETTLE_MS, animationMode: "easeTo" });
   };
   const remember = (state: CameraState) => {
     const { center, zoom, heading, pitch } = state.properties;
@@ -401,7 +437,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
         }}
         defaultSettings={{
           centerCoordinate: [props.initialCenter.longitude, props.initialCenter.latitude],
-          zoomLevel: Math.max(0, props.initialZoom - 1),
+          zoomLevel: mapboxZoomFromGoogle(props.initialZoom),
           // Tilted from the very first frame, so no later move has to win a race to lean it.
           pitch: props.initialPitch ?? 0,
         }}
@@ -409,6 +445,9 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
         // animation on every change, racing the app's camera moves -- whichever was cut short was
         // left half-way. The padding travels with every move instead (animateCamera / fits).
         animationDuration={300}
+        // The only zoom limits (fix pass 10 §4): the real ones, never re-applied mid-pinch.
+        minZoomLevel={mapboxZoomFromGoogle(MIN_ZOOM)}
+        maxZoomLevel={mapboxZoomFromGoogle(MAX_ZOOM)}
       />
       {/* Australian suburb names with postcodes (official ABS data), zoom 11-15. */}
       <ShapeSource id="au-suburbs" shape={auSuburbFeatures()}>

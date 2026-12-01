@@ -696,7 +696,9 @@ export function buildStyle(input: StylePalette, options: BuildOptions = {}): Jso
   }
 
   const sources: Json = {
-    composite: { type: "vector", url: "mapbox://mapbox.mapbox-streets-v8" },
+    // Fix pass 10 §4: lower-zoom tiles are fetched ahead, so a pinch out never shows blank or
+    // blurry squares while the new zoom loads.
+    composite: { type: "vector", url: "mapbox://mapbox.mapbox-streets-v8", "prefetch-zoom-delta": 4 },
   };
   if (options.satellite) sources.satellite = { type: "raster", url: "mapbox://mapbox.satellite", tileSize: 512 };
 
@@ -709,6 +711,8 @@ export function buildStyle(input: StylePalette, options: BuildOptions = {}): Jso
     // Map look 2: a soft haze toward the horizon when the map is tilted, so the far distance
     // fades out cleanly instead of ending in a hard line or a wall of tiny labels.
     fog: fogFor(p, options.satellite),
+    // Property changes (and labels appearing) ease over 300 ms instead of popping.
+    transition: { duration: 300, delay: 0 },
     layers,
   };
 }

@@ -139,7 +139,8 @@ export function NavMapControls(p: Props) {
       ) : null}
       {f.recenter && p.showRecenter && p.onRecenter ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} style={at(f.recenter)}>
-          <Button variant="secondary" icon="navigate" size="large" onPress={p.onRecenter} accessibilityLabel="Re-centre on my location" style={styles.recenterButton} testID="nav-recenter" />
+          {/* Fix pass 9 §7: a solid round button (it was a pale secondary one), like the home map's. */}
+          <FloatingButton tone="recenter" size={f.recenter.width} icon="locate" onPress={p.onRecenter} accessibilityLabel="Re-centre on my location" testID="nav-recenter" />
         </Animated.View>
       ) : null}
       {f.avgZone && p.avgZone ? (
@@ -186,8 +187,6 @@ const styles = StyleSheet.create({
   chipText: { color: WHITE, fontSize: 13, fontWeight: "700" },
   banner: { flex: 1, paddingHorizontal: 12 },
   compassRing: { borderWidth: 3, borderColor: BLUE },
-  // Round, the Report button's size, in the right column above it (fix pass 7 §4).
-  recenterButton: { flex: 1, borderRadius: 28 },
   toastWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   toast: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: "rgba(20,22,26,0.88)" },
   toastText: { color: WHITE, fontSize: 15, fontWeight: "600" },

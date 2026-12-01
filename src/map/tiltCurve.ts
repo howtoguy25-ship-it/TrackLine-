@@ -81,3 +81,16 @@ export class AutoTilt {
 
 /** How long the map takes to settle onto the curve once it comes to rest. */
 export const TILT_SETTLE_MS = 450;
+
+/**
+ * Fix pass 10 §4: may the app touch the camera for the lean right now?
+ *   "watch"  a finger is down: only observe (never move the camera mid-gesture)
+ *   "wait"   the finger lifted less than `quietMs` ago (momentum still running): try later
+ *   "apply"  at rest and quiet: ease the lean in once
+ *   "skip"   mid-animation, not at rest: nothing
+ */
+export function tiltWritePolicy(o: { gesture: boolean; atRest: boolean; nowMs: number; lastGestureAtMs: number; quietMs: number }): "watch" | "wait" | "apply" | "skip" {
+  if (o.gesture) return "watch";
+  if (!o.atRest) return "skip";
+  return o.nowMs - o.lastGestureAtMs < o.quietMs ? "wait" : "apply";
+}

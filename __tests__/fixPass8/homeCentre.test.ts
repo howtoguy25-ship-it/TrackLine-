@@ -99,7 +99,8 @@ describe("home camera: leaning 45° after launch, not flat", () => {
   });
   it("every home follow move on the map screen carries homePitchRef", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
-    expect(src).toMatch(/heading: bearing, zoom: HOME_FOLLOW_ZOOM, pitch: homePitchRef\.current \}, \{ duration: 500 \}/);
+    // Fix pass 10 §1: the calm-position follow is the whole default pose (lean included).
+    expect(src).toMatch(/const pose = homeDefaultPose\(at, followHeadingRef\.current, viewModeRef\.current\);\s*if \(camera\.move\("follow", pose, \{ duration: 500 \}\)\)/);
     expect(src).toMatch(/heading: northUpRef\.current \? 0 : followHeadingRef\.current, pitch: homePitchRef\.current \}, \{ duration: 300 \}/);
   });
 });
@@ -109,7 +110,7 @@ describe("the map opens already leaning (third recording: still flat after the f
     const map = readFileSync("src/map-v2/TrackLineMap.tsx", "utf8");
     expect(map).toMatch(/defaultSettings=\{\{[\s\S]{0,300}pitch: props\.initialPitch \?\? 0,/);
     const screen = readFileSync("src/screens/MapScreen.tsx", "utf8");
-    expect(screen).toMatch(/initialPitch=\{homePitch\(settings\.defaultMapViewStyle === "flat", DEFAULT_IDLE_PITCH\)\}/);
+    expect(screen).toMatch(/initialPitch=\{viewPitch\(viewMode\)\}/);
   });
   it("the one-shot tilt only counts as done if the camera took it", () => {
     const screen = readFileSync("src/screens/MapScreen.tsx", "utf8");

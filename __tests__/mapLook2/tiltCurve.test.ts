@@ -73,13 +73,15 @@ describe("wired into the map", () => {
   const mapSrc = readFileSync("src/map-v2/TrackLineMap.tsx", "utf8");
   const screen = readFileSync("src/screens/MapScreen.tsx", "utf8");
   it("live only during the driver's own gesture, eased at rest, never during the app's animations", () => {
-    expect(mapSrc).toMatch(/if \(!gesture && !atRest\) return;/);
+    // Fix pass 10 §4: nothing is written during a gesture or for a second after (tiltWritePolicy).
+    expect(mapSrc).toMatch(/tiltWritePolicy\(\{ gesture, atRest,/);
     expect(mapSrc).toMatch(/applyAutoTilt\(state, true\)/);
   });
   it("home map only, not the flat Map view; Re-centre forgets a hand tilt", () => {
     expect(screen).toMatch(/autoTilt=\{isHomeIdle && settings\.defaultMapViewStyle !== "flat"\}/);
     expect(screen).toMatch(/setAutoTiltResetKey\(\(k\) => k \+ 1\)/);
-    expect(screen).toMatch(/const DEFAULT_IDLE_PITCH = Math\.round\(tiltForZoom\(HOME_FOLLOW_ZOOM\)\);/);
+    // Fix pass 10 §1: the home lean is the view mode's (45° heading-up 3D), from one place.
+    expect(screen).toMatch(/homePitchRef = useRef\(viewPitch\(viewMode\)\)/);
   });
 });
 

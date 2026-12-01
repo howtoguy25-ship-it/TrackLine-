@@ -35,7 +35,7 @@ function props(overrides: Record<string, unknown> = {}) {
 describe("Home map buttons", () => {
   it.each([
     ["Menu", "onMenu"],
-    ["Compass. Tap to face north.", "onCompass"],
+    ["Compass: heading up. Tap for north up.", "onCompass"],
     ["Audio player", "onAudioPlayer"],
     ["Sound", "onSound"],
     ["Report something on the road", "onReport"],

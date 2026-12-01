@@ -7,9 +7,12 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   withTiming,
+  FadeIn,
+  FadeOut,
   type SharedValue,
 } from "react-native-reanimated";
 import { FloatingButton } from "@/components/ui/Button";
+import { BLUE } from "@/theme/colors";
 import { CompassNeedle, ReportIcon } from "@/components/icons/MapControlIcons";
 import { FLOATING_GAP, floatingButtonsInteractive, floatingButtonsOpacity, homeControlSizes, streetPillMaxWidth } from "@/map/homeMapLogic";
 import { colors, scaleFor } from "@/theme/tokens";
@@ -42,6 +45,9 @@ interface Props {
   onMenuLongPress?: () => void;
 
   showCompass: boolean;
+  /** Fix pass 9 §7: north-up is on (ring round the compass) and the short toast after a tap. */
+  compassNorthUp?: boolean;
+  compassToast?: string | null;
   /** Map bearing in degrees; the needle turns against it so red keeps pointing north. */
   bearing: SharedValue<number>;
   onCompass: () => void;
@@ -121,13 +127,27 @@ export function HomeMapControls(props: Props) {
         />
 
         {props.showCompass && (
-          <FloatingButton tone="map" size={size.round} onPress={props.onCompass} accessibilityLabel="Compass. Tap to face north.">
+          <FloatingButton
+            tone="map"
+            size={size.round}
+            onPress={props.onCompass}
+            accessibilityLabel={props.compassNorthUp ? "Compass: north up. Tap for heading up." : "Compass: heading up. Tap for north up."}
+            style={props.compassNorthUp ? [styles.compassRing, { borderRadius: size.round / 2 }] : undefined}
+            testID={props.compassNorthUp ? "home-compass-north-up" : "home-compass"}
+          >
             <Animated.View style={needleStyle}>
               <CompassNeedle size={34 * k} />
             </Animated.View>
           </FloatingButton>
         )}
       </View>
+      {props.compassToast ? (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(250)} pointerEvents="none" style={[styles.toastWrap, { top }]} testID="home-compass-toast">
+          <View style={styles.toast}>
+            <Text style={styles.toastText}>{props.compassToast}</Text>
+          </View>
+        </Animated.View>
+      ) : null}
 
       {/* Top-right: Audio player (optional), then Sound */}
       <View pointerEvents="box-none" style={[styles.column, { top, right: size.side, gap: size.gap }]}>
@@ -184,6 +204,10 @@ export function HomeMapControls(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  compassRing: { borderWidth: 3, borderColor: BLUE },
+  toastWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  toast: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: "rgba(20,22,26,0.88)" },
+  toastText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
   pausedChip: { position: "absolute", bottom: 10, maxWidth: 220, backgroundColor: "rgba(20,22,26,0.9)", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
   pausedText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   column: { position: "absolute", alignItems: "center" },

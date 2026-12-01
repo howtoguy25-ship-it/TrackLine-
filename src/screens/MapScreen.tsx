@@ -62,6 +62,7 @@ import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLine
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
+import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
 import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
 import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
 import { AppealSheet, ReportCheckCard, ReportingNoticeCard, ReportingPausedCard } from "@/components/ReportingCards";
@@ -248,7 +249,6 @@ import { HomeMapControls } from "@/components/HomeMapControls";
 import {
   HOME_FOLLOW_ZOOM,
   homeHeadingMove,
-  homePitch,
   RoadLookupTracker,
   alertPinSize,
   countReportsAround,
@@ -264,7 +264,6 @@ import { incidentsNear, type NearbyIncident, type TrafficIncident } from "@/serv
 import { departureSlots, eventsAlongRoute, predictLeaveTimes, type RoutePoint } from "@/travel/etaSheet";
 import { rememberRoutes, savedAgo, savedRoutesFor } from "@/nav/routeCache";
 import { downloadRouteArea } from "@/map-v2/offlineArea";
-import { tiltForZoom } from "@/map/tiltCurve";
 import { PREVIEW_FIT_MS, drawnRouteIndices, previewEdgePadding, previewFitCamera, previewFitCoordinates, previewFitLines } from "@/nav/previewCamera";
 import { routeAheadOf } from "@/map-v2/geo";
 import { NAV_START_MS, navCameraBearing, navFollowPadding, navFollowPose, navStartBearing, navZoomForSpeed, showManoeuvreCallout } from "@/nav/navCamera";
@@ -396,8 +395,6 @@ const AHEAD_TRAFFIC_REFRESH_MS = 30_000;
 /** The camera eases to a tapped pin, and back, over this long. */
 const ALERT_CARD_CAMERA_MS = 600;
 // Permanent fix §6: the map is never tilted past 45° -- the home map, 3D on, and placing a report.
-// Map look 2: the home map's lean at street level comes from the one tilt curve.
-const DEFAULT_IDLE_PITCH = Math.round(tiltForZoom(HOME_FOLLOW_ZOOM));
 const HOME_3D_PITCH = 45;
 const PLACEMENT_PITCH = 45;
 /** The alert card that's up: a community report or an official Live Traffic NSW incident. */
@@ -1046,7 +1043,33 @@ export function MapScreen() {
   const calmLatLng = isStill ? stillLatLng : currentLatLng;
   const calmLatLngRef = useLatest(calmLatLng);
   // Every home follow move carries the lean, so no move can leave the map flat (homeHeadingMove).
-  const homePitchRef = useLatest(homePitch(settings.defaultMapViewStyle === "flat", DEFAULT_IDLE_PITCH));
+  // Fix pass 10 §1: the view mode is saved (Settings) and drives every default camera pose. The
+  // refs are also set straight away on a change, so a timer firing before the next render can't
+  // turn the map back (the root cause of compass taps that "did nothing").
+  const viewMode: ViewMode = viewModeOf(settings);
+  // Which way the home map faces (turret heading off a drive); declared before every pose that reads it.
+  const followHeadingRef = useRef(0);
+  const northUp = viewMode === "northUp";
+  // Plain refs (not useLatest): setViewMode writes them before the re-render lands.
+  const viewModeRef = useRef<ViewMode>(viewMode);
+  const northUpRef = useRef(northUp);
+  const homePitchRef = useRef(viewPitch(viewMode));
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+    northUpRef.current = viewMode === "northUp";
+    homePitchRef.current = viewPitch(viewMode);
+  }, [viewMode]);
+  const lastHeadingUpModeRef = useRef<ViewMode>(viewMode === "northUp" ? "headingUp3d" : viewMode);
+  const setViewMode = useCallback(
+    (m: ViewMode) => {
+      viewModeRef.current = m;
+      northUpRef.current = m === "northUp";
+      homePitchRef.current = viewPitch(m);
+      if (m !== "northUp") lastHeadingUpModeRef.current = m;
+      updateSettings(settingsForViewMode(m));
+    },
+    [updateSettings]
+  );
 
   // Real, explicit request -- a Waze-style accuracy circle around the live position marker,
   // straight off expo-location's own real reported horizontal accuracy (meters) for this fix,
@@ -1070,12 +1093,27 @@ export function MapScreen() {
     let cancelled = false;
     void loadLastLocation().then((cached) => {
       if (cancelled || !cached || liveFixRef.current) return;
-      camera.move("follow", { center: { latitude: cached.latitude, longitude: cached.longitude }, zoom: HOME_FOLLOW_ZOOM }, { duration: 0 });
+      // The whole default view (lean + heading + zoom), and the arrow told which way the map faces.
+      const pose = homeDefaultPose({ latitude: cached.latitude, longitude: cached.longitude }, followHeadingRef.current, viewModeRef.current);
+      if (camera.move("follow", pose, { duration: 0 })) mapBearing.set(pose.heading);
     });
     return () => {
       cancelled = true;
     };
-  }, [mapReady, camera, liveFixRef]);
+  }, [mapReady, camera, liveFixRef, viewModeRef, mapBearing]);
+
+  // Fix pass 10 §1: back to the front (resume) while following: the default view again. Not while
+  // driving (the chase camera owns it) and not if you'd moved the map (FREE).
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st !== "active" || routeRef.current) return;
+      const at = calmLatLngRef.current;
+      if (!at) return;
+      const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
+      if (camera.move("follow", pose, { duration: 300 })) mapBearing.set(pose.heading);
+    });
+    return () => sub.remove();
+  }, [camera, mapBearing, viewModeRef, calmLatLngRef, routeRef]);
 
   // The real route origin -- a custom "From" place if one's been picked, otherwise the driver's
   // own live GPS fix (the only behavior before this existed). Only meaningful for the
@@ -1217,15 +1255,12 @@ export function MapScreen() {
   // runs up the screen, the way it will once a trip starts. `headingRef` rather than `heading`
   // itself in the dependency list -- heading is recomputed on every fix anyway, and listing it
   // would only make this run twice per fix.
-  const followHeadingRef = useRef(0);
   // North-up (the compass button): stays exactly north-up while following until the compass is
   // tapped again. It used to snap north for one animation, then the next GPS fix turned the map
   // heading-up again.
-  const [northUp, setNorthUp] = useState(false);
-  const northUpRef = useLatest(northUp);
   // While driving, the compass (or Map view > North up) holds the map north-up; the arrow still
   // turns with the car. Off again at the end of every drive.
-  const [navNorthUp, setNavNorthUp] = useState(false);
+  const navNorthUp = viewMode === "northUp";
   // The "You've arrived" card (nav/endDrive.ts); the drive ends when it goes.
   const [arrival, setArrival] = useState<ArrivalInfo | null>(null);
   // Trip history: set when this trip reaches its destination (read when the trip is saved).
@@ -1246,9 +1281,9 @@ export function MapScreen() {
     // Still: the locked point (same object fix after fix), so the camera centres once and stays.
     const at = calmLatLng;
     if (!at || route || !mapReady || placePage || pendingDestination) return;
-    const bearing = northUpRef.current ? 0 : followHeadingRef.current;
-    if (camera.move("follow", { center: at, heading: bearing, zoom: HOME_FOLLOW_ZOOM, pitch: homePitchRef.current }, { duration: 500 })) mapBearing.set(bearing);
-  }, [calmLatLng, route, mapReady, mapBearing, placePage, northUpRef, pendingDestination, camera, homePitchRef]);
+    const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
+    if (camera.move("follow", pose, { duration: 500 })) mapBearing.set(pose.heading);
+  }, [calmLatLng, route, mapReady, mapBearing, placePage, pendingDestination, camera, viewModeRef]);
 
   // Real, explicit request -- a bottom-left Re-centre FAB on the idle (not-navigating) home map
   // that only appears once the driver has actually panned away, mirroring Waze's own behaviour:
@@ -1563,6 +1598,8 @@ export function MapScreen() {
     if (route || northUp) return;
     let lastSent: number | null = null;
     const t = setInterval(() => {
+      // Live check (not the closure): a compass tap turned north-up since this timer started.
+      if (northUpRef.current) return;
       const h = turret.heading;
       if (h === null || (lastSent !== null && Math.abs(shortestDelta(lastSent, h)) < 1)) return;
       // With the arrow's position too (homeHeadingMove): a heading-only move that cut the follow
@@ -1573,7 +1610,7 @@ export function MapScreen() {
       }
     }, 100);
     return () => clearInterval(t);
-  }, [route, northUp, turret, camera, mapBearing, calmLatLngRef, homePitchRef]);
+  }, [route, northUp, turret, camera, mapBearing, calmLatLngRef, homePitchRef, northUpRef]);
   const evaluateRoad = useCallback(() => {
     const fix = roadFixRef.current;
     if (!fix) return;
@@ -2178,10 +2215,13 @@ export function MapScreen() {
     if (route) return;
     // Flies back to follow mode -- position, heading-up, street zoom and the default tilt --
     // over 600ms; the re-centre button fades out as the state leaves FREE.
-    const bearing = northUpRef.current ? 0 : followHeadingRef.current;
-    camera.move("recentre", { center: calmLatLng ?? currentLatLng, heading: bearing, zoom: HOME_FOLLOW_ZOOM, pitch: DEFAULT_IDLE_PITCH }, { duration: 600 });
-    mapBearing.set(bearing);
-  }, [currentLatLng, calmLatLng, route, mapBearing, camera, northUpRef]);
+    // Exactly the default view, in the driver's saved mode (fix pass 10 §1).
+    const at = calmLatLng ?? currentLatLng;
+    if (!at) return;
+    const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
+    camera.move("recentre", pose, { duration: 600 });
+    mapBearing.set(pose.heading);
+  }, [currentLatLng, calmLatLng, route, mapBearing, camera, viewModeRef]);
 
   // Tapping the route line pulls the camera back into a wider, still-tilted "overview" --
   // Apple/Google Maps' own convention when you tap the route during nav: not the tight
@@ -3796,9 +3836,11 @@ export function MapScreen() {
     // Closing the place page is Recentre: back to following you.
     camera.recentre();
     if (currentLatLng) {
-      camera.move("recentre", { center: calmLatLng ?? currentLatLng, heading: followHeadingRef.current, zoom: HOME_FOLLOW_ZOOM, pitch: DEFAULT_IDLE_PITCH }, { duration: 600 });
+      const pose = homeDefaultPose(calmLatLng ?? currentLatLng, followHeadingRef.current, viewModeRef.current);
+      camera.move("recentre", pose, { duration: 600 });
+      mapBearing.set(pose.heading);
     }
-  }, [currentLatLng, calmLatLng, camera]);
+  }, [currentLatLng, calmLatLng, camera, viewModeRef, mapBearing]);
 
   const onDestinationSelected = useCallback(
     (place: PlaceDetails) => {
@@ -6063,12 +6105,13 @@ export function MapScreen() {
   // is just for this drive. Applied to the camera straight away.
   type NavView = "3d" | "2d" | "northUp";
   const navView: NavView = navNorthUp ? "northUp" : settings.defaultMapViewStyle === "flat" ? "2d" : "3d";
-  const NAV_VIEW_LABEL: Record<NavView, string> = { "3d": "3D", "2d": "2D", northUp: "North up" };
+  const NAV_VIEW_LABEL: Record<NavView, string> = { "3d": VIEW_MODE_LABEL.headingUp3d, "2d": VIEW_MODE_LABEL.overhead2d, northUp: VIEW_MODE_LABEL.northUp };
   const applyNavView = useCallback(
     (next: NavView) => {
-      setNavNorthUp(next === "northUp");
+      // Saved, so the chosen view sticks (and Re-centre returns to it) -- fix pass 9 §7.
+      const mode: ViewMode = next === "northUp" ? "northUp" : next === "2d" ? "overhead2d" : "headingUp3d";
+      setViewMode(mode);
       const flat = next !== "3d";
-      if ((settings.defaultMapViewStyle === "flat") !== flat) updateSettings({ defaultMapViewStyle: flat ? "flat" : "tilted3d" });
       const here = currentLatLngRef.current;
       if (here) {
         // Picking a view is asking to see the drive: following again, in that view.
@@ -6077,7 +6120,7 @@ export function MapScreen() {
         if (camera.move("navFollow", pose, { duration: RECENTRE_MS })) mapBearing.set(pose.heading);
       }
     },
-    [settings.defaultMapViewStyle, settings.keepNorthUp, updateSettings, currentLatLngRef, currentSpeedKmhRef, mapBearing, camera, navBearingRef, windowHeight]
+    [settings.keepNorthUp, setViewMode, currentLatLngRef, currentSpeedKmhRef, mapBearing, camera, navBearingRef, windowHeight]
   );
   const nextNavView: Record<NavView, NavView> = { "3d": "2d", "2d": "northUp", northUp: "3d" };
 
@@ -6240,7 +6283,6 @@ export function MapScreen() {
       setManoeuvreChip(null);
       setAlertCard(null);
       setRerouting(false);
-      setNavNorthUp(false);
       setArrival(null);
       approachRef.current = INITIAL_APPROACH;
       setApproach(INITIAL_APPROACH);
@@ -6251,7 +6293,7 @@ export function MapScreen() {
       const place = navDestinationPlaceRef.current;
       if (place && place.placeId) addSearchHistoryEntry(place).catch(() => {});
       setPlanDriveFor(null);
-      const pose = homeCameraAfterDrive(currentLatLngRef.current, followHeadingRef.current, northUpRef.current);
+      const pose = homeCameraAfterDrive(currentLatLngRef.current, followHeadingRef.current, viewModeRef.current);
       if (pose) {
         camera.move("transition", pose, { duration: HOME_RESET_MS });
         mapBearing.set(pose.heading);
@@ -6283,15 +6325,15 @@ export function MapScreen() {
     // useAutoGhostMode.ts's own comment.
     autoGhostOnArrival(visibilityRef.current, updateSettingsRef.current);
     },
-    [currentLatLngRef, northUpRef, mapBearing, navDestinationPlaceRef, autoParkingOnRef, travelModeRef, navMatchRef, savedPlacesRef, saveAutoParking, camera]
+    [currentLatLngRef, mapBearing, navDestinationPlaceRef, autoParkingOnRef, travelModeRef, navMatchRef, savedPlacesRef, saveAutoParking, camera]
   );
   // No fix when the drive ended: snap home to the first one that arrives.
   useEffect(() => {
     if (!homeSnapPendingRef.current || !currentLatLng || route) return;
     homeSnapPendingRef.current = false;
-    const pose = homeCameraAfterDrive(currentLatLng, followHeadingRef.current, northUpRef.current);
-    if (pose) camera.move("follow", pose, { duration: 0 });
-  }, [currentLatLng, route, northUpRef, camera]);
+    const pose = homeCameraAfterDrive(currentLatLng, followHeadingRef.current, viewModeRef.current);
+    if (pose && camera.move("follow", pose, { duration: 0 })) mapBearing.set(pose.heading);
+  }, [currentLatLng, route, viewModeRef, camera, mapBearing]);
 
   // "You've arrived": the destination, the time, Rate drive / Park here / Done. Ends the drive
   // after ARRIVAL_CARD_MS or on Done (any button ends it too, after doing its job).
@@ -6930,8 +6972,8 @@ export function MapScreen() {
           autoTilt={isHomeIdle && settings.defaultMapViewStyle !== "flat"}
           autoTiltResetKey={autoTiltResetKey}
           initialCenter={currentLatLng ?? { latitude: -33.8688, longitude: 151.2093 }}
-          initialZoom={17}
-          initialPitch={homePitch(settings.defaultMapViewStyle === "flat", DEFAULT_IDLE_PITCH)}
+          initialZoom={HOME_FOLLOW_ZOOM}
+          initialPitch={viewPitch(viewMode)}
           onRegionChangeComplete={onRegionChangeComplete}
           onPanDrag={onMapPanDrag}
           onPress={
@@ -7790,13 +7832,20 @@ export function MapScreen() {
           showCompass={settings.showCompass}
           bearing={mapBearing}
           onCompass={() => {
-            // Toggle: north-up (held), or back to heading-up.
-            const next = !northUp;
-            setNorthUp(next);
-            const bearing = next ? 0 : followHeadingRef.current;
-            camera.move("transition", { heading: bearing }, { duration: 400 });
+            // Toggle: north-up <-> heading-up (the 3D / 2D you had), saved. The refs flip first so
+            // the 100 ms heading timer can't undo the turn (fix pass 10 §1).
+            const next = compassNextMode(viewModeRef.current, lastHeadingUpModeRef.current);
+            setViewMode(next);
+            const bearing = viewBearing(next, followHeadingRef.current);
+            camera.move("transition", { heading: bearing, pitch: viewPitch(next) }, { duration: 400 });
             mapBearing.set(bearing);
+            // Say what the tap did (fix pass 9 §7): the compass is never a silent toggle.
+            if (navToastTimerRef.current) clearTimeout(navToastTimerRef.current);
+            setNavToast(VIEW_MODE_LABEL[next]);
+            navToastTimerRef.current = setTimeout(() => setNavToast(null), NAV_TOAST_MS);
           }}
+          compassNorthUp={northUp}
+          compassToast={route ? null : navToast}
           showAudioPlayer={settings.showAudioPlayer}
           onAudioPlayer={openAudioPlayer}
           showSoundButton={settings.showSoundButton}

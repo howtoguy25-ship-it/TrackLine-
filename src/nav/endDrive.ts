@@ -11,7 +11,7 @@
 //     fix at that moment it stays put and snaps to the first fix that arrives
 //   * the trip's destination goes into Recents; a planned drive's preview state clears
 // Pure; the camera and the arrival card timing are tested directly.
-import { HOME_FOLLOW_ZOOM } from "@/map/homeMapLogic";
+import { homeDefaultPose, type ViewMode } from "@/map/viewMode";
 import type { LatLng } from "@/utils/polyline";
 
 export type EndReason = "stop" | "longPress" | "voice" | "exit" | "arrived";
@@ -29,9 +29,12 @@ export interface HomePose {
 }
 
 /** Where the camera goes after a drive; null when there's no live fix yet (wait for one). */
-export function homeCameraAfterDrive(live: LatLng | null, headingDeg: number, northUp: boolean): HomePose | null {
+export function homeCameraAfterDrive(live: LatLng | null, headingDeg: number, mode: ViewMode | boolean): HomePose | null {
   if (!live) return null;
-  return { center: live, heading: northUp ? 0 : headingDeg, pitch: HOME_PITCH, zoom: HOME_FOLLOW_ZOOM };
+  // Fix pass 10 §1: the same default view as launch and Re-centre, in the driver's saved mode
+  // (a boolean is the older north-up flag).
+  const m: ViewMode = typeof mode === "boolean" ? (mode ? "northUp" : "headingUp3d") : mode;
+  return homeDefaultPose(live, headingDeg, m);
 }
 
 /**
@@ -57,7 +60,6 @@ export const NAV_OVERLAY_RESETS = [
   "setManoeuvreChip(null)",
   "setAlertCard(null)",
   "setRerouting(false)",
-  "setNavNorthUp(false)",
   "setArrival(null)",
   "setRoute(null)",
   "setDestinationLatLng(null)",
