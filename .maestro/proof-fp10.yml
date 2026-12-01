@@ -54,24 +54,8 @@ appId: com.trackline.navigate
     timeout: 3000
 - takeScreenshot: 04-recentred-default-view
 
-# §3: driving west along Old Kent Rd (Greenacre) towards the Stacey St corner, at ~30 km/h.
-- setLocation:
-    latitude: -33.91322
-    longitude: 151.0455
-- waitForAnimationToEnd:
-    timeout: 5000
-- travel:
-    points:
-      - -33.91322,151.0455
-      - -33.91307,151.0445
-      - -33.91298,151.0438
-      - -33.91292,151.0434
-      - -33.91287,151.0430
-      - -33.91284,151.0427
-    speed: 8
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: 05-old-kent-rd-near-stacey-st
+# §3 (the street pill on Old Kent Rd) is its own flow, proof-fp10-oldkent.yml: the simulator
+# only takes the first location, so a drive there from here never arrives.
 
 # §5: the voice list (Sound > Current voice).
 - tapOn: "Sound"

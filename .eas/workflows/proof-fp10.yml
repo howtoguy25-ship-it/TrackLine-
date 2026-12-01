@@ -17,7 +17,7 @@ jobs:
     environment: production
     params:
       build_id: ${{ needs.build_sim.outputs.build_id }}
-      flow_path: ['.maestro/proof-fp10.yml']
+      flow_path: ['.maestro/proof-fp10.yml', '.maestro/proof-fp10-oldkent.yml']
       record_screen: true
       device_identifier:
         ios: 'iPhone 16 Plus'

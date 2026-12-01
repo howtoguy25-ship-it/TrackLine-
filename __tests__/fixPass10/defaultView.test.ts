@@ -131,10 +131,16 @@ describe("wiring", () => {
   it("the driving Re-centre is a solid round button", () => {
     expect(read("src/components/NavMapControls.tsx")).toMatch(/<FloatingButton tone="recenter"[^>]*testID="nav-recenter"/);
   });
-  it("the map never writes the lean mid-gesture, and the camera allows z3–z20 only", () => {
+  it("the map never writes the lean mid-gesture, and zoom is clamped to z3–z20 by the app", () => {
     expect(tlm).toMatch(/tiltWritePolicy\(/);
     expect(tlm).toMatch(/GESTURE_QUIET_MS = 1000/);
-    expect(tlm).toMatch(/minZoomLevel=\{mapboxZoomFromGoogle\(MIN_ZOOM\)\}|minZoomLevel/);
+    // Fix pass 10 §6 recording: Camera zoom bounds froze the iOS map; the app clamps instead.
+    const at = tlm.indexOf("<Camera\n");
+    expect(at).toBeGreaterThan(0);
+    const cameraEl = tlm.slice(at, tlm.indexOf("/>", at));
+    expect(cameraEl).toMatch(/defaultSettings=/);
+    expect(cameraEl).not.toMatch(/minZoomLevel=|maxZoomLevel=/);
+    expect(tlm).toMatch(/zoom: clampZoom\(camera\.zoom\)/);
   });
   it("tiles are prefetched and style changes fade", () => {
     const style = read("src/map-v2/styles/buildStyle.ts");

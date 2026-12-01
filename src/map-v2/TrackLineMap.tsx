@@ -1,6 +1,6 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AutoTilt, TILT_SETTLE_MS, tiltWritePolicy } from "@/map/tiltCurve";
-import { clampPitch, MAX_ZOOM, MIN_ZOOM } from "@/map/viewMode";
+import { clampPitch, clampZoom } from "@/map/viewMode";
 
 import { nearestRoadName } from "@/map/roadNameFromMap";
 import type { StreetFixInfo } from "@/map/streetMatch";
@@ -222,7 +222,11 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
       // on the middle. Now every move carries the current padding, so whichever call lands last
       // sets padding, centre and zoom together.
       // Fix pass 9 §7: never past 60° (beyond it the far edge shows sky / unloaded tiles).
-      const safe = typeof camera.pitch === "number" ? { ...camera, pitch: clampPitch(camera.pitch) } : camera;
+      const safe = {
+        ...camera,
+        ...(typeof camera.pitch === "number" ? { pitch: clampPitch(camera.pitch) } : {}),
+        ...(typeof camera.zoom === "number" ? { zoom: clampZoom(camera.zoom) } : {}),
+      };
       cameraRef.current?.setCamera(cameraStopFrom(safe, options?.duration, mapboxPadding()));
     },
     animateToRegion(region, duration = 500) {
@@ -447,9 +451,10 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
         // animation on every change, racing the app's camera moves -- whichever was cut short was
         // left half-way. The padding travels with every move instead (animateCamera / fits).
         animationDuration={300}
-        // The only zoom limits (fix pass 10 §4): the real ones, never re-applied mid-pinch.
-        minZoomLevel={mapboxZoomFromGoogle(MIN_ZOOM)}
-        maxZoomLevel={mapboxZoomFromGoogle(MAX_ZOOM)}
+        // No Camera zoom-level bounds here (fix pass 10 §6 recording): on iOS they call
+        // setCameraBounds, and with them the simulator map never moved again -- no tilt, no
+        // gestures, no follow (the fix pass 8 build, same steps, moved normally). Mapbox's own
+        // limits already cover z3-z20; the app's camera calls clamp zoom (clampZoom) instead.
       />
       {/* Australian suburb names with postcodes (official ABS data), zoom 11-15. */}
       <ShapeSource id="au-suburbs" shape={auSuburbFeatures()}>

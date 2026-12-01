@@ -1,0 +1,32 @@
+# Fix pass 10 §3 proof: the street pill on Old Kent Rd (Greenacre, Sydney), ~30 m west of the
+# Stacey St corner. The simulator only delivers the first location an app sees, so this flow
+# sets it BEFORE launch (a drive there from the CBD never arrives -- see docs/fix-pass-9).
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- extendedWaitUntil:
+    visible: "Old Kent Rd.*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: 10-old-kent-rd-street-pill
