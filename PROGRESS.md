@@ -21,6 +21,10 @@ On `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §56).
   writes during gestures (Camera zoom bounds removed: they froze the iOS map), all device voices.
 - **No endless location spinner**: after 20 s it explains, with Try again / Location settings; a
   failed location watch restarts itself.
+- **Same low camera for the map and driving** (owner request): home zoom = the driving zoom when
+  stopped, 45°. **Sheets readable by VoiceOver** (bottom-sheet's single "Bottom Sheet" element).
+- **Proof:** simulator recording in docs/fix-pass-9/recording (both flows pass). **TestFlight
+  build 235**, commit `32eff0a` (TestFlight only; not submitted for review).
 - Reminders: run Actions › Deploy Firebase (add `FIREBASE_SERVICE_ACCOUNT` first); delete the stray
   remote branch `fp9-reports`.
 
