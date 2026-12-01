@@ -64,6 +64,9 @@ import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
 import { HEADING_MIN_KMH, StreetNameHold } from "@/map/streetMatch";
 import { AVOID_UPDATING, avoidChangeOutcome } from "@/nav/avoidChange";
+import { areaBounds, isAreaPlace, labelPoint } from "@/map/suburbHighlight";
+import { fetchSuburbArea } from "@/services/suburbBoundary";
+import type { AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
 import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
 import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
 import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
@@ -635,6 +638,9 @@ export function MapScreen() {
   // The place page (UI pass 2, section 4): a search result being looked at before any route is
   // fetched. The map is centred on it in the top 40%, under the page's own sheet.
   const [placePage, setPlacePage] = useState<PlaceDetails | null>(null);
+  // Fix pass 9 §4: a suburb on the place page is shown as its official area (no red dot).
+  const [placeArea, setPlaceArea] = useState<AreaHighlight | null>(null);
+  const placeAreaReqRef = useRef(0);
   // Where the parking list is centred: the place page's "See more parking" opens it around the
   // place rather than around the driver. Null = around the driver, as before.
   const [parkingCenter, setParkingCenter] = useState<LatLng | null>(null);
@@ -3842,15 +3848,39 @@ export function MapScreen() {
       closeAllPlaceSheets();
       whereToSheetRef.current?.collapse();
       setPlacePage(place);
+      setPlaceArea(null);
+      const req = ++placeAreaReqRef.current;
       // The camera stops following the driver while the place is shown (the follow effect checks
       // placePage), and comes back to them when the page closes.
-      camera.move("focus", { center: place.location, zoom: 16, heading: 0, pitch: 0 }, { duration: 500 });
       mapBearing.set(0);
+      if (isAreaPlace(place.types)) {
+        // A suburb: its official boundary, fitted once (never re-fitted as you pan).
+        camera.move("focus", { center: place.location, zoom: 13, heading: 0, pitch: 0 }, { duration: 500 });
+        fetchSuburbArea(place.location.latitude, place.location.longitude).then((area) => {
+          if (!area || req !== placeAreaReqRef.current) return;
+          setPlaceArea({ feature: area.feature, name: area.name, label: labelPoint(area.feature.geometry, [place.location.longitude, place.location.latitude]) });
+          const b = areaBounds(area.feature.geometry);
+          if (b) {
+            camera.fit(
+              "focus",
+              [
+                { latitude: b.sw[1], longitude: b.sw[0] },
+                { latitude: b.ne[1], longitude: b.ne[0] },
+              ],
+              { edgePadding: { top: 120, bottom: 360, left: 40, right: 40 }, animated: true }
+            );
+          }
+        });
+        return;
+      }
+      camera.move("focus", { center: place.location, zoom: 16, heading: 0, pitch: 0 }, { duration: 500 });
     },
     [closeAllPlaceSheets, mapBearing, camera]
   );
   const closePlacePage = useCallback(() => {
     setPlacePage(null);
+    setPlaceArea(null);
+    placeAreaReqRef.current++;
     // Closing the place page is Recentre: back to following you.
     camera.recentre();
     if (currentLatLng) {
@@ -6749,7 +6779,8 @@ export function MapScreen() {
         add({ id: `livecam:${camera.id}`, coordinate: { latitude: camera.lat, longitude: camera.lng }, icon: "live-camera", priority: 12 }, { kind: "liveCamera", camera });
       }
     }
-    if (placePage && !route && !pendingDestination) {
+    // A suburb is shown as its area (AreaHighlightLayer), never as a dot in its middle.
+    if (placePage && !route && !pendingDestination && !isAreaPlace(placePage.types)) {
       add({ id: `place-page:${placePage.placeId}`, coordinate: placePage.location, icon: "place-page", priority: 60 });
     }
     if (!route && !pendingDestination) {
@@ -7069,6 +7100,7 @@ export function MapScreen() {
             }
             manoeuvre={approachDrawing}
             schoolZones={schoolZoneDrawings}
+            areaHighlight={placePage && !route && !pendingDestination ? placeArea : null}
           />
         </TrackLineMap>
       )

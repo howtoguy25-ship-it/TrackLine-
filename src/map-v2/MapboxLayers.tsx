@@ -1,3 +1,4 @@
+import { AreaHighlightLayer, type AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
 import type { HeadingTurret } from "@/nav/headingTurret";
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -98,6 +99,8 @@ interface Props {
   closedStretches?: LatLng[][];
   /** Official school zones nearby (Settings > Road features > School zones > Show on map). */
   schoolZones?: SchoolZoneDrawing[];
+  /** Fix pass 9 §4: a picked suburb, drawn as its area. */
+  areaHighlight?: AreaHighlight | null;
 }
 
 const FIXED_ICONS = [
@@ -191,6 +194,7 @@ export function MapboxLayers(props: Props) {
       {/* Fix pass 7 §4: no white turn-arrow stripe on the route any more -- one solid purple line
           with one darker casing. The turn is shown by the callout and the instruction bar. */}
       {props.schoolZones && props.schoolZones.length > 0 && <SchoolZoneLayer zones={props.schoolZones} />}
+      <AreaHighlightLayer area={props.areaHighlight ?? null} />
       {/* Approach view: a soft glow on the road being taken, and the route through the split
           wider and brighter on top of the normal route. */}
       {props.manoeuvre && props.manoeuvre.exitSide.length > 1 && (

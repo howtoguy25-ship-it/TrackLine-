@@ -22,6 +22,8 @@ export interface PlaceDetails {
   name: string;
   address: string;
   location: LatLng;
+  // Google's own place types (fix pass 9 §4: a "locality" is shown as its area, not a dot).
+  types?: string[];
 }
 
 export class PlacesApiError extends Error {
@@ -409,7 +411,8 @@ export async function getPlaceDetails(placeId: string, sessionToken?: string): P
   const params = new URLSearchParams({
     place_id: placeId,
     key: env.googlePlacesApiKey,
-    fields: "place_id,name,formatted_address,geometry",
+    // `types` is a Basic Data field: no extra charge.
+    fields: "place_id,name,formatted_address,geometry,types",
   });
   // Ends the autocomplete session this result came from (see searchPlaces).
   if (sessionToken) params.set("sessiontoken", sessionToken);
@@ -437,5 +440,6 @@ export async function getPlaceDetails(placeId: string, sessionToken?: string): P
       latitude: result.geometry.location.lat,
       longitude: result.geometry.location.lng,
     },
+    types: Array.isArray(result.types) ? result.types : undefined,
   };
 }
