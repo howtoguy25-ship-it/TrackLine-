@@ -30,3 +30,22 @@ appId: com.trackline.navigate
     timeout: 30000
     optional: true
 - takeScreenshot: 10-old-kent-rd-street-pill
+
+# Fix pass 9 §4: a suburb from search is drawn as its official area (light-blue fill, outline,
+# name in the middle), not a red dot.
+- tapOn: "Where to\\?.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: "Punchbowl NSW"
+- extendedWaitUntil:
+    visible: "Punchbowl"
+    timeout: 20000
+- tapOn:
+    text: "Punchbowl"
+    index: 0
+- extendedWaitUntil:
+    visible: "Punchbowl.*"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 11-suburb-highlight-punchbowl

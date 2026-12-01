@@ -65,6 +65,7 @@ import { sentMessage } from "@/reports/outbox";
 import { HEADING_MIN_KMH, StreetNameHold } from "@/map/streetMatch";
 import { AVOID_UPDATING, avoidChangeOutcome } from "@/nav/avoidChange";
 import { areaBounds, isAreaPlace, labelPoint } from "@/map/suburbHighlight";
+import { locationGateState, SLOW_FIX_MS } from "@/location/locationGate";
 import { fetchSuburbArea } from "@/services/suburbBoundary";
 import type { AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
 import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
@@ -450,6 +451,22 @@ type PinTarget =
 
 export function MapScreen() {
   const { location, permissionGranted, permissionDenied, canAskAgain, requestPermission: requestLocationPermission } = useLocation();
+  // Fix pass 10 §6: no endless spinner while waiting for the first fix (location/locationGate.ts).
+  const [gateWaitStart, setGateWaitStart] = useState(() => Date.now());
+  const [gateNow, setGateNow] = useState(() => Date.now());
+  const hasFix = !!location;
+  useEffect(() => {
+    if (hasFix || permissionDenied) return;
+    const t = setTimeout(() => setGateNow(Date.now()), Math.max(0, gateWaitStart + SLOW_FIX_MS - Date.now()) + 50);
+    return () => clearTimeout(t);
+  }, [hasFix, permissionDenied, gateWaitStart]);
+  const locationGate = locationGateState(hasFix, permissionDenied, gateNow - gateWaitStart);
+  const retryLocationFix = useCallback(() => {
+    const now = Date.now();
+    setGateWaitStart(now);
+    setGateNow(now);
+    requestLocationPermission();
+  }, [requestLocationPermission]);
   const { user } = useAuth();
   const { settings: rawSettings, loaded: settingsLoaded, updateSettings, voiceEnabled, voiceVolume, voiceIdentifier, navLanguage } =
     useSettings();
@@ -7130,10 +7147,22 @@ export function MapScreen() {
               />
             </>
           ) : (
-            <>
-              <ActivityIndicator color="#FFFFFF" size="large" />
-              <Text style={styles.locationGateText}>Finding your real location…</Text>
-            </>
+            locationGate === "slow" ? (
+              <>
+                <Icon name="locate" size={40} color="#FFFFFF" />
+                <Text style={styles.locationGateTitle}>Still looking for your location</Text>
+                <Text style={styles.locationGateText}>
+                  {"Your phone hasn't found where you are yet. GPS works best outdoors or near a window."}
+                </Text>
+                <Button variant="primary" label="Try again" testID="location-gate-retry" onPress={retryLocationFix} style={{ marginTop: spacing.sm }} />
+                <Button variant="secondary" label="Location settings" testID="location-gate-settings" onPress={() => Linking.openSettings()} style={{ marginTop: spacing.xs }} />
+              </>
+            ) : (
+              <>
+                <ActivityIndicator color="#FFFFFF" size="large" />
+                <Text style={styles.locationGateText}>Finding your real location…</Text>
+              </>
+            )
           )}
         </View>
       )}

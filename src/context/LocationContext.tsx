@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { WATCH_RESTART_MS } from "@/location/locationGate";
 import { AppState } from "react-native";
 import * as Location from "expo-location";
 import { isGpsReplayActive, subscribeGpsReplay, subscribeGpsReplayActiveChange, type ReplayFix } from "@/dev/gpsReplay";
@@ -86,6 +87,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
     let subscription: Location.LocationSubscription | null = null;
     let cancelled = false;
+    let restartTimer: ReturnType<typeof setTimeout> | null = null;
 
     (async () => {
       const { status, canAskAgain: realCanAskAgain } = await askPermission("location", () => Location.requestForegroundPermissionsAsync(), {
@@ -106,12 +108,23 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         foreground
           ? { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 3 }
           : { accuracy: Location.Accuracy.High, timeInterval: 3000, distanceInterval: 10 },
-        (loc) => setLocation(loc)
+        (loc) => setLocation(loc),
+        // iOS ends the watch on any error other than "location unknown" (expo-location's
+        // LocationsStreamer). Without this the app never heard of it and waited forever; now it
+        // starts a fresh watch a few seconds later.
+        (reason) => {
+          if (cancelled) return;
+          setErrorMsg(`Location stopped: ${reason}`);
+          restartTimer = setTimeout(() => {
+            if (!cancelled) setRetryTick((t) => t + 1);
+          }, WATCH_RESTART_MS);
+        }
       );
     })();
 
     return () => {
       cancelled = true;
+      if (restartTimer) clearTimeout(restartTimer);
       subscription?.remove();
     };
   }, [replayActive, retryTick, foreground]);

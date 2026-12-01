@@ -3,6 +3,11 @@
 # ElevenLabs character clips.
 appId: com.trackline.navigate
 ---
+# The location goes in BEFORE launch: the run of 1 Dec showed a location set after launch never
+# reaching the app on the simulator (the watch started, no fix, no error).
+- setLocation:
+    latitude: -33.8688
+    longitude: 151.2093
 - launchApp:
     clearState: true
     permissions:
