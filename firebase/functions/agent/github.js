@@ -1,6 +1,6 @@
 // Fix pass 9 §2: the few GitHub REST calls the report agent makes, with the AGENT_GITHUB_TOKEN
-// secret (a fine-grained token for this one repository: Issues read/write, Actions read/write,
-// Pull requests read, Checks read). `fetchImpl` is injected so the tests use recorded answers.
+// secret (a fine-grained token for this one repository: Issues, Actions, Contents and Pull
+// requests read/write -- no "Checks": personal tokens can't have it, so CI is read via Actions). `fetchImpl` is injected so the tests use recorded answers.
 "use strict";
 
 const API = "https://api.github.com";
@@ -50,11 +50,15 @@ function client({ token, repo = DEFAULT_REPO, fetchImpl = fetch }) {
       const p = mine[0];
       return p ? { number: p.number, url: p.html_url, state: p.state, merged: !!p.merged_at, headSha: p.head.sha, headRef: p.head.ref } : null;
     },
-    /** CI on a commit: "success" only when every check run finished green. */
+    /**
+     * CI on a commit: "success" only when every GitHub Actions run on it finished green. Read
+     * from the Actions API, not check runs: a personal access token can't be given the "Checks"
+     * permission (GitHub offers it to GitHub Apps only), but it can have "Actions".
+     */
     async ciState(sha) {
-      const j = await call("GET", `${r}/commits/${sha}/check-runs?per_page=100`);
-      const runs = (j && j.check_runs) || [];
-      return { state: ciSummary(runs), runs: runs.map((c) => ({ name: c.name, status: c.status, conclusion: c.conclusion })) };
+      const j = await call("GET", `${r}/actions/runs?head_sha=${encodeURIComponent(sha)}&per_page=100`);
+      const runs = ((j && j.workflow_runs) || []).map((w) => ({ name: w.name, status: w.status, conclusion: w.conclusion }));
+      return { state: ciSummary(runs), runs };
     },
     async dispatchOta({ ref, pr, issue, itemId }) {
       await call("POST", `${r}/actions/workflows/${OTA_WORKFLOW}/dispatches`, { ref, inputs: { pr: String(pr), issue: String(issue), item: itemId } });

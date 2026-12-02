@@ -42,8 +42,9 @@ Every dashboard action needs a reason and goes into the audit log. Roles:
      - Contents: read/write;
      - Issues: read/write;
      - Pull requests: read/write;
-     - Actions: read/write;
-     - Checks: read.
+     - Actions: read/write.
+
+     No "Checks" permission: GitHub doesn't offer it for personal tokens, so the agent reads CI results from Actions.
 
      Pushes and PRs made with it start the Tests workflow; ones made with the built-in token would not.
    - `EXPO_TOKEN`: for the OTA release (already used by builds).

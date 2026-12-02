@@ -154,7 +154,7 @@ jobs:
       #                        account recovery (without them SMS codes are queued, not sent)
       #   SENTRY_AUTH_TOKEN    optional: crash-free sessions % on the dashboard
       #   AGENT_GITHUB_TOKEN   optional: the AI report agent opens issues + starts OTA releases
-      #                        (fine-grained token, this repo only: Issues, Actions, Pull requests, Checks)
+      #                        (fine-grained token, this repo only: Issues, Actions, Contents, Pull requests)
       #   FUELCHECK_API_KEY / FUELCHECK_API_SECRET optional: live NSW petrol prices
       #                        (api.nsw.gov.au "Fuel API" key and secret)
       #

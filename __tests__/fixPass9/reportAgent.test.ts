@@ -163,6 +163,17 @@ describe("the pipeline (handleRoadReport / handleTicket)", () => {
 });
 
 describe("GitHub", () => {
+  it("CI is read from the Actions API (personal tokens can't have the Checks permission)", async () => {
+    const urls: string[] = [];
+    const fetchImpl = jest.fn(async (url: string) => {
+      urls.push(url);
+      return { ok: true, status: 200, json: async () => ({ workflow_runs: [{ name: "Tests", status: "completed", conclusion: "success" }, { name: "Deploy Firebase", status: "completed", conclusion: "skipped" }] }) };
+    });
+    const c = gh.client({ token: "t", repo: "o/r", fetchImpl });
+    expect(await c.ciState("abc123")).toEqual({ state: "success", runs: [{ name: "Tests", status: "completed", conclusion: "success" }, { name: "Deploy Firebase", status: "completed", conclusion: "skipped" }] });
+    expect(urls[0]).toBe("https://api.github.com/repos/o/r/actions/runs?head_sha=abc123&per_page=100");
+    expect(urls[0]).not.toMatch(/check-runs/);
+  });
   it("CI is green only when every check finished green", () => {
     expect(gh.ciSummary([])).toBe("none");
     expect(gh.ciSummary([{ status: "in_progress", conclusion: null }])).toBe("pending");
