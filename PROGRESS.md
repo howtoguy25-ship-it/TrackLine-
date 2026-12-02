@@ -25,7 +25,9 @@ On `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §56).
   stopped, 45°. **Sheets readable by VoiceOver** (bottom-sheet's single "Bottom Sheet" element).
 - **Proof:** simulator recording in docs/fix-pass-9/recording (both flows pass). **TestFlight
   build 235**, commit `32eff0a` (TestFlight only; not submitted for review).
-- Reminders: run Actions › Deploy Firebase (add `FIREBASE_SERVICE_ACCOUNT` first); delete the stray
+- **Firebase deployed 2 Dec 2026** (functions, Firestore rules + indexes, Storage rules in
+  us-central1; old getFuelPrices removed; ANTHROPIC_API_KEY copied). Plan a drive's rules are live.
+  Left: `AGENT_GITHUB_TOKEN` secret (agent's GitHub part), merge PR #1, delete `fp9-reports`.
   remote branch `fp9-reports`.
 
 ## Open items after fix pass 8 — 2026-11-30
