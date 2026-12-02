@@ -27,7 +27,8 @@ On `claude/go-session-0d5bup`. NEEDS DEVICE TEST (TEST_ON_PHONE §56).
   build 235**, commit `32eff0a` (TestFlight only; not submitted for review).
 - **Firebase deployed 2 Dec 2026** (functions, Firestore rules + indexes, Storage rules in
   us-central1; old getFuelPrices removed; ANTHROPIC_API_KEY copied). Plan a drive's rules are live.
-  Left: `AGENT_GITHUB_TOKEN` secret (agent's GitHub part), merge PR #1, delete `fp9-reports`.
+  3 Dec: AGENT_GITHUB_TOKEN copied, PR #1 merged into main (b1f2520): the AI agent's issue -> fix ->
+  approved OTA release chain is switched on. Left: delete the stale branches (owner).
   remote branch `fp9-reports`.
 
 ## Open items after fix pass 8 — 2026-11-30
