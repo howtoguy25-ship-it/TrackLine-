@@ -1,0 +1,23 @@
+# Average-speed zone proof: build for the iOS simulator, then drive the real Warrego Highway zone
+# with Maestro, recording the screen. Run: npx eas-cli workflow:run .eas/workflows/proof-zone.yml
+name: Proof recording, average-speed zone (iOS simulator)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  record:
+    name: Record the zone drive
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/proof-zone.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'

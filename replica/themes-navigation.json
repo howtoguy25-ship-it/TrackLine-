@@ -1,0 +1,310 @@
+{
+ "_about": "Themes reviews.py sorts feedback into. Patterns are Python regular expressions, matched case-insensitively against the review text. kind is complaint (something users hate) or request (something users want that is missing). Edit freely: add the app category's own words (for a booking app: double booking, time zone, no-show).",
+ "request_patterns": [
+  "\\bi wish\\b",
+  "\\bplease add\\b",
+  "\\bwould be (nice|great|good|helpful)\\b",
+  "\\bwould love\\b",
+  "\\bneeds? (a|an|the|to|more)\\b",
+  "\\bno way to\\b",
+  "\\bthere'?s no (way|option)\\b",
+  "\\b(can'?t|cannot|unable to) (even )?(add|change|edit|set|choose|export|import|customi[sz]e|connect|undo|delete|turn off)\\b",
+  "\\b(missing|lacks|lacking)\\b",
+  "\\bdoesn'?t (have|support|let|allow)\\b",
+  "\\bif only\\b",
+  "\\bfeature request\\b",
+  "\\bwhy (can'?t|isn'?t|doesn'?t)\\b"
+ ],
+ "themes": [
+  {
+   "id": "ads",
+   "label": "Ads (too many, in the way, while driving)",
+   "kind": "complaint",
+   "patterns": [
+    "\\bads?\\b",
+    "\\badvert",
+    "\\bcommercials?\\b",
+    "\\bsponsored\\b",
+    "\\bpop.?ups?\\b"
+   ]
+  },
+  {
+   "id": "routes",
+   "label": "Bad or strange routes",
+   "kind": "complaint",
+   "patterns": [
+    "\\b(weird|strange|crazy|stupid|ridiculous|bad|terrible|wrong|longer|dangerous) (route|way|directions)",
+    "\\bback ?(roads|streets)\\b",
+    "\\bside streets\\b",
+    "\\bu.?turns?\\b",
+    "\\bunprotected left",
+    "\\bshortcuts?\\b",
+    "\\bthrough (neighbou?rhoods|residential)"
+   ]
+  },
+  {
+   "id": "reroute",
+   "label": "Rerouting loops / keeps changing route",
+   "kind": "complaint",
+   "patterns": [
+    "\\brerout",
+    "\\bre-rout",
+    "\\brecalculat",
+    "\\bkeeps? changing (the )?route",
+    "\\bchanges? (my|the) route"
+   ]
+  },
+  {
+   "id": "gps",
+   "label": "GPS / position lag or wrong position",
+   "kind": "complaint",
+   "patterns": [
+    "\\bgps\\b",
+    "\\blag(s|gy|ging)?\\b",
+    "\\bdelay(ed)?\\b",
+    "\\bbehind (me|my|where)",
+    "\\blost (signal|location|connection)",
+    "\\bwrong (location|position|side)",
+    "\\bjump(s|ing)? around"
+   ]
+  },
+  {
+   "id": "late",
+   "label": "Late or missed turn instructions",
+   "kind": "complaint",
+   "patterns": [
+    "\\btoo late\\b",
+    "\\blate (instructions|directions|warning|notice)",
+    "\\bmissed (my|the|an|a) (turn|exit)",
+    "\\bmiss(ed)? (exits?|turns?)\\b",
+    "\\bnot enough (time|warning|notice)"
+   ]
+  },
+  {
+   "id": "eta",
+   "label": "Inaccurate ETA / traffic",
+   "kind": "complaint",
+   "patterns": [
+    "\\beta\\b",
+    "\\barrival time\\b",
+    "\\btraffic (is|was|data|info)\\b.*(wrong|inaccurate|not)",
+    "\\binaccurate\\b",
+    "\\btime estimate"
+   ]
+  },
+  {
+   "id": "speed",
+   "label": "Wrong speed limits / speed camera alerts",
+   "kind": "complaint",
+   "patterns": [
+    "\\bspeed ?limits?\\b",
+    "\\bspeed cameras?\\b",
+    "\\bred.?light cameras?\\b",
+    "\\bspeedometer\\b"
+   ]
+  },
+  {
+   "id": "reports",
+   "label": "False or stale hazard / police reports",
+   "kind": "complaint",
+   "patterns": [
+    "\\bpolice\\b",
+    "\\bcops?\\b",
+    "\\bhazards?\\b",
+    "\\bnot there\\b",
+    "\\bfalse (report|alert)s?",
+    "\\bfake (report|alert)s?",
+    "\\bold reports?\\b",
+    "\\btoo many (alerts|reports|notifications)"
+   ]
+  },
+  {
+   "id": "carplay",
+   "label": "CarPlay / Android Auto problems",
+   "kind": "complaint",
+   "patterns": [
+    "\\bcar ?play\\b",
+    "\\bandroid auto\\b",
+    "\\bhead ?unit\\b",
+    "\\bcar screen\\b",
+    "\\bdashboard display\\b"
+   ]
+  },
+  {
+   "id": "crash",
+   "label": "Crashes, freezes, won't load",
+   "kind": "complaint",
+   "patterns": [
+    "\\bcrash",
+    "\\bfreez",
+    "\\bfroze\\b",
+    "\\bhangs?\\b",
+    "\\bwon'?t (open|load|start)\\b",
+    "\\bblack screen\\b",
+    "\\bblank screen\\b",
+    "\\bstuck\\b",
+    "\\bunresponsive\\b",
+    "\\bnot loading\\b"
+   ]
+  },
+  {
+   "id": "audio",
+   "label": "Voice / audio cuts music, Bluetooth, volume",
+   "kind": "complaint",
+   "patterns": [
+    "\\bbluetooth\\b",
+    "\\bspotify\\b",
+    "\\bmusic\\b",
+    "\\bpodcasts?\\b",
+    "\\bvolume\\b",
+    "\\btoo (loud|quiet)\\b",
+    "\\bvoice (is|keeps|stopped|doesn'?t|won'?t)",
+    "\\bno sound\\b",
+    "\\baudio\\b"
+   ]
+  },
+  {
+   "id": "battery",
+   "label": "Battery drain / phone heat",
+   "kind": "complaint",
+   "patterns": [
+    "\\bbattery\\b",
+    "\\bdrain",
+    "\\boverheat",
+    "\\b(phone|it) gets? (hot|warm)\\b",
+    "\\bdata usage\\b"
+   ]
+  },
+  {
+   "id": "search",
+   "label": "Search can't find places / addresses",
+   "kind": "complaint",
+   "patterns": [
+    "\\bsearch",
+    "\\bcan'?t find\\b",
+    "\\bwon'?t find\\b",
+    "\\baddress(es)?\\b.*(wrong|not|can)",
+    "\\bwrong address",
+    "\\bdestination\\b.*wrong"
+   ]
+  },
+  {
+   "id": "map",
+   "label": "Map display, zoom, clutter, night mode",
+   "kind": "complaint",
+   "patterns": [
+    "\\bzoom",
+    "\\bclutter",
+    "\\bnight mode\\b",
+    "\\bdark mode\\b",
+    "\\btoo small\\b",
+    "\\bhard to (see|read)\\b",
+    "\\b3d\\b",
+    "\\bmap (view|display|is)\\b",
+    "\\bnorth up\\b",
+    "\\bicons?\\b"
+   ]
+  },
+  {
+   "id": "update",
+   "label": "A recent update broke it / worse UI",
+   "kind": "complaint",
+   "patterns": [
+    "\\b(latest|recent|new|last) update\\b",
+    "\\bsince the update\\b",
+    "\\bafter (the )?update\\b",
+    "\\bnew (ui|design|layout|look|version)\\b",
+    "\\bused to (be|work)\\b"
+   ]
+  },
+  {
+   "id": "lanes",
+   "label": "Lane guidance missing / wrong",
+   "kind": "complaint",
+   "patterns": [
+    "\\blanes?\\b"
+   ]
+  },
+  {
+   "id": "closures",
+   "label": "Closed roads, wrong turns, map errors",
+   "kind": "complaint",
+   "patterns": [
+    "\\bclosed\\b",
+    "\\bclosures?\\b",
+    "\\bdoesn'?t exist\\b",
+    "\\bno longer\\b",
+    "\\bdead end\\b",
+    "\\bmap (error|mistake)s?\\b",
+    "\\bout ?dated\\b",
+    "\\bconstruction\\b"
+   ]
+  },
+  {
+   "id": "account",
+   "label": "Login, account, privacy, location sharing",
+   "kind": "complaint",
+   "patterns": [
+    "\\blog ?in\\b",
+    "\\bsign ?in\\b",
+    "\\baccount\\b",
+    "\\bprivacy\\b",
+    "\\btracking\\b",
+    "\\bpermissions?\\b"
+   ]
+  },
+  {
+   "id": "stops",
+   "label": "Stops / multiple destinations",
+   "kind": "request",
+   "patterns": [
+    "\\bstops?\\b",
+    "\\bwaypoints?\\b",
+    "\\bmultiple destinations\\b"
+   ]
+  },
+  {
+   "id": "offline",
+   "label": "Offline maps / no signal",
+   "kind": "request",
+   "patterns": [
+    "\\boffline\\b",
+    "\\bno (signal|service|reception|internet)\\b",
+    "\\bdownload(ed)? maps?\\b"
+   ]
+  },
+  {
+   "id": "truck",
+   "label": "Trucks, RVs, height / weight limits",
+   "kind": "request",
+   "patterns": [
+    "\\btrucks?\\b",
+    "\\brv\\b",
+    "\\bcaravan",
+    "\\btrailer\\b",
+    "\\bheight\\b",
+    "\\bweight limit"
+   ]
+  },
+  {
+   "id": "tolls",
+   "label": "Tolls",
+   "kind": "complaint",
+   "patterns": [
+    "\\btolls?\\b"
+   ]
+  },
+  {
+   "id": "arrival",
+   "label": "Wrong arrival point / parking / entrance",
+   "kind": "complaint",
+   "patterns": [
+    "\\bentrance\\b",
+    "\\bparking\\b",
+    "\\bwrong side of\\b",
+    "\\bdropped? (me|us) off\\b",
+    "\\barrived?\\b.*(wrong|not)"
+   ]
+  }
+ ]
+}

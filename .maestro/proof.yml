@@ -1,0 +1,132 @@
+# Fix pass 8 proof run (EAS workflow .eas/workflows/proof-recording.yml records the screen).
+# Real data only: the app asks Google Places / Routes and Mapbox for everything shown.
+appId: com.trackline.navigate
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- setLocation:
+    latitude: -33.8688
+    longitude: 151.2093
+# First run: the Ghost-mode card, the vehicle picker and any system prompts, until the map is up.
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+# The simulator doesn't always deliver a location set before the app starts listening (after
+# onboarding): set it again, then wait for the app's "Finding your real location" cover to go.
+- setLocation:
+    latitude: -33.8688
+    longitude: 151.2093
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Where to\\?.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 01-home-on-launch
+
+# Food: the chip under the search bar (shown while nothing's typed)
+- tapOn: "Where to\\?.*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 02-search-open
+- tapOn: "Food"
+- extendedWaitUntil:
+    visible:
+      id: "nearby-row-.*"
+    timeout: 25000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 03-food-results
+- runFlow: closeSheets.yml
+
+# Typed search: "pizza"
+- tapOn: "Where to\\?.*"
+- inputText: "pizza"
+- extendedWaitUntil:
+    visible: ".*[Pp]izza.*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: 04-typed-pizza
+- hideKeyboard
+- tapOn:
+    text: "Back"
+    optional: true
+- runFlow: closeSheets.yml
+
+# A 45 km drive: Sydney CBD -> Penrith
+- tapOn: "Where to\\?.*"
+- inputText: "Penrith Westfield"
+- extendedWaitUntil:
+    visible: ".*Penrith.*"
+    timeout: 20000
+- tapOn:
+    text: ".*Penrith.*"
+    index: 1
+# The place page first, then its routes.
+- extendedWaitUntil:
+    visible: "View routes"
+    timeout: 20000
+- takeScreenshot: 05-place-page
+- tapOn: "View routes"
+- extendedWaitUntil:
+    visible: "Go now"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 06-route-45km-fitted
+# One tap only: Maestro re-taps when the screen hasn't changed yet, and that second tap landed
+# on the new driving bar and opened the ETA sheet.
+- tapOn:
+    text: "Go now"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 8000
+- runFlow: dismiss.yml
+- runFlow:
+    when:
+      visible: "On your route"
+    commands:
+      - swipe:
+          start: "50%, 45%"
+          end: "50%, 98%"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: 07-navigating-speed-pair
+
+# Add a stop during navigation
+- tapOn:
+    id: "nav-search"
+- extendedWaitUntil:
+    visible:
+      id: "search-along-route"
+    timeout: 10000
+- tapOn:
+    id: "search-along-food"
+- extendedWaitUntil:
+    visible:
+      id: "search-along-add-.*"
+    timeout: 25000
+    optional: true
+- takeScreenshot: 08-search-along-food
+- tapOn:
+    id: "search-along-row-.*"
+    index: 0
+    optional: true
+- takeScreenshot: 09-place-card
+- tapOn:
+    id: "search-along-card-add-.*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 10-stop-added

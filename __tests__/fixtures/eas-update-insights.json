@@ -1,0 +1,62 @@
+{
+ "groupId": "20efff2c-601f-4876-b4b8-1bfe0a81237e",
+ "timespan": {
+  "start": "2026-10-02T07:03:20.904Z",
+  "end": "2026-12-01T07:03:20.904Z",
+  "daysBack": 60
+ },
+ "platforms": [
+  {
+   "platform": "android",
+   "updateId": "01a11e37-2628-7c74-b756-58913039ca43",
+   "totals": {
+    "uniqueUsers": 0,
+    "installs": 0,
+    "failedInstalls": 0,
+    "crashRatePercent": 0
+   },
+   "payload": {
+    "launchAssetCount": 0,
+    "averageUpdatePayloadBytes": 0
+   },
+   "daily": [
+    {
+     "date": "2026-10-02T00:00:00.000Z",
+     "installs": 0,
+     "failedInstalls": 0
+    },
+    {
+     "date": "2026-10-03T00:00:00.000Z",
+     "installs": 0,
+     "failedInstalls": 0
+    }
+   ]
+  },
+  {
+   "platform": "ios",
+   "updateId": "01a11e37-2628-7a1b-8ea7-7d8c279edcc8",
+   "totals": {
+    "uniqueUsers": 0,
+    "installs": 0,
+    "failedInstalls": 0,
+    "crashRatePercent": 0
+   },
+   "payload": {
+    "launchAssetCount": 0,
+    "averageUpdatePayloadBytes": 0
+   },
+   "daily": [
+    {
+     "date": "2026-10-02T00:00:00.000Z",
+     "installs": 0,
+     "failedInstalls": 0
+    },
+    {
+     "date": "2026-10-03T00:00:00.000Z",
+     "installs": 0,
+     "failedInstalls": 0
+    }
+   ]
+  }
+ ]
+}

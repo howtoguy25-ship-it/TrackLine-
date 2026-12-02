@@ -1,0 +1,51 @@
+# First-run prompts we don't control (iOS permission sheets, ad consent, tips). Tap past them.
+appId: com.trackline.navigate
+---
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "Stay hidden"
+          commands:
+            - tapOn: "Stay hidden"
+      - runFlow:
+          when:
+            visible: "What's your ride\\?.*"
+          commands:
+            - tapOn: "Skip"
+      - runFlow:
+          when:
+            visible: "Skip"
+          commands:
+            - tapOn: "Skip"
+      - runFlow:
+          when:
+            visible: "Allow While Using App"
+          commands:
+            - tapOn: "Allow While Using App"
+      - runFlow:
+          when:
+            visible: "Allow"
+          commands:
+            - tapOn: "Allow"
+      - runFlow:
+          when:
+            visible: "Ask App Not to Track"
+          commands:
+            - tapOn: "Ask App Not to Track"
+      - runFlow:
+          when:
+            visible: "Not now"
+          commands:
+            - tapOn: "Not now"
+      - runFlow:
+          when:
+            visible: "Maybe later"
+          commands:
+            - tapOn: "Maybe later"
+      - runFlow:
+          when:
+            visible: "Got it"
+          commands:
+            - tapOn: "Got it"

@@ -1,0 +1,106 @@
+name: OTA release of an approved AI fix
+run-name: OTA for PR #${{ inputs.pr }}
+
+# Fix pass 9 §2. Started ONLY by the dashboard's "AI agent" page after a staff member read the
+# fix's pull request and approved it (adminAgent.approveRelease checks CI is green first).
+#   1. Checks out the pull request and runs typecheck, lint and the app tests again.
+#   2. Publishes it with EAS Update to 10% of phones on the production channel.
+#   3. Watches EAS's own numbers for that update against the one before it (scripts/ota/rollout.mjs):
+#      crashes up 1.5x (and at least +1 point) or 5%+ failed installs -> rolled back automatically;
+#      enough installs and no worse -> 100% and the pull request is merged;
+#      not enough installs within the hour -> left at 10% for a person to decide.
+#   4. Says what happened on the pull request and the issue.
+# OTA only replaces JavaScript: a fix that needs native code can't ship this way (the runtime
+# version keeps an update off builds it doesn't match).
+#
+# workflow_dispatch workflows must be on the default branch to be started.
+# Needs (repository secrets): EXPO_TOKEN, AGENT_GITHUB_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number of the approved fix"
+        required: true
+      issue:
+        description: "Issue number it fixes"
+        required: true
+      item:
+        description: "Report agent item id (for the record)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ota-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+      PR: ${{ inputs.pr }}
+      ISSUE: ${{ inputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ inputs.pr }}/head
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Checks again on exactly what ships
+        run: |
+          npx tsc --noEmit -p .
+          npx eslint src __tests__ jest.setup.js --max-warnings 0
+          npx jest --ci
+
+      - name: The update it is compared against
+        id: base
+        run: |
+          G=$(npx -y eas-cli@latest update:list --branch production --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const l=Array.isArray(j)?j:(j.currentPage||[]);process.stdout.write((l[0]&&l[0].group)||"")})')
+          echo "group=$G" >> "$GITHUB_OUTPUT"
+          echo "Baseline update group: ${G:-none}"
+
+      - name: Publish to 10% of phones
+        id: publish
+        run: |
+          npx -y eas-cli@latest update --channel production --environment production \
+            --message "AI fix for #$ISSUE (PR #$PR)" --rollout-percentage 10 \
+            --non-interactive --json > update.json
+          G=$(node -e 'const j=require("./update.json");const l=Array.isArray(j)?j:[j];process.stdout.write(l[0].group)')
+          echo "group=$G" >> "$GITHUB_OUTPUT"
+          echo "Published update group $G at 10%."
+
+      - name: Watch, then promote or roll back
+        id: watch
+        continue-on-error: true
+        run: node scripts/ota/rollout.mjs --group "${{ steps.publish.outputs.group }}" --baseline "${{ steps.base.outputs.group }}" --minutes 60 --every 5
+
+      - name: Merge the fix when it went to everyone
+        if: steps.watch.outputs.result == 'promoted'
+        run: gh pr merge "$PR" --squash --delete-branch
+
+      - name: Report
+        if: always()
+        env:
+          RESULT: ${{ steps.watch.outputs.result || 'failed' }}
+          WHY: ${{ steps.watch.outputs.why }}
+          GROUP: ${{ steps.publish.outputs.group }}
+        run: |
+          case "$RESULT" in
+            promoted)    MSG="Shipped to everyone with EAS Update (group $GROUP). $WHY" ;;
+            rolled_back) MSG="Rolled back automatically (group $GROUP): $WHY" ;;
+            held)        MSG="Left at 10% (group $GROUP): $WHY A person decides from here." ;;
+            *)           MSG="The release didn't finish -- see this run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" ;;
+          esac
+          gh pr comment "$PR" --body "$MSG" || true
+          gh issue comment "$ISSUE" --body "$MSG" || true
+          [ "$RESULT" = "promoted" ]

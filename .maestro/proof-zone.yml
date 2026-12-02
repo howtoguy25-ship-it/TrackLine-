@@ -1,0 +1,189 @@
+# Average-speed zone proof (Waze sweep Q): drive the simulator along the real Warrego Highway
+# (QLD) through the westbound average-speed zone (OpenStreetMap relation 15729086, 9.0 km, 100
+# km/h), at a steady 97 km/h. The points are the real road from Mapbox Directions, every 120 m.
+# Real data only: the zone, the route and the street names all come from the providers live.
+appId: com.trackline.navigate
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+# Coordinates are given to 4 decimals (about 11 m), like the Sydney proof run: with 6 decimals the
+# simulator never delivered the fix to the app (two runs stuck on "Finding your real location").
+- setLocation:
+    latitude: -27.5923
+    longitude: 152.8449
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- setLocation:
+    latitude: -27.5923
+    longitude: 152.8449
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Where to\\?.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- waitForAnimationToEnd:
+    timeout: 8000
+# The street pill under the arrow (it reads the map's own road name if OpenStreetMap is slow).
+- takeScreenshot: z01-home-street-pill
+
+- tapOn: "Where to\\?.*"
+- inputText: "Marburg"
+- extendedWaitUntil:
+    visible: ".*Marburg.*"
+    timeout: 20000
+- tapOn:
+    text: ".*Marburg.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "View routes|Go now"
+    timeout: 20000
+- tapOn:
+    text: "View routes"
+    optional: true
+- extendedWaitUntil:
+    visible: "Go now"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: z02-route-to-marburg
+- tapOn:
+    text: "Go now"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 8000
+- runFlow: dismiss.yml
+- runFlow:
+    when:
+      visible: "On your route"
+    commands:
+      - swipe:
+          start: "50%, 45%"
+          end: "50%, 98%"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: z03-driving-before-zone
+
+# Into the zone: 1.5 km past its start (the average shows after 10 s and 150 m).
+- travel:
+    points:
+      - "-27.5923,152.8449"
+      - "-27.5922,152.8437"
+      - "-27.5920,152.8425"
+      - "-27.5918,152.8413"
+      - "-27.5916,152.8401"
+      - "-27.5915,152.8389"
+      - "-27.5913,152.8377"
+      - "-27.5911,152.8366"
+      - "-27.5903,152.8358"
+      - "-27.5900,152.8347"
+      - "-27.5901,152.8336"
+      - "-27.5911,152.8331"
+      - "-27.5914,152.8328"
+      - "-27.5910,152.8317"
+      - "-27.5908,152.8305"
+      - "-27.5905,152.8294"
+      - "-27.5903,152.8282"
+      - "-27.5901,152.8270"
+      - "-27.5899,152.8258"
+      - "-27.5895,152.8247"
+      - "-27.5890,152.8236"
+      - "-27.5883,152.8227"
+      - "-27.5876,152.8218"
+      - "-27.5868,152.8209"
+      - "-27.5861,152.8200"
+      - "-27.5854,152.8191"
+      - "-27.5847,152.8182"
+      - "-27.5840,152.8172"
+      - "-27.5834,152.8162"
+      - "-27.5831,152.8151"
+      - "-27.5828,152.8139"
+      - "-27.5825,152.8127"
+    speed: 27
+- takeScreenshot: z04-zone-card
+# Most of the way through.
+- travel:
+    points:
+      - "-27.5821,152.8116"
+      - "-27.5815,152.8105"
+      - "-27.5809,152.8096"
+      - "-27.5802,152.8086"
+      - "-27.5796,152.8076"
+      - "-27.5789,152.8067"
+      - "-27.5783,152.8057"
+      - "-27.5776,152.8047"
+      - "-27.5770,152.8037"
+      - "-27.5764,152.8027"
+      - "-27.5759,152.8016"
+      - "-27.5756,152.8005"
+      - "-27.5752,152.7993"
+      - "-27.5748,152.7982"
+      - "-27.5744,152.7971"
+      - "-27.5741,152.7959"
+      - "-27.5739,152.7947"
+      - "-27.5739,152.7935"
+      - "-27.5741,152.7923"
+      - "-27.5744,152.7911"
+      - "-27.5746,152.7899"
+      - "-27.5749,152.7888"
+      - "-27.5752,152.7876"
+      - "-27.5755,152.7864"
+      - "-27.5757,152.7852"
+      - "-27.5760,152.7841"
+      - "-27.5764,152.7829"
+      - "-27.5767,152.7818"
+      - "-27.5771,152.7806"
+      - "-27.5774,152.7795"
+      - "-27.5778,152.7783"
+      - "-27.5782,152.7772"
+      - "-27.5785,152.7760"
+      - "-27.5788,152.7748"
+      - "-27.5791,152.7737"
+      - "-27.5794,152.7725"
+      - "-27.5797,152.7713"
+    speed: 27
+- takeScreenshot: z05-zone-midway
+# Out the far end: "Zone done" with the average, for a few seconds.
+- travel:
+    points:
+      - "-27.5800,152.7702"
+      - "-27.5803,152.7690"
+      - "-27.5805,152.7678"
+      - "-27.5806,152.7666"
+      - "-27.5808,152.7654"
+      - "-27.5811,152.7642"
+      - "-27.5813,152.7630"
+      - "-27.5816,152.7619"
+      - "-27.5817,152.7606"
+      - "-27.5818,152.7594"
+      - "-27.5818,152.7582"
+      - "-27.5816,152.7570"
+      - "-27.5813,152.7559"
+      - "-27.5809,152.7547"
+      - "-27.5807,152.7535"
+      - "-27.5807,152.7523"
+      - "-27.5806,152.7511"
+      - "-27.5803,152.7499"
+      - "-27.5799,152.7488"
+      - "-27.5795,152.7476"
+      - "-27.5794,152.7464"
+      - "-27.5793,152.7452"
+      - "-27.5793,152.7440"
+      - "-27.5793,152.7428"
+      - "-27.5793,152.7416"
+      - "-27.5792,152.7404"
+      - "-27.5793,152.7391"
+    speed: 27
+- takeScreenshot: z06-zone-done
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: z07-after-zone

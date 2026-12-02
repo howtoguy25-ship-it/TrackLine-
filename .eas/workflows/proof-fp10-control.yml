@@ -1,0 +1,15 @@
+# Control run: the fix pass 10 flow against the fix pass 8 simulator build (89e1f4e6, before any
+# fix pass 9/10 camera code), to tell a simulator limitation from an app regression.
+name: Proof control (fix pass 8 build, fix pass 10 flow)
+
+jobs:
+  record:
+    name: Record the control run
+    type: maestro
+    environment: production
+    params:
+      build_id: 89e1f4e6-9c01-41e4-8c51-6bf1c4024860
+      flow_path: ['.maestro/proof-fp10.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
