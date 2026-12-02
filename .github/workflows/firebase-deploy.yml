@@ -81,7 +81,9 @@ jobs:
       # Manual run: the ticked boxes. Marked push: functions + rules, nothing else.
       DEPLOY_FUNCTIONS: ${{ github.event_name == 'push' || inputs.deployFunctions }}
       DEPLOY_FIRESTORE: ${{ github.event_name == 'push' || inputs.deployFirestoreRules }}
-      DEPLOY_STORAGE: ${{ github.event_name == 'push' || inputs.deployStorageRules }}
+      # [no-storage] in a marked push: skip Storage rules (a project where Firebase Storage
+      # hasn't been set up yet fails the whole deploy on them).
+      DEPLOY_STORAGE: ${{ (github.event_name == 'push' && !contains(github.event.head_commit.message, '[no-storage]')) || inputs.deployStorageRules }}
       COPY_KEYS: ${{ (github.event_name != 'push' && inputs.updateApiKeys) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[copy-keys]')) }}
       REFRESH_ZONES: ${{ github.event_name != 'push' && inputs.refreshSchoolZones }}
     steps:
