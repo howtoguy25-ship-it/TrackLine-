@@ -229,14 +229,20 @@ jobs:
         run: |
           printf 'ELEVENLABS_MODEL=eleven_multilingual_v2\nELEVENLABS_VOICE_MATILDA=XrExE9yKIg1WjnnlVkGX\nELEVENLABS_VOICE_FOOTY_FAN=IKne3meq5aSn9XLyUdCD\nELEVENLABS_VOICE_SARCASTIC_COPILOT=onwK4e9ZLuTAKqWW03F9\nELEVENLABS_VOICE_DRY_WIT=JBFqnCBsd6RMkjVDRZzb\n' > firebase/functions/.env
 
+      # A function that's in the project but no longer in the code stops the deploy (the CLI
+      # won't delete it unattended). [prune-functions] in a marked push lets this deploy delete
+      # such functions -- only when asked, after checking the previous run's log for which ones.
       - name: Deploy
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          PRUNE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[prune-functions]') }}
         run: |
+          FORCE=""
+          if [ "$PRUNE" = "true" ]; then FORCE="--force"; echo "Deleting functions that are no longer in the code."; fi
           npx firebase-tools@latest deploy \
             --only "${{ steps.targets.outputs.list }}" \
             --project "${{ steps.project.outputs.id }}" \
-            --non-interactive
+            --non-interactive $FORCE
 
       # Scheduled functions run from a Cloud Scheduler job Firebase creates on deploy
       # (firebase-schedule-<function>-<region>; this project's functions are in us-central1).
