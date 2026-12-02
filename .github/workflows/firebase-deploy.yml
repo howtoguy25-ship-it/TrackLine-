@@ -220,6 +220,15 @@ jobs:
             fi
           done
 
+      # The functions' plain (non-secret) settings: the character-voice IDs and model. The code
+      # has these as defaults, but the CLI won't use a default without asking when it runs
+      # unattended ("no value for ... ELEVENLABS_MODEL ..."), so write them out. Same values as
+      # the emulator job above and firebase/functions/index.js.
+      - name: Function parameters (the code's own defaults)
+        if: ${{ env.DEPLOY_FUNCTIONS == 'true' }}
+        run: |
+          printf 'ELEVENLABS_MODEL=eleven_multilingual_v2\nELEVENLABS_VOICE_MATILDA=XrExE9yKIg1WjnnlVkGX\nELEVENLABS_VOICE_FOOTY_FAN=IKne3meq5aSn9XLyUdCD\nELEVENLABS_VOICE_SARCASTIC_COPILOT=onwK4e9ZLuTAKqWW03F9\nELEVENLABS_VOICE_DRY_WIT=JBFqnCBsd6RMkjVDRZzb\n' > firebase/functions/.env
+
       - name: Deploy
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
