@@ -1,0 +1,23 @@
+# Plan a drive proof (phone test 2 Dec 2026): build for the iOS simulator, then run
+# .maestro/proof-plan-drive.yml, recording the screen. Run: npx eas-cli workflow:run .eas/workflows/proof-plan-drive.yml
+name: Proof recording, Plan a drive times (iOS simulator)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  record:
+    name: Record the Plan a drive run
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/proof-plan-drive.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
