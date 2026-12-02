@@ -32,10 +32,17 @@ appId: com.trackline.navigate
 - tapOn:
     id: "plan-new"
 - inputText: "40 Bazentin St Belfield"
+# The result row is one element labelled "40 Bazentin St, Belfield NSW" -- with the comma, so
+# it can't match the search box's own text. iOS's first-run keyboard tip is tapped away first.
 - extendedWaitUntil:
-    visible: "40 Bazentin St.*"
+    visible: "40 Bazentin St, .*"
     timeout: 20000
-- tapOn: "40 Bazentin St.*"
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- tapOn: "40 Bazentin St, .*"
 - extendedWaitUntil:
     visible:
       id: "plan-days"
