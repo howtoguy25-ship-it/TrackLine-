@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { RouteTimeBubble } from "@/components/RouteSelection";
 import { RoundaboutIcon } from "@/components/icons/RoundaboutIcon";
-import { markerAnchorFor, type BubbleSide } from "@/map/bubbleLayout";
+import { markerAnchorFor, type BlockerPoint, type BubbleSide } from "@/map/bubbleLayout";
 import { RouteLine } from "@/map-v2/layers/RouteLine";
 import { loadMapbox } from "@/map-v2/mapbox";
 import { PinLayer } from "@/map-v2/layers/PinLayer";
@@ -45,6 +45,8 @@ export interface RouteSelectionDrawing {
   selectedLine: LatLng[] | null;
   trafficStretches: { coordinates: LatLng[]; speed: "SLOW" | "TRAFFIC_JAM" }[];
   bubbles: { index: number; coordinate: LatLng; timeText: string; tag: string | null; selected: boolean; key: string; side: BubbleSide; compact: boolean }[];
+  /** Waze-match 4 §4: the bubbles' footprints, so the map hides shields / labels under them. */
+  blockers?: BlockerPoint[];
   start: LatLng | null;
   destination: LatLng | null;
   onSelect: (index: number) => void;
@@ -105,6 +107,7 @@ interface Props {
 
 const FIXED_ICONS = [
   "blank",
+  "bubble-blocker",
   // The brand & popular-place badges the base style draws (map/poiBadges.ts).
   ...BADGE_CATEGORIES.map(badgeIconName),
   "flag",
@@ -313,10 +316,51 @@ export function MapboxLayers(props: Props) {
           </View>
         </MarkerPin>
       )}
+      {selection?.blockers?.length ? <BubbleBlockerLayer blockers={selection.blockers} /> : null}
       {/* Fix pass 7 §4: no Tracky at your own position, ever. A spooky Tracky used to be drawn
           beside the arrow in ghost mode -- and ghost is the default visibility, so every new
           driver saw "their own Tracky" next to the arrow. Your visibility shows in the Menu. */}
     </>
+  );
+}
+
+/**
+ * Waze-match 4 §4: invisible squares over each route bubble, on top of every label layer. Always
+ * drawn (icon-allow-overlap) but taking their space (no icon-ignore-placement), so Mapbox's own
+ * placement hides any shield, suburb or street label that would sit under a bubble.
+ */
+export const BUBBLE_BLOCKER_LAYER_ID = "route-bubble-blockers";
+export const BUBBLE_BLOCKER_STYLE = {
+  iconImage: "bubble-blocker",
+  iconSize: ["get", "size"],
+  iconOffset: ["get", "offset"],
+  iconAllowOverlap: true,
+  iconIgnorePlacement: false,
+  iconOpacity: 0,
+  iconPitchAlignment: "viewport",
+  iconRotationAlignment: "viewport",
+  symbolZOrder: "source",
+} as const;
+
+function BubbleBlockerLayer({ blockers }: { blockers: BlockerPoint[] }) {
+  const Mapbox = loadMapbox();
+  const shape = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: blockers.map((b, i) => ({
+        type: "Feature" as const,
+        id: i,
+        geometry: { type: "Point" as const, coordinates: [b.coordinate.longitude, b.coordinate.latitude] },
+        properties: { size: b.size, offset: b.offset },
+      })),
+    }),
+    [blockers]
+  );
+  if (!Mapbox) return null;
+  return (
+    <Mapbox.ShapeSource id="route-bubble-blockers-src" shape={shape as never}>
+      <Mapbox.SymbolLayer id={BUBBLE_BLOCKER_LAYER_ID} style={BUBBLE_BLOCKER_STYLE as never} />
+    </Mapbox.ShapeSource>
   );
 }
 

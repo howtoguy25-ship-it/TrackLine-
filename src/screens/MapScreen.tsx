@@ -250,7 +250,7 @@ import { type VehicleType, shouldShowVehiclePicker, vehicleForMode, vehicleMode,
 import { overlaysFor } from "@/map/previewOverlays";
 import { isRoundabout, roundaboutExitAngle, roundaboutGeometryFor } from "@/nav/roundabout";
 import { NAV_TOAST_MS, RECENTRE_MS, compassHighlighted, compassTapAction, compassToast, showRecentrePill } from "@/nav/offCentreHint";
-import { layoutRouteBubbles, timeDifferenceText } from "@/map/bubbleLayout";
+import { bubbleBlockers, layoutRouteBubbles, suburbLabelObstacles, timeDifferenceText } from "@/map/bubbleLayout";
 import { fetchTrackysAround, HEARTBEAT_MS, noteActive, shouldGreet, trackysPillText } from "@/services/trackysAround";
 import { done, enqueue, PILL_SHOW_MS, reportsPillText, type PillMessage } from "@/map/homePill";
 import { HomeInfoPill } from "@/components/HomeInfoPill";
@@ -273,7 +273,7 @@ import { incidentsNear, type NearbyIncident, type TrafficIncident } from "@/serv
 import { departureSlots, eventsAlongRoute, predictLeaveTimes, type RoutePoint } from "@/travel/etaSheet";
 import { rememberRoutes, savedAgo, savedRoutesFor } from "@/nav/routeCache";
 import { downloadRouteArea } from "@/map-v2/offlineArea";
-import { PREVIEW_FIT_MS, drawnRouteIndices, previewEdgePadding, previewFitCamera, previewFitCoordinates, previewFitLines } from "@/nav/previewCamera";
+import { PREVIEW_FIT_MS, boundsOf, drawnRouteIndices, previewEdgePadding, previewFitCamera, previewFitCoordinates, previewFitLines } from "@/nav/previewCamera";
 import { routeAheadOf } from "@/map-v2/geo";
 import { NAV_START_MS, navCameraBearing, navFollowPadding, navFollowPose, navStartBearing, navZoomForSpeed, showManoeuvreCallout } from "@/nav/navCamera";
 import { AHEAD_BANNER_HEIGHT, REPORT_SIZE, SIDE_MARGIN, aheadRoom as aheadRoomFor, controlsBottom, exitCardPlacement, topBadgeLane } from "@/nav/navControlsLayout";
@@ -4784,14 +4784,18 @@ export function MapScreen() {
       const text = diff ?? selectionRows[d.index]?.timeText ?? "";
       return { line: d.line, text, compactText: diff ?? text };
     });
+    const fitPoints = previewFitCoordinates(fitLines, routeOriginLatLng, pendingDestination?.location ?? null);
+    const fb = boundsOf(fitPoints);
     const obstacles = [
       ...(pendingDestination ? [{ at: pendingDestination.location, box: { x0: -11, x1: 33, y0: -50, y1: 2 } }] : []),
       ...(routeOriginLatLng ? [{ at: routeOriginLatLng, box: { x0: -22, x1: 22, y0: -22, y1: 22 } }] : []),
+      // Waze-match 4 §4: the suburb labels' own boxes (no postcode, one or two lines).
+      ...(fb ? suburbLabelObstacles({ minLat: fb.south, maxLat: fb.north, minLng: fb.west, maxLng: fb.east }) : []),
     ];
     return layoutRouteBubbles(
       routes,
       selectedPos,
-      previewFitCoordinates(fitLines, routeOriginLatLng, pendingDestination?.location ?? null),
+      fitPoints,
       { width: windowWidth, height: windowHeight },
       withPanelPadding(previewEdgePadding(routeTopCardBottom, routeSheetHeight, windowHeight), screenLayoutNow),
       obstacles
@@ -6950,6 +6954,7 @@ export function MapScreen() {
             selectedIndex: selectionIndex,
             selectedLine: selectedSelectionLine,
             trafficStretches: selectedTrafficStretches,
+            blockers: selectionBubbles.flatMap((b) => (b ? bubbleBlockers(b.anchor, b.box) : [])),
             bubbles: drawnSelection.flatMap(({ index }, pos) => {
               const b = selectionBubbles[pos];
               const row = selectionRows[index];

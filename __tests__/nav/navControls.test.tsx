@@ -154,7 +154,7 @@ describe("routes and ending navigation", () => {
   it("alternatives show the time difference and skip ones that are really the same route", () => {
     expect(altDeltaLabel(1200, 1080)).toBe("+2 min");
     expect(altDeltaLabel(960, 1080)).toBe("−2 min");
-    expect(altDeltaLabel(1090, 1080)).toBe("Same time");
+    expect(altDeltaLabel(1090, 1080)).toBe("Same"); // Waze-match 4 §4
     const same = { polyline: [{ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 0.01 }] };
     const other = { polyline: [{ latitude: 0.05, longitude: 0 }, { latitude: 0.05, longitude: 0.01 }] };
     expect(pickAlternatives([same, other], same.polyline)).toEqual([other]);

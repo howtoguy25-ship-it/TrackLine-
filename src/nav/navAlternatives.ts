@@ -10,7 +10,7 @@ export const MAX_ALTERNATIVES = 2;
 
 export function altDeltaLabel(altSeconds: number, currentSeconds: number): string {
   const d = Math.round((altSeconds - currentSeconds) / 60);
-  if (d === 0) return "Same time";
+  if (d === 0) return "Same"; // Waze-match 4 §4
   return d > 0 ? `+${d} min` : `−${-d} min`;
 }
 

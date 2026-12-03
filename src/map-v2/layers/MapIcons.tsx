@@ -1,4 +1,5 @@
 import React from "react";
+import { BLOCKER_IMAGE_PT } from "@/map/bubbleLayout";
 import { StyleSheet, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { loadMapbox } from "@/map-v2/mapbox";
@@ -213,6 +214,9 @@ export function iconView(name: string, extras: IconExtras = {}): React.ReactElem
       return <CarNavArrow markerStyle={(rest[0] as MapMarkerStyleKey) ?? "default"} />;
     case "blank":
       return <View style={styles.blank} />;
+    case "bubble-blocker":
+      // Waze-match 4 §4: an invisible square that only takes up collision space (bubbleBlockers).
+      return <View style={styles.bubbleBlocker} />;
     case "tracky": {
       // "tracky:<uid>" -- the look comes from extras, since it's a whole customisation object.
       const look = extras.trackyLooks?.[rest.join(":")];
@@ -286,6 +290,7 @@ const styles = StyleSheet.create({
   square: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   squareLetter: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   blank: { width: 1, height: 1, opacity: 0 },
+  bubbleBlocker: { width: BLOCKER_IMAGE_PT, height: BLOCKER_IMAGE_PT, backgroundColor: "transparent" },
   badge: { borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   pointer: {
     width: 0,

@@ -9,6 +9,7 @@ import { Button, Chip } from "@/components/ui/Button";
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Switch, useWindowDimensions, type StyleProp, type TextStyle } from "react-native";
 import { Pressable, View } from "@/components/ui/Surface";
 import { MAX_SHEET_FRACTION } from "@/nav/previewCamera";
+import { BUBBLE_TAIL, BUBBLE_TYPE } from "@/map/bubbleLayout";
 import { VehicleChoiceList } from "@/components/VehiclePicker";
 import type { VehicleType } from "@/services/vehicle";
 import Animated, {
@@ -669,10 +670,16 @@ export function RouteTimeBubble({
         : side === "right"
           ? [styles.bubbleTailLeft, { borderRightColor: bg }]
           : [styles.bubbleTailRight, { borderLeftColor: bg }];
+  // Waze-match 4 §4: the selected route purple on two lines ("9 min" / "Best", 16 pt); the others a
+  // compact white pill (14.5 pt bold, 8 pt padding). Sizes from BUBBLE_TYPE -- the solver's boxes.
+  const t = compact ? BUBBLE_TYPE.compact : selected ? BUBBLE_TYPE.selected : BUBBLE_TYPE.alternative;
   const body = (
-    <View style={[styles.bubble, compact && styles.bubbleCompact, { backgroundColor: bg }, !selected && styles.bubbleBorder]} testID="route-bubble">
-      <Text style={[styles.bubbleTime, compact && styles.bubbleTimeCompact, { color: selected ? "#FFFFFF" : colors.text }]}>{timeText}</Text>
-      {selected && tag && !compact ? <Text style={styles.bubbleTag}>{tag}</Text> : null}
+    <View
+      style={[styles.bubble, { backgroundColor: bg, paddingHorizontal: t.padH, paddingVertical: t.padV, minWidth: t.minWidth }, !selected && styles.bubbleBorder]}
+      testID={selected ? "route-bubble-selected" : compact ? "route-bubble-compact" : "route-bubble"}
+    >
+      <Text style={[styles.bubbleTime, { fontSize: t.font, lineHeight: t.line, color: selected ? "#FFFFFF" : colors.text }]}>{timeText}</Text>
+      {selected && !compact ? <Text style={[styles.bubbleTag, { fontSize: t.font, lineHeight: t.line }]}>{tag ?? "Best"}</Text> : null}
     </View>
   );
   const vertical = side === "above" || side === "below";
@@ -786,21 +793,20 @@ const styles = StyleSheet.create({
   goFill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: GO_BLUE_DARK },
 
   bubbleWrap: { alignItems: "center" },
-  bubble: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, alignItems: "center", ...shadow.low },
-  bubbleBorder: { borderWidth: 1, borderColor: colors.chipBorder },
-  bubbleTime: { fontSize: 17, fontWeight: "700" },
-  bubbleCompact: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
-  bubbleTimeCompact: { fontSize: 14 },
-  bubbleTailUp: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 8, borderLeftColor: "transparent", borderRightColor: "transparent", marginBottom: -1 },
-  bubbleTailLeft: { width: 0, height: 0, borderTopWidth: 7, borderBottomWidth: 7, borderRightWidth: 8, borderTopColor: "transparent", borderBottomColor: "transparent", marginRight: -1 },
-  bubbleTailRight: { width: 0, height: 0, borderTopWidth: 7, borderBottomWidth: 7, borderLeftWidth: 8, borderTopColor: "transparent", borderBottomColor: "transparent", marginLeft: -1 },
-  bubbleTag: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
+  bubble: { borderRadius: 12, alignItems: "center", ...shadow.low },
+  bubbleBorder: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.chipBorder },
+  bubbleTime: { fontWeight: "800" },
+  // Small tail (BUBBLE_TAIL tall, 5 pt either side).
+  bubbleTailUp: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: BUBBLE_TAIL, borderLeftColor: "transparent", borderRightColor: "transparent", marginBottom: -1 },
+  bubbleTailLeft: { width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderRightWidth: BUBBLE_TAIL, borderTopColor: "transparent", borderBottomColor: "transparent", marginRight: -1 },
+  bubbleTailRight: { width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: BUBBLE_TAIL, borderTopColor: "transparent", borderBottomColor: "transparent", marginLeft: -1 },
+  bubbleTag: { fontWeight: "600", color: "#FFFFFF" },
   bubbleTail: {
     width: 0,
     height: 0,
-    borderLeftWidth: 7,
-    borderRightWidth: 7,
-    borderTopWidth: 8,
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderTopWidth: BUBBLE_TAIL,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
     marginTop: -1,
