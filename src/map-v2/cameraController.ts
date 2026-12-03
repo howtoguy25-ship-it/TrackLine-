@@ -11,6 +11,43 @@
 // FREE. eslint.config.js forbids animateCamera / fitToCoordinates / animateToRegion / setCamera
 // outside this file and TrackLineMap. Pure core; tested in __tests__/map/cameraController.test.ts.
 import type { CameraLike, LatLng, Region } from "@/map-v2/geo";
+import { homeDefaultPose, type ViewMode } from "@/map/viewMode";
+import { navFollowPose } from "@/nav/navCamera";
+
+/**
+ * Waze-match 4 §1: every path back to "the" view -- app launch, resume, Go now, Re-centre, the
+ * end of a drive, closing a sheet / place page, picking a view -- calls CameraController.default().
+ * Before, each built its own pose (home ones homeDefaultPose, driving ones navFollowPose with its
+ * own flat flag), so the two drifted (45° / 72% vs the arrow above the pill at ~81%).
+ */
+export type DefaultReason = "launch" | "resume" | "follow" | "goNow" | "recentre" | "endNav" | "sheetClose" | "viewChange";
+
+/** What the default view needs to know, read at the moment it's applied. */
+export interface DefaultContext {
+  /** Where you are (the steady point at home, the live fix while driving); null = no fix yet. */
+  at: LatLng | null;
+  /** The way you face: the home heading, or the road's bearing while driving. */
+  heading: number;
+  viewMode: ViewMode;
+  speedKmh: number | null;
+  screenHeight: number;
+}
+
+/**
+ * THE default pose. Heading-up, 50° lean, the speed band's 400-600 m of road ahead while driving
+ * (400 m stopped / at home); the arrow's 75% comes from the map padding. North-up and flat follow
+ * the driver's saved view mode.
+ */
+export function defaultCameraPose(ctx: DefaultContext & { at: LatLng }, navigating: boolean): CameraLike {
+  if (navigating) {
+    const flat = ctx.viewMode !== "headingUp3d";
+    return navFollowPose(ctx.at, ctx.viewMode === "northUp" ? 0 : ctx.heading, ctx.speedKmh, flat, ctx.screenHeight);
+  }
+  return homeDefaultPose(ctx.at, ctx.heading, ctx.viewMode);
+}
+
+/** Paths that only re-apply the view while you're still following (never undo a pan). */
+const FOLLOW_ONLY: ReadonlySet<DefaultReason> = new Set(["launch", "resume", "follow"]);
 
 export type CameraMode = "FOLLOW" | "FREE" | "ROUTE_PREVIEW" | "OVERVIEW" | "NAV_FOLLOW";
 
@@ -64,6 +101,9 @@ export class CameraController {
   private lastTouchMs = 0;
   private gestureCount = 0;
   private listeners = new Set<(m: CameraMode) => void>();
+  private defaultContext: (() => DefaultContext) | null = null;
+  /** The last default view applied, and why (tests and diagnostics). */
+  lastDefault: { reason: DefaultReason; pose: CameraLike } | null = null;
   /** `target`: the map's ref (read at move time, so it's fine before the map mounts). */
   constructor(private readonly target: { readonly current: CameraTarget | null }) {}
 
@@ -122,6 +162,31 @@ export class CameraController {
     if (!allowed(this.mode, source)) return null;
     if ((source === "focus" || source === "autoFocus") && (this.mode === "FOLLOW" || this.mode === "NAV_FOLLOW")) this.set("FREE");
     return this.target.current;
+  }
+
+  /** The screen tells the controller where "the default view" is (refs read at apply time). */
+  setDefaultContext(fn: () => DefaultContext): void {
+    this.defaultContext = fn;
+  }
+
+  /**
+   * THE default view. Launch / resume / follow re-apply it only while following (a pan stays
+   * put); every other reason is a request to see it, so it also returns to following
+   * (NAV_FOLLOW while driving). `over` replaces parts of the context (Go now's start bearing).
+   * Returns the pose applied, or null (no fix, or refused because you'd moved the map).
+   */
+  default(reason: DefaultReason, opts: { duration?: number; over?: Partial<DefaultContext> } = {}): CameraLike | null {
+    const base = this.defaultContext?.();
+    if (!base) return null;
+    const ctx = { ...base, ...opts.over };
+    if (!ctx.at) return null;
+    const followOnly = FOLLOW_ONLY.has(reason);
+    if (!followOnly) this.set(this.navigating ? "NAV_FOLLOW" : "FOLLOW");
+    const pose = defaultCameraPose({ ...ctx, at: ctx.at }, this.navigating);
+    const source: MoveSource = followOnly ? (this.navigating ? "navFollow" : "follow") : "transition";
+    if (!this.move(source, pose, { duration: opts.duration ?? 600 })) return null;
+    this.lastDefault = { reason, pose };
+    return pose;
   }
 
   /** Moves the camera if `source` is allowed now. Returns whether it moved. */

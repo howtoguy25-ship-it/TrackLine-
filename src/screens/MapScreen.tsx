@@ -41,7 +41,7 @@ import { approachTick } from "@/nav/navPipeline";
 import { INITIAL_REROUTE_TRIGGER, rerouteTrigger } from "@/nav/rerouteTrigger";
 import { useAudioPlayer } from "expo-audio";
 import { env } from "@/config/env";
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Chip, FloatingButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -68,7 +68,7 @@ import { areaBounds, isAreaPlace, labelPoint, suburbFitPadding } from "@/map/sub
 import { locationGateState, SLOW_FIX_MS } from "@/location/locationGate";
 import { fetchSuburbArea } from "@/services/suburbBoundary";
 import type { AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
-import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
+import { compassNextMode, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
 import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
 import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
 import { AppealSheet, ReportCheckCard, ReportingNoticeCard, ReportingPausedCard } from "@/components/ReportingCards";
@@ -278,7 +278,7 @@ import { routeAheadOf } from "@/map-v2/geo";
 import { NAV_START_MS, navCameraBearing, navFollowPadding, navFollowPose, navStartBearing, navZoomForSpeed, showManoeuvreCallout } from "@/nav/navCamera";
 import { AHEAD_BANNER_HEIGHT, REPORT_SIZE, SIDE_MARGIN, aheadRoom as aheadRoomFor, controlsBottom, exitCardPlacement, topBadgeLane } from "@/nav/navControlsLayout";
 import { chipRemainingM, featureChipText, shouldSpeakFeature } from "@/nav/roadFeatureAlerts";
-import { ARRIVAL_CARD_MS, HOME_RESET_MS, homeCameraAfterDrive, type ArrivalInfo, type EndReason } from "@/nav/endDrive";
+import { ARRIVAL_CARD_MS, HOME_RESET_MS, type ArrivalInfo, type EndReason } from "@/nav/endDrive";
 import { parseNavVoiceCommand } from "@/nav/voiceCommand";
 import { parseVoiceReport, type VoiceReport } from "@/nav/voiceReport";
 import { startWakeListener, type WakeIntent } from "@/services/wakePhrase";
@@ -1124,26 +1124,24 @@ export function MapScreen() {
     void loadLastLocation().then((cached) => {
       if (cancelled || !cached || liveFixRef.current) return;
       // The whole default view (lean + heading + zoom), and the arrow told which way the map faces.
-      const pose = homeDefaultPose({ latitude: cached.latitude, longitude: cached.longitude }, followHeadingRef.current, viewModeRef.current);
-      if (camera.move("follow", pose, { duration: 0 })) mapBearing.set(pose.heading);
+      const pose = camera.default("launch", { duration: 0, over: { at: { latitude: cached.latitude, longitude: cached.longitude } } });
+      if (pose) mapBearing.set(pose.heading);
     });
     return () => {
       cancelled = true;
     };
-  }, [mapReady, camera, liveFixRef, viewModeRef, mapBearing]);
+  }, [mapReady, camera, liveFixRef, mapBearing]);
 
   // Fix pass 10 §1: back to the front (resume) while following: the default view again. Not while
   // driving (the chase camera owns it) and not if you'd moved the map (FREE).
   useEffect(() => {
     const sub = AppState.addEventListener("change", (st) => {
       if (st !== "active" || routeRef.current) return;
-      const at = calmLatLngRef.current;
-      if (!at) return;
-      const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
-      if (camera.move("follow", pose, { duration: 300 })) mapBearing.set(pose.heading);
+      const pose = camera.default("resume", { duration: 300 });
+      if (pose) mapBearing.set(pose.heading);
     });
     return () => sub.remove();
-  }, [camera, mapBearing, viewModeRef, calmLatLngRef, routeRef]);
+  }, [camera, mapBearing, routeRef]);
 
   // The real route origin -- a custom "From" place if one's been picked, otherwise the driver's
   // own live GPS fix (the only behavior before this existed). Only meaningful for the
@@ -1311,9 +1309,9 @@ export function MapScreen() {
     // Still: the locked point (same object fix after fix), so the camera centres once and stays.
     const at = calmLatLng;
     if (!at || route || !mapReady || placePage || pendingDestination) return;
-    const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
-    if (camera.move("follow", pose, { duration: 500 })) mapBearing.set(pose.heading);
-  }, [calmLatLng, route, mapReady, mapBearing, placePage, pendingDestination, camera, viewModeRef]);
+    const pose = camera.default("follow", { duration: 500, over: { at } });
+    if (pose) mapBearing.set(pose.heading);
+  }, [calmLatLng, route, mapReady, mapBearing, placePage, pendingDestination, camera]);
 
   // Real, explicit request -- a bottom-left Re-centre FAB on the idle (not-navigating) home map
   // that only appears once the driver has actually panned away, mirroring Waze's own behaviour:
@@ -1520,7 +1518,7 @@ export function MapScreen() {
   // Home: the sheet's peek height is padded off the bottom (keeping the arrow and the Google
   // logo clear of it) and the arrow sits at 62% of the screen -- see homeMapPadding.
   // The arrow sits directly above the street pill, which rides the sheet's peek edge.
-  const homePadding = homeMapPadding(mapAreaHeight, whereToHeights.peek, windowHeight, homeArrowTargetY(mapAreaHeight, whereToHeights.peek, scaleFor(windowWidth)));
+  const homePadding = homeMapPadding(mapAreaHeight, whereToHeights.peek, windowHeight, homeArrowTargetY(mapAreaHeight, whereToHeights.peek, scaleFor(windowWidth), windowHeight));
   // Live road view (nav/liveScene.ts): a panel above the ETA bar while navigating, toggle in
   // Settings › Vehicle & AI tools. The map's arrow moves up so it stays above the panel.
   const liveViewOn = liveViewShown(settings.liveRoadView, !!route, travelMode === "driving") && !detectionOpen;
@@ -2251,19 +2249,11 @@ export function MapScreen() {
   const onRecenter = useCallback(() => {
     if (!currentLatLng) return;
     setAutoTiltResetKey((k) => k + 1);
-    // Recentre: the one way out of FREE (and out of the route overview while driving).
-    camera.recentre();
-    // Driving: NAV_FOLLOW re-applies the chase pose (chaseCamAppliedRef resets on the change).
-    if (route) return;
-    // Flies back to follow mode -- position, heading-up, street zoom and the default tilt --
-    // over 600ms; the re-centre button fades out as the state leaves FREE.
-    // Exactly the default view, in the driver's saved mode (fix pass 10 §1).
-    const at = calmLatLng ?? currentLatLng;
-    if (!at) return;
-    const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
-    camera.move("recentre", pose, { duration: 600 });
-    mapBearing.set(pose.heading);
-  }, [currentLatLng, calmLatLng, route, mapBearing, camera, viewModeRef]);
+    // Recentre: the one way out of FREE (and out of the route overview while driving), straight
+    // to THE default view (Waze-match 4 §1) -- home or driving, in the driver's saved mode.
+    const pose = camera.default("recentre");
+    if (pose) mapBearing.set(pose.heading);
+  }, [currentLatLng, mapBearing, camera]);
 
   // Tapping the route line pulls the camera back into a wider, still-tilted "overview" --
   // Apple/Google Maps' own convention when you tap the route during nav: not the tight
@@ -2945,6 +2935,20 @@ export function MapScreen() {
   // inside the onDetection callback, which is why refs (updated every render, not causing a
   // re-run) are enough here -- there's no need for the effect itself to see fresh values.
   const currentLatLngRef = useLatest(currentLatLng);
+  // Waze-match 4 §1: where THE default view is, read when it's applied (CameraController.default).
+  const windowHeightRef = useLatest(windowHeight);
+  useLayoutEffect(() => {
+    camera.setDefaultContext(() => {
+      const driving = camera.isNavigating;
+      return {
+        at: driving ? currentLatLngRef.current : (calmLatLngRef.current ?? currentLatLngRef.current),
+        heading: driving ? navBearingRef.current : followHeadingRef.current,
+        viewMode: viewModeRef.current,
+        speedKmh: driving ? currentSpeedKmhRef.current : 0,
+        screenHeight: windowHeightRef.current,
+      };
+    });
+  }, [camera, currentLatLngRef, calmLatLngRef, navBearingRef, viewModeRef, currentSpeedKmhRef, windowHeightRef]);
   const userRef = useLatest(user);
   const autoShareDetectionsRef = useLatest(settings.autoShareDetections);
   // Trip history (trips/tripLog.ts, gap 17): a navigated trip is measured from the real GPS fixes
@@ -3909,14 +3913,10 @@ export function MapScreen() {
     setPlacePage(null);
     setPlaceArea(null);
     placeAreaReqRef.current++;
-    // Closing the place page is Recentre: back to following you.
-    camera.recentre();
-    if (currentLatLng) {
-      const pose = homeDefaultPose(calmLatLng ?? currentLatLng, followHeadingRef.current, viewModeRef.current);
-      camera.move("recentre", pose, { duration: 600 });
-      mapBearing.set(pose.heading);
-    }
-  }, [currentLatLng, calmLatLng, camera, viewModeRef, mapBearing]);
+    // Closing the place page is Recentre: back to following you, in the default view.
+    const pose = camera.default("sheetClose");
+    if (pose) mapBearing.set(pose.heading);
+  }, [camera, mapBearing]);
 
   const onDestinationSelected = useCallback(
     (place: PlaceDetails) => {
@@ -4127,7 +4127,7 @@ export function MapScreen() {
     setStopPreviewRoute(null);
     setStopPreviewPlace(null);
     // Back to the drive: following again (the preview fit had left the camera FREE).
-    camera.recentre();
+    camera.default("sheetClose");
   }, [stopPreviewRoute, stopPreviewPlace, camera]);
 
   // The "back" button, per explicit request -- discards the preview and returns to using
@@ -4135,7 +4135,7 @@ export function MapScreen() {
   const cancelStopPreview = useCallback(() => {
     setStopPreviewRoute(null);
     setStopPreviewPlace(null);
-    camera.recentre();
+    camera.default("sheetClose");
   }, [camera]);
 
   // Periodic real traffic check while navigating -- every 90s. The actual trigger is scoped
@@ -4615,8 +4615,9 @@ export function MapScreen() {
           roadBearing: navStartBearing(chosen.polyline, currentLatLng),
           heading,
         });
-        camera.move("transition", navFollowPose(currentLatLng, startBearing, currentSpeedKmhRef.current, isFlatViewStyle, windowHeight), { duration: NAV_START_MS });
-        mapBearing.set(startBearing);
+        // Waze-match 4 §1: the same default view as every other path, facing the road.
+        const pose = camera.default("goNow", { duration: NAV_START_MS, over: { at: currentLatLng, heading: startBearing, viewMode: isFlatViewStyle && viewModeRef.current === "headingUp3d" ? "overhead2d" : viewModeRef.current } });
+        mapBearing.set(pose?.heading ?? startBearing);
       }
       setRouteChoices(null);
       setAutoGoRunning(false);
@@ -4643,7 +4644,7 @@ export function MapScreen() {
           .catch((err) => console.warn("[nav] Mapbox route unavailable, staying on the picked route", err));
       }
     },
-    [currentLatLng, heading, travelMode, settings.defaultMapViewStyle, settings.keepNorthUp, settings.routeAvoid, announcePhrase, currentSpeedKmhRef, stopWaypointsLiveRef, camera, mapBearing, windowHeight, checkSiteExits]
+    [currentLatLng, heading, travelMode, settings.defaultMapViewStyle, settings.keepNorthUp, settings.routeAvoid, announcePhrase, stopWaypointsLiveRef, camera, mapBearing, checkSiteExits, viewModeRef]
   );
 
   // Development builds: Settings › Developer › test drives start a recorded motorway drive here
@@ -6195,12 +6196,11 @@ export function MapScreen() {
       const here = currentLatLngRef.current;
       if (here) {
         // Picking a view is asking to see the drive: following again, in that view.
-        camera.recentre();
-        const pose = navFollowPose(here, next === "northUp" || settings.keepNorthUp ? 0 : navBearingRef.current, currentSpeedKmhRef.current, flat, windowHeight);
-        if (camera.move("navFollow", pose, { duration: RECENTRE_MS })) mapBearing.set(pose.heading);
+        const pose = camera.default("viewChange", { duration: RECENTRE_MS, over: { at: here, heading: settings.keepNorthUp ? 0 : navBearingRef.current, viewMode: flat && mode === "headingUp3d" ? "overhead2d" : mode } });
+        if (pose) mapBearing.set(pose.heading);
       }
     },
-    [settings.keepNorthUp, setViewMode, currentLatLngRef, currentSpeedKmhRef, mapBearing, camera, navBearingRef, windowHeight]
+    [settings.keepNorthUp, setViewMode, currentLatLngRef, mapBearing, camera, navBearingRef]
   );
   const nextNavView: Record<NavView, NavView> = { "3d": "2d", "2d": "northUp", northUp: "3d" };
   // Fix pass 9 §9: the turns still to come, for the nav sheet's Directions section.
@@ -6391,13 +6391,10 @@ export function MapScreen() {
       const place = navDestinationPlaceRef.current;
       if (place && place.placeId) addSearchHistoryEntry(place).catch(() => {});
       setPlanDriveFor(null);
-      const pose = homeCameraAfterDrive(currentLatLngRef.current, followHeadingRef.current, viewModeRef.current);
-      if (pose) {
-        camera.move("transition", pose, { duration: HOME_RESET_MS });
-        mapBearing.set(pose.heading);
-      } else {
-        homeSnapPendingRef.current = true;
-      }
+      // The live fix, not the steady point from before the drive (homeCameraAfterDrive's rule).
+      const pose = camera.default("endNav", { duration: HOME_RESET_MS, over: { at: currentLatLngRef.current } });
+      if (pose) mapBearing.set(pose.heading);
+      else homeSnapPendingRef.current = true;
       setRoute(null);
       setActiveStepIndex(0);
       setStops([]);
@@ -6429,9 +6426,9 @@ export function MapScreen() {
   useEffect(() => {
     if (!homeSnapPendingRef.current || !currentLatLng || route) return;
     homeSnapPendingRef.current = false;
-    const pose = homeCameraAfterDrive(currentLatLng, followHeadingRef.current, viewModeRef.current);
-    if (pose && camera.move("follow", pose, { duration: 0 })) mapBearing.set(pose.heading);
-  }, [currentLatLng, route, viewModeRef, camera, mapBearing]);
+    const pose = camera.default("endNav", { duration: 0, over: { at: currentLatLng } });
+    if (pose) mapBearing.set(pose.heading);
+  }, [currentLatLng, route, camera, mapBearing]);
 
   // "You've arrived": the destination, the time, Rate drive / Park here / Done. Ends the drive
   // after ARRIVAL_CARD_MS or on Done (any button ends it too, after doing its job).

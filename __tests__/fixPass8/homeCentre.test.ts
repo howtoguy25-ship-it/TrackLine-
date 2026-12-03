@@ -58,9 +58,9 @@ describe("home camera: centred on the arrow after launch", () => {
     expect(src).toMatch(/camera\.move\("follow", homeHeadingMove\(calmLatLngRef\.current, h, homePitchRef\.current\), \{ duration: 100 \}\)/);
     expect(src).not.toMatch(/camera\.move\("follow", \{ heading: h \}/);
   });
-  it("home view: zoom 19 (the low driving camera), leaning 45°", () => {
-    expect(HOME_FOLLOW_ZOOM).toBe(19);
-    expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(45);
+  it("home view: zoom 19.5 (the low driving camera), leaning 50°", () => {
+    expect(HOME_FOLLOW_ZOOM).toBe(19.5);
+    expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(50);
   });
 });
 
@@ -100,7 +100,8 @@ describe("home camera: leaning 45° after launch, not flat", () => {
   it("every home follow move on the map screen carries homePitchRef", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     // Fix pass 10 §1: the calm-position follow is the whole default pose (lean included).
-    expect(src).toMatch(/const pose = homeDefaultPose\(at, followHeadingRef\.current, viewModeRef\.current\);\s*if \(camera\.move\("follow", pose, \{ duration: 500 \}\)\)/);
+    // Waze-match 4 §1: the follow effect re-applies THE default view (pitch from the view mode).
+    expect(src).toMatch(/const pose = camera\.default\("follow", \{ duration: 500, over: \{ at \} \}\);/);
     expect(src).toMatch(/heading: northUpRef\.current \? 0 : followHeadingRef\.current, pitch: homePitchRef\.current \}, \{ duration: 300 \}/);
   });
 });

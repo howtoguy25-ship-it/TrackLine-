@@ -45,7 +45,7 @@ describe("start on the last known place", () => {
   });
   it("MapScreen moves to the cached place only while there's no live fix; the fix then eases in (follow, 500 ms)", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
-    expect(src).toMatch(/if \(cancelled \|\| !cached \|\| liveFixRef\.current\) return;\s*[\s\S]{0,200}homeDefaultPose\(\{ latitude: cached\.latitude, longitude: cached\.longitude \}, followHeadingRef\.current, viewModeRef\.current\);\s*if \(camera\.move\("follow", pose, \{ duration: 0 \}\)\) mapBearing\.set\(pose\.heading\);/);
-    expect(src).toMatch(/const pose = homeDefaultPose\(at, followHeadingRef\.current, viewModeRef\.current\);\s*if \(camera\.move\("follow", pose, \{ duration: 500 \}\)\)/); // at = the calm position (fix pass 7 §2)
+    expect(src).toMatch(/if \(cancelled \|\| !cached \|\| liveFixRef\.current\) return;\s*[\s\S]{0,200}camera\.default\("launch", \{ duration: 0, over: \{ at: \{ latitude: cached\.latitude, longitude: cached\.longitude \} \} \}\);\s*if \(pose\) mapBearing\.set\(pose\.heading\);/);
+    expect(src).toMatch(/const pose = camera\.default\("follow", \{ duration: 500, over: \{ at \} \}\);\s*if \(pose\) mapBearing\.set\(pose\.heading\);/); // at = the calm position (fix pass 7 §2)
   });
 });

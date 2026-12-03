@@ -99,9 +99,15 @@ export function streetPillTopY(mapHeight: number, sheetVisible: number, scale = 
   return mapHeight - sheetVisible - FLOATING_GAP - STREET_PILL_HEIGHT * scale;
 }
 
-/** Where the home map puts the driver's arrow: directly above the pill. */
-export function homeArrowTargetY(mapHeight: number, sheetPeek: number, scale = 1): number {
-  return streetPillTopY(mapHeight, sheetPeek, scale) - ARROW_ABOVE_PILL * scale;
+/** Waze-match 4 §1: the arrow sits 75% down the screen, home and driving (NAV_ARROW_FRACTION). */
+export const DEFAULT_ARROW_FRACTION = 0.75;
+
+/**
+ * Where the home map puts the driver's arrow: 75% down the screen (`screenHeight`, defaulting to
+ * the map's), never lower than just above the street pill.
+ */
+export function homeArrowTargetY(mapHeight: number, sheetPeek: number, scale = 1, screenHeight = mapHeight): number {
+  return Math.min(DEFAULT_ARROW_FRACTION * screenHeight, streetPillTopY(mapHeight, sheetPeek, scale) - ARROW_ABOVE_PILL * scale);
 }
 
 /** The pill never reaches the report button: screen width - (report button width + 16) x 2.
@@ -126,7 +132,8 @@ export function arrowScreenY(mapHeight: number, padding: MapPadding): number {
  * number so this file stays import-free; __tests__/camera/lowCamera.test.ts checks it still
  * equals navZoomForSpeed(0) and that both views lean the same.
  */
-export const HOME_FOLLOW_ZOOM = 19;
+// Waze-match 4 §1: 19.5 -- navZoomForSpeed(0) at the 50° lean with the arrow at 75% (~430 m ahead).
+export const HOME_FOLLOW_ZOOM = 19.5;
 
 /**
  * Fix pass 8 §4: every heading-up camera move on the home map carries the arrow's position too.

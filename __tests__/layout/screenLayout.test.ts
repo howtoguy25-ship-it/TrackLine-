@@ -87,8 +87,8 @@ describe("layout by window size", () => {
 
 describe("a big, open view (fix pass 7 §3)", () => {
   it("home opens at zoom 16, leaning 45°", () => {
-    expect(HOME_FOLLOW_ZOOM).toBe(19); // owner request 2026-12-01: the low driving camera
-    expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(45);
+    expect(HOME_FOLLOW_ZOOM).toBe(19.5); // Waze-match 4 §1: the low driving camera at 50° / 75%
+    expect(Math.round(tiltForZoom(HOME_FOLLOW_ZOOM))).toBe(50);
   });
 
   /** Width (px) of a road layer at a zoom, evaluating the style's exponential-1.5 interpolation. */
@@ -110,7 +110,7 @@ describe("a big, open view (fix pass 7 §3)", () => {
     // 2026-12-01 the home view uses the low driving camera (zoom 19 = Mapbox 18), checked below.
     const z = mapboxZoomFromGoogle(16.5);
     expect(z).toBe(15.5);
-    expect(mapboxZoomFromGoogle(HOME_FOLLOW_ZOOM)).toBe(18);
+    expect(mapboxZoomFromGoogle(HOME_FOLLOW_ZOOM)).toBe(18.5);
     const motorway = widthAt(roadWidthExpression("motorway", 1, 2), z);
     const street = widthAt(roadWidthExpression("residential", 1, 2), z);
     expect(motorway).toBeGreaterThanOrEqual(10);

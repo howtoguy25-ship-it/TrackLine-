@@ -6,11 +6,12 @@
 import { bearingDegrees } from "@/utils/geo";
 import type { LatLng } from "@/utils/polyline";
 
-export const NAV_FOLLOW_PITCH = 45;
+/** Waze-match 4 §1: the "real life" view -- a 50° lean (was 45°). */
+export const NAV_FOLLOW_PITCH = 50;
 /** Go now: the animation into the follow view. */
 export const NAV_START_MS = 1200;
-/** Where the arrow sits, as a share of the screen height from the top (fix pass 5 §4: ~72%). */
-export const NAV_ARROW_FRACTION = 0.72;
+/** Where the arrow sits, as a share of the screen height from the top (Waze-match 4 §1: 75%). */
+export const NAV_ARROW_FRACTION = 0.75;
 export const NAV_FLAT_ZOOM = 17;
 
 export interface NavPose {
@@ -26,10 +27,11 @@ const MAPBOX_FOV = 0.6435011087932844;
 /** Road ahead to keep in view, by speed band (changes only when a band is crossed). */
 // Owner request 2026-11-24: the driving camera higher and further back, more road ahead
 // (was 300 / 400 / 500 m).
+// Waze-match 4 §1: 400-600 m of road ahead (was 400 / 550 / 700).
 export const AHEAD_BANDS: { maxKmh: number; metres: number }[] = [
   { maxKmh: 40, metres: 400 },
-  { maxKmh: 80, metres: 550 },
-  { maxKmh: Infinity, metres: 700 },
+  { maxKmh: 80, metres: 500 },
+  { maxKmh: Infinity, metres: 600 },
 ];
 export function aheadTargetMetres(speedKmh: number | null | undefined): number {
   const v = speedKmh != null && Number.isFinite(speedKmh) ? speedKmh : 0;

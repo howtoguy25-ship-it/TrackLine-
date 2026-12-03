@@ -25,14 +25,14 @@ import { tiltWritePolicy } from "@/map/tiltCurve";
 const HERE = { latitude: -33.8688, longitude: 151.2093 };
 
 describe("the default view", () => {
-  it("is heading-up, leaning 45°, at zoom 19 (the low driving camera)", () => {
-    expect(homeDefaultPose(HERE, 72, "headingUp3d")).toEqual({ center: HERE, heading: 72, pitch: 45, zoom: 19 });
-    expect(DEFAULT_PITCH).toBe(45);
-    expect(HOME_ZOOM).toBe(19);
+  it("is heading-up, leaning 50°, at zoom 19.5 (the low driving camera, Waze-match 4 §1)", () => {
+    expect(homeDefaultPose(HERE, 72, "headingUp3d")).toEqual({ center: HERE, heading: 72, pitch: 50, zoom: 19.5 });
+    expect(DEFAULT_PITCH).toBe(50);
+    expect(HOME_ZOOM).toBe(19.5);
   });
   it("north-up faces north and lies flat; overhead 2D follows the heading flat", () => {
-    expect(homeDefaultPose(HERE, 72, "northUp")).toMatchObject({ heading: 0, pitch: 0, zoom: 19 });
-    expect(homeDefaultPose(HERE, 72, "overhead2d")).toMatchObject({ heading: 72, pitch: 0, zoom: 19 });
+    expect(homeDefaultPose(HERE, 72, "northUp")).toMatchObject({ heading: 0, pitch: 0, zoom: 19.5 });
+    expect(homeDefaultPose(HERE, 72, "overhead2d")).toMatchObject({ heading: 72, pitch: 0, zoom: 19.5 });
   });
   it("headings are normalised (the arrow always points along the heading)", () => {
     expect(homeDefaultPose(HERE, -90, "headingUp3d").heading).toBe(270);
@@ -71,7 +71,7 @@ describe("limits", () => {
     expect(MAX_PITCH).toBe(60);
     expect(clampPitch(85)).toBe(60);
     expect(clampPitch(-5)).toBe(0);
-    expect(clampPitch(Number.NaN)).toBe(45);
+    expect(clampPitch(Number.NaN)).toBe(50);
     expect([MIN_ZOOM, MAX_ZOOM]).toEqual([3, 20]);
     expect(clampZoom(1)).toBe(3);
     expect(clampZoom(22)).toBe(20);
@@ -108,9 +108,10 @@ describe("wiring", () => {
   const read = (p: string) => fs.readFileSync(path.join(__dirname, "../..", p), "utf8");
   const map = read("src/screens/MapScreen.tsx");
   const tlm = read("src/map-v2/TrackLineMap.tsx");
-  it("every home camera reset goes through homeDefaultPose (launch cache, first fix, Re-centre, resume, place page, end of drive)", () => {
-    expect((map.match(/homeDefaultPose\(/g) ?? []).length).toBeGreaterThanOrEqual(5);
-    expect((map.match(/homeCameraAfterDrive\(/g) ?? []).length).toBe(2);
+  it("every camera reset goes through CameraController.default() (launch cache, first fix, Re-centre, resume, place page, end of drive, Go now)", () => {
+    for (const r of ["launch", "resume", "follow", "recentre", "sheetClose", "endNav", "goNow", "viewChange"]) expect(map).toContain(`camera.default("${r}"`);
+    // Nothing builds a home pose by hand any more.
+    expect(map).not.toMatch(/homeDefaultPose\(|homeCameraAfterDrive\(/);
     // No hard-coded home pitch / zoom left behind.
     expect(map).not.toMatch(/DEFAULT_IDLE_PITCH/);
     expect(map).toMatch(/initialZoom=\{HOME_FOLLOW_ZOOM\}/);

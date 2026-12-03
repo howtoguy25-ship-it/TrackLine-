@@ -11,10 +11,10 @@ export const TILT_KEYS: readonly (readonly [number, number])[] = [
   [12, 28],
   [13.5, 50],
   [14.5, 55],
-  [16.5, 45],
-  // Owner request 2026-12-01: close in it holds the driving camera's 45° (it eased to 40° by
-  // zoom 19, so a pinch on the home map left it flatter than driving).
-  [19, 45],
+  // Waze-match 4 §1: close in it holds the default camera's 50° (owner request 2026-12-01: never
+  // flatter than driving).
+  [16.5, 50],
+  [19, 50],
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);

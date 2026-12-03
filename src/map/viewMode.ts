@@ -20,8 +20,8 @@ export type ViewMode = "headingUp3d" | "northUp" | "overhead2d";
 export const VIEW_MODES: readonly ViewMode[] = ["headingUp3d", "northUp", "overhead2d"];
 export const VIEW_MODE_LABEL: Record<ViewMode, string> = { headingUp3d: "Heading-up 3D", northUp: "North-up", overhead2d: "Overhead 2D" };
 
-/** The lean of the default view. */
-export const DEFAULT_PITCH = 45;
+/** The lean of the default view (Waze-match 4 §1: 50°, the driving camera's). */
+export const DEFAULT_PITCH = 50;
 /** Never more than this: beyond it the far edge shows sky / unloaded tiles. */
 export const MAX_PITCH = 60;
 /** The home zoom (Google scale). */

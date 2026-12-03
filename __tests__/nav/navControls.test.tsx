@@ -164,6 +164,6 @@ describe("routes and ending navigation", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     const at = src.indexOf("const exitNavigation = useCallback");
     const body = src.slice(at, src.indexOf("\n  );\n", at));
-    for (const s of ["navOptionsSheetRef.current?.close()", "setSearchAlongOpen(false)", "setNavAlternatives(null)", "stopNavSpeech()", "homeCameraAfterDrive("]) expect(body).toContain(s);
+    for (const s of ["navOptionsSheetRef.current?.close()", "setSearchAlongOpen(false)", "setNavAlternatives(null)", "stopNavSpeech()", 'camera.default("endNav"']) expect(body).toContain(s);
   });
 });
