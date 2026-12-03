@@ -133,23 +133,33 @@ export const SATELLITE_GROUND = "#3B4249";
 export const SATELLITE_CASED: RoadClass[] = ["motorway", "trunk", "primary"];
 export const SATELLITE_ROAD_OPACITY = { main: 0.7, other: 0.5, casing: 0.4 } as const;
 
-/** Australian suburb names with postcodes (ABS data) are drawn from this zoom up to 16. */
+/** Australian suburb names (ABS data, no postcodes) are drawn from this zoom up to 16. */
 export const AU_SUBURB_MIN_ZOOM = 11;
 export const AU_SUBURB_LAYER_ID = "au-suburb-labels";
 
-/** The Australian suburb layer's look: the same as every other suburb label. */
+/** Waze-match 4 §3: suburb names in semi-bold (DIN Pro Medium), lighter than the bold streets. */
+export const SUBURB_FONT = ["DIN Pro Medium", "Arial Unicode MS Bold"];
+/** Slightly smaller than before (14 / 18 / 20 on the ABS layer). */
+export const SUBURB_TEXT_SIZE = ["interpolate", ["linear"], ["zoom"], 9, 11.5, 11, 12.5, 13, 15, 16, 16.5];
+
+/**
+ * The Australian suburb layer's look: the same as every other suburb label. Waze-match 4 §3: the
+ * name only ("Punchbowl", never "Punchbowl 2196"), mixed case, semi-bold, softer blue-grey, white
+ * halo, at most two lines (the text is pre-wrapped by mapSuburbName, so no other wrapping).
+ */
 export function auSuburbLabelStyle(palette: StylePalette) {
   return {
-    textField: ["case", ["has", "postcode"], ["concat", ["get", "name"], " ", ["get", "postcode"]], ["get", "name"]],
-    // Mixed case, semi-bold (map polish §1): "Punchbowl 2196", not "PUNCHBOWL 2196".
-    textFont: LABEL_FONT_BOLD,
-    textSize: ["interpolate", ["linear"], ["zoom"], 11, 14, 13, 18, 16, 20],
+    textField: ["get", "name"],
+    textFont: SUBURB_FONT,
+    textSize: SUBURB_TEXT_SIZE,
     textTransform: "none" as const,
     textLetterSpacing: 0.02,
-    textMaxWidth: 9,
+    textMaxWidth: 40,
+    textLineHeight: 1.1,
+    textPadding: 6,
     textColor: palette.suburbLabel,
     textHaloColor: palette.labelHalo,
-    textHaloWidth: 2,
+    textHaloWidth: 1.8,
     textAllowOverlap: false,
   };
 }
@@ -674,19 +684,21 @@ export function buildStyle(input: StylePalette, options: BuildOptions = {}): Jso
 
   // Labels: suburbs, then street names (most important first), then shields on top.
   // Suburb and town names. Below zoom 11 (and outside Australia at every zoom) they're Mapbox's
-  // own. From zoom 11 in Australia they come from the official ABS suburb list instead, with the
-  // postcode ("PUNCHBOWL 2196") -- TrackLineMap draws that layer (AU_SUBURB_LAYER_ID). No other
-  // country has an official source wired, so no postcode is shown anywhere else.
+  // own. From zoom 11 in Australia they come from the official ABS suburb list instead --
+  // TrackLineMap draws that layer (AU_SUBURB_LAYER_ID). Waze-match 4 §3: no postcodes anywhere;
+  // mixed case, semi-bold, softer blue-grey, slightly smaller, white halo, two lines at most.
   const suburbLayout = {
     "text-field": labelText(options.labels?.mode, options.labels?.field ?? null),
-    "text-font": LABEL_FONT_BOLD,
-    "text-size": ["interpolate", ["linear"], ["zoom"], 9, 12, 13, 15.5, 16, 17],
+    "text-font": SUBURB_FONT,
+    "text-size": SUBURB_TEXT_SIZE,
     "text-transform": "none",
     "text-letter-spacing": 0.02,
-    "text-max-width": 8,
+    "text-max-width": 10,
+    "text-line-height": 1.1,
+    "text-padding": 6,
     "symbol-sort-key": ["get", "symbolrank"],
   };
-  const suburbPaint = { "text-color": p.suburbLabel, "text-halo-color": p.labelHalo, "text-halo-width": 2 };
+  const suburbPaint = { "text-color": p.suburbLabel, "text-halo-color": p.labelHalo, "text-halo-width": 1.8 };
   const settlement = ["match", ["get", "class"], ["settlement", "settlement_subdivision"], true, false];
   layers.push({
     id: "suburb-labels",

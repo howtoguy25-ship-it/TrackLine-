@@ -83,7 +83,7 @@ describe("map style", () => {
   it("suburbs in mixed case, semi-bold, white halo -- never ALL CAPS", () => {
     for (const id of ["suburb-labels", "suburb-labels-intl"]) {
       expect(layer(id).layout!["text-transform"]).toBe("none");
-      expect((layer(id).layout!["text-font"] as string[])[0]).toBe("DIN Pro Bold");
+      expect((layer(id).layout!["text-font"] as string[])[0]).toBe("DIN Pro Medium"); // semi-bold (Waze-match 4 §3)
       expect(layer(id).paint!["text-halo-color"]).toBe("#FFFFFF");
     }
     for (const l of light.layers) expect([l.id, l.layout?.["text-transform"] === "uppercase"]).toEqual([l.id, false]);
