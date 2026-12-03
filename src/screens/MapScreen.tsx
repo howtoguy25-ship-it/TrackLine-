@@ -1,4 +1,5 @@
 import { useFeature } from "@/remote/useAppConfig";
+import { calloutStepIndices, showTurnArrow, turnArrowGeometry } from "@/nav/turnArrow";
 import { remoteGated } from "@/remote/appConfig";
 import { recordTripEnd } from "@/guest/savePrompt";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
@@ -6926,28 +6927,39 @@ export function MapScreen() {
   }, [previewFit, drawnSelection, inRouteSelection, mapReady, routeTopCardBottom, routeSheetHeight, windowWidth, windowHeight]);
 
   const mapboxNavRoute = useMemo(() => (route ? detailedRoutePolyline(route) : null), [route]);
-  // The purple street callout: only at the NEXT manoeuvre, and hidden once it's close enough
-  // to sit on top of the arrow (the top bar already names the street then).
+  // The purple street callouts (Waze-match 4 §7): the next turns, up to three, each at its own
+  // corner. The nearest one hides once it's close enough to sit on top of the arrow (the top bar
+  // already names the street then).
   const calloutVisible = showManoeuvreCallout(metersToManoeuvre);
   const mapboxTurnCallouts = useMemo(
     () =>
-      route && !addingStopDuringNav && !stopPreviewRoute && calloutVisible && activeStepIndex < route.steps.length - 1
-        ? [route.steps[activeStepIndex]].map((step) => ({
-            key: `turn-${activeStepIndex}`,
-            coordinate: step.endLocation,
-            text: step.targetStreetName ?? step.instruction,
-            side: calloutSide(step.maneuver, step.drivingSide ?? "left"),
-            roundabout: isRoundabout(step.maneuver)
-              ? (() => {
-                  const exit = extractRoundaboutExitNumber(step.instruction) ?? null;
-                  const drivingSide = step.drivingSide ?? "left";
-                  return { exit, drivingSide, angle: roundaboutExitAngle({ exit, drivingSide, ...roundaboutGeometryFor(route.steps, activeStepIndex) }) };
-                })()
-              : null,
-          }))
+      route && !addingStopDuringNav && !stopPreviewRoute
+        ? calloutStepIndices(activeStepIndex, route.steps.length, calloutVisible).map((i) => {
+            const step = route.steps[i];
+            return {
+              key: `turn-${i}`,
+              coordinate: step.endLocation,
+              text: step.targetStreetName ?? step.instruction,
+              side: calloutSide(step.maneuver, step.drivingSide ?? "left"),
+              roundabout: isRoundabout(step.maneuver)
+                ? (() => {
+                    const exit = extractRoundaboutExitNumber(step.instruction) ?? null;
+                    const drivingSide = step.drivingSide ?? "left";
+                    return { exit, drivingSide, angle: roundaboutExitAngle({ exit, drivingSide, ...roundaboutGeometryFor(route.steps, i) }) };
+                  })()
+                : null,
+            };
+          })
         : [],
     [route, addingStopDuringNav, stopPreviewRoute, activeStepIndex, calloutVisible]
   );
+  // Waze-match 4 §7: the white arrow on the road at the next turn.
+  const turnArrow = useMemo(() => {
+    if (!route || addingStopDuringNav || stopPreviewRoute) return null;
+    const step = route.steps[activeStepIndex];
+    if (!step || !showTurnArrow(metersToManoeuvre, activeStepIndex >= route.steps.length - 1)) return null;
+    return turnArrowGeometry(remainingPolyline, step.endLocation);
+  }, [route, addingStopDuringNav, stopPreviewRoute, activeStepIndex, metersToManoeuvre, remainingPolyline]);
   const mapboxSelection = useMemo(
     () =>
       inRouteSelection
@@ -7105,6 +7117,7 @@ export function MapScreen() {
                 : []
             }
             remaining={route ? remainingPolyline : []}
+            turnArrow={turnArrow}
             onRoutePress={enterOverviewMode}
             turnCallouts={mapboxTurnCallouts}
             nextTurn={route && activeStep ? activeStep.endLocation : null}
@@ -7532,6 +7545,7 @@ export function MapScreen() {
           toast={navToast}
           showAudioPlayer={settings.showAudioPlayer}
           onAudioPlayer={openAudioPlayer}
+          onShareDrive={shareEta}
           soundOff={settings.spokenDirections === "off"}
           onSound={() => soundSheetRef.current?.expand()}
           onVoice={listenForNavCommand}

@@ -30,6 +30,8 @@ interface Props {
   onCompass: () => void;
   showAudioPlayer: boolean;
   onAudioPlayer: () => void;
+  /** Waze-match 4 §7: share the drive (live ETA), top of the right column. */
+  onShareDrive?: () => void;
   soundOff: boolean;
   onSound: () => void;
   /** null when this phone has no speech recognition: the button isn't shown. */
@@ -69,6 +71,7 @@ export function NavMapControls(p: Props) {
     showRecenter: !!p.showRecenter,
     showCompass: true,
     showAudioPlayer: p.showAudioPlayer,
+    showShare: !!p.onShareDrive,
     showSound: true,
     showVoice: !!p.onVoice,
     showStreetChip: !!p.streetName,
@@ -96,6 +99,11 @@ export function NavMapControls(p: Props) {
               <CompassNeedle size={30} />
             </Animated.View>
           </FloatingButton>
+        </Animated.View>
+      ) : null}
+      {f.share && p.onShareDrive ? (
+        <Animated.View layout={MOVE} style={at(f.share)}>
+          <FloatingButton tone="map" size={f.share.width} icon="share" onPress={p.onShareDrive} accessibilityLabel="Share your drive" testID="nav-share" />
         </Animated.View>
       ) : null}
       {f.audioPlayer ? (

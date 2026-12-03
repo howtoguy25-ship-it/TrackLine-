@@ -33,11 +33,11 @@ describe("navigation camera", () => {
     expect(navBuildingsRaised(DEFAULT_SETTINGS.show3DBuildings)).toBe(false);
   });
 
-  it("the street callout shows for the next manoeuvre only, and not when it would cover the arrow", () => {
+  it("street callouts: the next turns (Waze-match 4 §7: up to three); the nearest not when it would cover the arrow", () => {
     expect(showManoeuvreCallout(400)).toBe(true);
     expect(showManoeuvreCallout(30)).toBe(false);
     expect(showManoeuvreCallout(null)).toBe(false);
-    expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/\[route\.steps\[activeStepIndex\]\]\.map/);
+    expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/calloutStepIndices\(activeStepIndex, route\.steps\.length, calloutVisible\)\.map/);
   });
 });
 

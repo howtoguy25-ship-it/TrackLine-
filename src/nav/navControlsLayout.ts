@@ -1,6 +1,7 @@
 // Where every floating control sits while driving, in one place, so they can't overlap again:
 //   top-left:     Compass (52), under the top instruction bar
-//   top-right:    Audio player (52), Sound (52), Voice command (52), a column under the bar
+//   top-right:    Share drive (52, Waze-match 4 §7), Audio player (52), Sound (52), Voice command
+//                 (52), a column under the bar
 //   bottom-left:  the speedometer gauge (72) with the speed limit sign (44) at its top-right,
 //                 overlapping its edge slightly (Waze-match 4 §5), above the bottom bar
 //   bottom-right: Report (56), above the bar; in FREE (after panning) Re-centre (a round 56 button,
@@ -90,6 +91,8 @@ export interface NavLayoutInput {
   showRecenter: boolean;
   showCompass?: boolean;
   showAudioPlayer?: boolean;
+  /** Waze-match 4 §7: share the drive (live ETA), top of the right column. */
+  showShare?: boolean;
   showSound?: boolean;
   showVoice?: boolean;
   showStreetChip?: boolean;
@@ -114,6 +117,7 @@ export type NavControl =
   | "report"
   | "recenter"
   | "compass"
+  | "share"
   | "audioPlayer"
   | "sound"
   | "voice"
@@ -200,8 +204,8 @@ export function navControlFrames(i: NavLayoutInput): Partial<Record<NavControl, 
   let yRight = top;
   let yLeft = out.compass ? top + COMPASS_SIZE + CONTROL_GAP : top;
   const right = i.width - SIDE_MARGIN - SOUND_SIZE;
-  for (const key of ["audioPlayer", "sound", "voice"] as const) {
-    const shown = key === "audioPlayer" ? i.showAudioPlayer : key === "sound" ? i.showSound !== false : i.showVoice;
+  for (const key of ["share", "audioPlayer", "sound", "voice"] as const) {
+    const shown = key === "share" ? i.showShare : key === "audioPlayer" ? i.showAudioPlayer : key === "sound" ? i.showSound !== false : i.showVoice;
     if (!shown) continue;
     if (yRight + SOUND_SIZE <= rightLimit) {
       out[key] = { x: right, y: yRight, width: SOUND_SIZE, height: SOUND_SIZE };

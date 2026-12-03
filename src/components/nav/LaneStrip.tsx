@@ -4,10 +4,13 @@ import { LaneArrow } from "@/components/nav/LaneArrow";
 import type { Lane } from "@/nav/lanes";
 import { BLUE, WHITE } from "@/theme/colors";
 
-// One rounded tile per lane, left to right, under the top instruction. Lanes for this route are
-// white arrows on go-blue tiles, a little larger; the others are grey arrows on dark tiles.
+// One arrow per lane, left to right, inside the black instruction bar. Waze-match 4 §7: lanes for
+// this route are white arrows (a little larger), the others grey -- straight on the bar's black,
+// from the route's own lane guidance data (no tiles; they used to be white on go-blue tiles).
 
-export const LANE_TILE = { valid: { fill: BLUE, arrow: WHITE }, other: { fill: "#2A2C30", arrow: "#9AA0A8" } } as const;
+export const LANE_TILE = { valid: { fill: "transparent", arrow: WHITE }, other: { fill: "transparent", arrow: "#6B7079" } } as const;
+/** Kept for anything still drawing the older blue tile. */
+export const LANE_TILE_BLUE = BLUE;
 
 // Memoised: it only redraws when the lanes change, not on every GPS fix that re-renders the card.
 export const LaneStrip = React.memo(function LaneStrip({
@@ -42,7 +45,7 @@ export const LaneStrip = React.memo(function LaneStrip({
               indications={lane.indications}
               highlight={lane.valid ? lane.validIndication ?? lane.indications[0] : undefined}
               color={tile.arrow}
-              dimColor={lane.valid ? "rgba(255,255,255,0.45)" : tile.arrow}
+              dimColor={lane.valid ? "rgba(255,255,255,0.4)" : tile.arrow}
               size={size * 0.72}
               drivingSide={drivingSide}
             />

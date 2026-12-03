@@ -220,6 +220,14 @@ export function iconView(name: string, extras: IconExtras = {}): React.ReactElem
       return <CarNavArrow markerStyle={(rest[0] as MapMarkerStyleKey) ?? "default"} />;
     case "blank":
       return <View style={styles.blank} />;
+    case "turn-arrow-head":
+      // Waze-match 4 §7: the turn arrow's head, pointing up (the layer rotates it to the road).
+      return (
+        <View style={styles.turnHeadBox}>
+          <View style={styles.turnHeadEdge} />
+          <View style={styles.turnHead} />
+        </View>
+      );
     case "bubble-blocker":
       // Waze-match 4 §4: an invisible square that only takes up collision space (bubbleBlockers).
       return <View style={styles.bubbleBlocker} />;
@@ -299,6 +307,9 @@ const styles = StyleSheet.create({
   square: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   squareLetter: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   blank: { width: 1, height: 1, opacity: 0 },
+  turnHeadBox: { width: 28, height: 22, alignItems: "center", justifyContent: "flex-end" },
+  turnHeadEdge: { position: "absolute", bottom: 0, width: 0, height: 0, borderLeftWidth: 14, borderRightWidth: 14, borderBottomWidth: 22, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: "#2A0F63" },
+  turnHead: { position: "absolute", bottom: 2, width: 0, height: 0, borderLeftWidth: 11, borderRightWidth: 11, borderBottomWidth: 17, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: "#FFFFFF" },
   bubbleBlocker: { width: BLOCKER_IMAGE_PT, height: BLOCKER_IMAGE_PT, backgroundColor: "transparent" },
   badge: { borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   pointer: {

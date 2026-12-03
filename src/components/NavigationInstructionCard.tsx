@@ -154,16 +154,18 @@ export function NavigationInstructionCard({
             ) : null}
           </View>
         </View>
+        {/* Waze-match 4 §7: when the next turn comes soon after, a small "then" preview at the right. */}
+        {showThen ? (
+          <View style={styles.thenChip} testID="nav-then-chip">
+            <Text style={styles.thenText}>then</Text>
+            <Icon name={nextIcon} size={26} color="#FFFFFF" strokeWidth={2.6} />
+          </View>
+        ) : null}
       </Pressable>
+      {/* The lanes: a row of arrows inside the bar (valid white, the others grey). */}
       {lanes && lanes.length > 0 ? (
-        <View style={styles.lanes}>
+        <View style={styles.lanes} testID="nav-lanes-in-bar">
           <LaneStrip lanes={lanes} drivingSide={step.drivingSide} />
-        </View>
-      ) : null}
-      {showThen ? (
-        <View style={styles.thenChip} testID="nav-then-chip">
-          <Text style={styles.thenText}>Then</Text>
-          <Icon name={nextIcon} size={22} color="#FFFFFF" />
         </View>
       ) : null}
     </View>
@@ -180,18 +182,16 @@ const styles = StyleSheet.create({
   street: { flex: 1, fontSize: 24, fontWeight: "700", color: NAV_BAR_STREET },
   shield: { backgroundColor: GREEN_TEXT, borderRadius: 5, borderWidth: 1.5, borderColor: "#FFFFFF", paddingHorizontal: 6, paddingVertical: 1 },
   shieldText: { fontSize: 16, fontWeight: "800", color: "#FFFFFF" },
-  lanes: { backgroundColor: NAV_BAR_BG, paddingBottom: 8, alignItems: "center" },
+  lanes: { backgroundColor: NAV_BAR_BG, paddingBottom: 10, alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.14)", paddingTop: 6 },
   thenChip: {
-    alignSelf: "flex-start",
-    marginLeft: 16,
-    flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    justifyContent: "center",
+    gap: 2,
     backgroundColor: "#1C1D20",
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
-    paddingHorizontal: 12,
+    borderRadius: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
+    minWidth: 54,
   },
-  thenText: { fontSize: 15, fontWeight: "700", color: "#FFFFFF" },
+  thenText: { fontSize: 13, fontWeight: "700", color: "#C9CCD1" },
 });
