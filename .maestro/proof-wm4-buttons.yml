@@ -33,16 +33,11 @@ appId: com.trackline.navigate
     visible: "Plan a drive"
     timeout: 10000
 - takeScreenshot: b01-menu
-- tapOn:
-    text: "Close"
-    optional: true
-- runFlow:
-    when:
-      visible: "Plan a drive"
-    commands:
-      - swipe:
-          start: "50%, 30%"
-          end: "50%, 95%"
+# The menu is a screen with an X ("Close menu").
+- tapOn: "Close menu"
+- extendedWaitUntil:
+    visible: "Where to\\?.*"
+    timeout: 8000
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn:
