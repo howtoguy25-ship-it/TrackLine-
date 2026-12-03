@@ -98,7 +98,7 @@ describe("wiring", () => {
     const handler = map.slice(map.indexOf("const onPlaceChosen = useCallback("), map.indexOf("// Fix pass 9 §4 recording"));
     expect(handler).not.toMatch(/camera\.(move|fit)\(/);
     expect(map).toMatch(/useEffect\(\(\) => \{\s*if \(!placePage\) return;/);
-    expect(map).toMatch(/!pendingDestination && !isAreaPlace\(placePage\.types\)\) \{\s*add\(\{ id: `place-page:/);
+    expect(map).toMatch(/placePin=\{placePage && !route && !pendingDestination && !isAreaPlace\(placePage\.types\) \? placePage\.location : null\}/);
     expect(map).toMatch(/setPlacePage\(null\);\s*setPlaceArea\(null\);/);
     expect(map).toMatch(/areaHighlight=\{/);
   });

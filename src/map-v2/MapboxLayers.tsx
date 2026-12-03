@@ -93,6 +93,11 @@ interface Props {
   navAlternatives?: { key: string; line: LatLng[]; label: string; onPress: () => void }[];
   /** The destination while navigating. */
   arrival: LatLng | null;
+  /**
+   * Waze-match 4 §6: the place page's red pin, exactly on the address. A view marker like the
+   * route bubbles (the simulator proof showed the symbol-layer version never appeared).
+   */
+  placePin?: LatLng | null;
   pins: MapPin[];
   onPinPress: (pinId: string) => void;
   selectedComment: { coordinate: LatLng; text: string } | null;
@@ -322,6 +327,11 @@ export function MapboxLayers(props: Props) {
         </MarkerPin>
       )}
       {selection?.blockers?.length ? <BubbleBlockerLayer blockers={selection.blockers} /> : null}
+      {props.placePin ? (
+        <MarkerPin coordinate={props.placePin} anchor={{ x: 0.5, y: 0.5 }}>
+          <PlacePagePin />
+        </MarkerPin>
+      ) : null}
       {/* Fix pass 7 §4: no Tracky at your own position, ever. A spooky Tracky used to be drawn
           beside the arrow in ghost mode -- and ghost is the default visibility, so every new
           driver saw "their own Tracky" next to the arrow. Your visibility shows in the Menu. */}
@@ -369,6 +379,17 @@ function BubbleBlockerLayer({ blockers }: { blockers: BlockerPoint[] }) {
   );
 }
 
+/** Waze-match 4 §6: our red pin, white centre, soft shadow; centred on the address point. */
+export function PlacePagePin() {
+  return (
+    <View style={styles.placePinBox} testID="place-page-pin" pointerEvents="none">
+      <View style={styles.placePin}>
+        <View style={styles.placePinDot} />
+      </View>
+    </View>
+  );
+}
+
 /** Waze-match 4 §7: the turn arrow -- a white shaft (dark edge) over the route, and its head. */
 export const TURN_ARROW_STYLE = { shaft: "#FFFFFF", edge: "#2A0F63", width: 7, edgeWidth: 10 } as const;
 export const TURN_ARROW_HEAD_STYLE = {
@@ -409,6 +430,21 @@ function HidePoiLabels() {
 }
 
 const styles = StyleSheet.create({
+  // The box is symmetric around the pin, so the marker's centre is the pin's centre.
+  placePinBox: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
+  placePin: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#E5342B",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    // The app's one soft shadow (theme/tokens).
+    ...shadow.medium,
+  },
+  placePinDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FFFFFF" },
   turnCallout: {
     maxWidth: 160,
     paddingHorizontal: spacing.sm,

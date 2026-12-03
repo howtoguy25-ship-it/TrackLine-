@@ -59,11 +59,12 @@ describe("the map above: the exact address, our pin", () => {
     expect(PLACE_PAGE_SHEET_FRACTION).toBe(0.6);
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     expect(src).toMatch(/camera\.move\("focus", \{ center: place\.location, zoom: PLACE_PAGE_ZOOM, heading: 0, pitch: 0 \}/);
-    // The pin sits on the address point (no anchor offset), red with a white centre and a shadow.
-    expect(src).toMatch(/add\(\{ id: `place-page:\$\{placePage\.placeId\}`, coordinate: placePage\.location, icon: "place-page", priority: 60 \}\)/);
-    const icons = readFileSync("src/map-v2/layers/MapIcons.tsx", "utf8");
-    expect(icons).toMatch(/placePinShadowOuter/);
-    expect(icons).toMatch(/backgroundColor: "#E5342B"/);
+    // The pin sits exactly on the address point (a view marker centred on it -- the simulator proof
+    // showed the old symbol-layer pin never appeared), red with a white centre and a soft shadow.
+    expect(src).toMatch(/placePin=\{placePage && !route && !pendingDestination && !isAreaPlace\(placePage\.types\) \? placePage\.location : null\}/);
+    const layers = readFileSync("src/map-v2/MapboxLayers.tsx", "utf8");
+    expect(layers).toMatch(/<MarkerPin coordinate=\{props\.placePin\} anchor=\{\{ x: 0\.5, y: 0\.5 \}\}>\s*<PlacePagePin \/>/);
+    expect(layers).toMatch(/backgroundColor: "#E5342B"/);
   });
 });
 

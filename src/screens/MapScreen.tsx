@@ -6824,10 +6824,7 @@ export function MapScreen() {
         add({ id: `livecam:${camera.id}`, coordinate: { latitude: camera.lat, longitude: camera.lng }, icon: "live-camera", priority: 12 }, { kind: "liveCamera", camera });
       }
     }
-    // A suburb is shown as its area (AreaHighlightLayer), never as a dot in its middle.
-    if (placePage && !route && !pendingDestination && !isAreaPlace(placePage.types)) {
-      add({ id: `place-page:${placePage.placeId}`, coordinate: placePage.location, icon: "place-page", priority: 60 });
-    }
+    // The place page's pin is a view marker now (placePagePin below), not a symbol icon.
     if (!route && !pendingDestination) {
       for (const sp of savedPinPlaces(savedPlaces, parkingSpot)) {
         add({ id: `saved:${sp.kind}:${sp.placeId}`, coordinate: sp.location, icon: savedPinIcon(sp), anchor: "bottom", priority: 40 }, { kind: "saved", place: sp });
@@ -6856,7 +6853,7 @@ export function MapScreen() {
     hotelViewportClusters,
     nearbyTrafficIncidents,
     liveCameras,
-    placePage,
+   
     route,
     pendingDestination,
     originOverride,
@@ -7131,6 +7128,8 @@ export function MapScreen() {
             }
             remaining={route ? remainingPolyline : []}
             turnArrow={turnArrow}
+            // A suburb is shown as its area (AreaHighlightLayer), never as a dot in its middle.
+            placePin={placePage && !route && !pendingDestination && !isAreaPlace(placePage.types) ? placePage.location : null}
             onRoutePress={enterOverviewMode}
             turnCallouts={mapboxTurnCallouts}
             nextTurn={route && activeStep ? activeStep.endLocation : null}
