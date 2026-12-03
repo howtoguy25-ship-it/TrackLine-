@@ -52,3 +52,51 @@ export function todaysHours(weekdayText: string[] | undefined, now: Date): strin
 export function isLookupablePlaceId(placeId: string): boolean {
   return !!placeId && !placeId.startsWith("shared:");
 }
+
+// ---- Waze-match 4 §6: "Onsite services" ---------------------------------------------------------
+
+/** What the place's own data says it offers. undefined = not known (never shown, never guessed). */
+export interface PlaceServices {
+  takeaway?: boolean;
+  dineIn?: boolean;
+  delivery?: boolean;
+  wheelchair?: boolean;
+}
+
+export type ServiceKey = "takeaway" | "dineIn" | "delivery" | "parking" | "wheelchair";
+export const SERVICE_LABEL: Record<ServiceKey, string> = {
+  takeaway: "Takeaway",
+  dineIn: "Dine-in",
+  delivery: "Delivery",
+  parking: "Parking",
+  wheelchair: "Wheelchair access",
+};
+const SERVICE_ORDER: ServiceKey[] = ["takeaway", "dineIn", "delivery", "parking", "wheelchair"];
+
+/**
+ * The chips under "Onsite services", in a fixed order: only what the provider said yes to
+ * (Google's takeout / dine_in / delivery / wheelchair_accessible_entrance, or the place's own
+ * OpenStreetMap tags), plus Parking when a mapped car park is at the place itself. Empty when
+ * nothing is known -- the section is then hidden.
+ */
+export function onsiteServices(services: PlaceServices | undefined, parking: ParkingSummary | null): ServiceKey[] {
+  const yes = new Set<ServiceKey>();
+  if (services?.takeaway === true) yes.add("takeaway");
+  if (services?.dineIn === true) yes.add("dineIn");
+  if (services?.delivery === true) yes.add("delivery");
+  if (services?.wheelchair === true) yes.add("wheelchair");
+  if (parking?.kind === "onsite") yes.add("parking");
+  return SERVICE_ORDER.filter((k) => yes.has(k));
+}
+
+/** OpenStreetMap tags -> services (takeaway=yes|only, delivery=yes, wheelchair=yes, indoor_seating=yes). */
+export function servicesFromOsmTags(tags: Record<string, string> | undefined): PlaceServices | undefined {
+  if (!tags) return undefined;
+  const out: PlaceServices = {};
+  if (tags.takeaway === "yes" || tags.takeaway === "only") out.takeaway = true;
+  if (tags.takeaway === "only") out.dineIn = false;
+  else if (tags.indoor_seating === "yes" || tags.outdoor_seating === "yes") out.dineIn = true;
+  if (tags.delivery === "yes") out.delivery = true;
+  if (tags.wheelchair === "yes") out.wheelchair = true;
+  return Object.keys(out).length ? out : undefined;
+}

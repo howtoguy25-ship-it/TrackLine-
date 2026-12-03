@@ -199,9 +199,15 @@ export function iconView(name: string, extras: IconExtras = {}): React.ReactElem
       );
     }
     case "place-page":
+      // Waze-match 4 §6: our red pin with a white centre and a soft shadow, centred exactly on the
+      // address point (the shadow rings sit inside a symmetric box, so the centre doesn't move).
       return (
-        <View style={styles.placePin}>
-          <View style={styles.placePinDot} />
+        <View style={styles.placePinBox} testID="place-page-pin">
+          <View style={styles.placePinShadowOuter} />
+          <View style={styles.placePinShadowInner} />
+          <View style={styles.placePin}>
+            <View style={styles.placePinDot} />
+          </View>
         </View>
       );
     case "origin":
@@ -285,6 +291,9 @@ const BADGE_GLYPH: Record<BadgeCategory, { icon?: "gas-station" | "cart" | "coff
   parking: { letter: "P" },
 };
 
+/** The place pin's square image: room for the soft shadow around the 34 pt pin, centred on it. */
+export const PLACE_PIN_BOX = 52;
+
 const styles = StyleSheet.create({
   column: { alignItems: "center" },
   square: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
@@ -341,4 +350,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   placePinDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FFFFFF" },
+  placePinBox: { width: PLACE_PIN_BOX, height: PLACE_PIN_BOX, alignItems: "center", justifyContent: "center" },
+  placePinShadowOuter: { position: "absolute", top: (PLACE_PIN_BOX - 44) / 2 + 3, left: (PLACE_PIN_BOX - 44) / 2, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.07)" },
+  placePinShadowInner: { position: "absolute", top: (PLACE_PIN_BOX - 38) / 2 + 2, left: (PLACE_PIN_BOX - 38) / 2, width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.13)" },
 });

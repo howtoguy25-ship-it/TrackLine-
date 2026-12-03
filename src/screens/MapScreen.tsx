@@ -141,7 +141,7 @@ import { FuelStationsSheet, type FuelStationPin } from "@/screens/FuelStationsSh
 import { ParkingSheet } from "@/screens/ParkingSheet";
 import { NearbyPlacesSheet, type NearbyPin } from "@/components/places/NearbyPlacesSheet";
 import { WhereToSheet, whereToSnapFractions, type WhereToSheetRef } from "@/screens/WhereToSheet";
-import { PlacePage, PLACE_PAGE_SHEET_FRACTION } from "@/screens/PlacePage";
+import { PlacePage, PLACE_PAGE_SHEET_FRACTION, PLACE_PAGE_ZOOM } from "@/screens/PlacePage";
 import { threeSnapHeights } from "@/components/ThreeSnapBottomSheet";
 import { useLiveSpeed } from "@/hooks/useLiveSpeed";
 import { LiveSpeedometer } from "@/components/LiveSpeedometer";
@@ -3888,7 +3888,8 @@ export function MapScreen() {
     const place = placePage;
     const req = ++placeAreaReqRef.current;
     if (!isAreaPlace(place.types)) {
-      camera.move("focus", { center: place.location, zoom: 16, heading: 0, pitch: 0 }, { duration: 500 });
+      // Waze-match 4 §6: zoomed right in on the exact address (z18), flat, north up.
+      camera.move("focus", { center: place.location, zoom: PLACE_PAGE_ZOOM, heading: 0, pitch: 0 }, { duration: 500 });
       return;
     }
     // A suburb: its official boundary, fitted once (never re-fitted as you pan).

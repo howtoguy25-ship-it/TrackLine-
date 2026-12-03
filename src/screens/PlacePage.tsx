@@ -29,7 +29,7 @@ import {
   type ApprovedPlacePhoto,
   type PlaceReportReason,
 } from "@/services/placeContributions";
-import { isLookupablePlaceId, summarizeParking, todaysHours, type ParkingSummary } from "@/services/placePageLogic";
+import { isLookupablePlaceId, onsiteServices, SERVICE_LABEL, summarizeParking, todaysHours, type ParkingSummary, type ServiceKey } from "@/services/placePageLogic";
 import { metersBetween } from "@/map/homeMapLogic";
 import { formatDistance } from "@/utils/navFormat";
 import { colors, shadow, spacing, pressedOpacity, scaleFor } from "@/theme/tokens";
@@ -42,6 +42,16 @@ import { askPermission } from "@/services/permissionQueue";
 
 /** Fraction of the screen the sheet covers -- MapScreen pads the map by the same amount. */
 export const PLACE_PAGE_SHEET_FRACTION = 0.6;
+/** Waze-match 4 §6: the map above zooms right in on the exact address. */
+export const PLACE_PAGE_ZOOM = 18;
+/** Our icon for each onsite service. */
+const SERVICE_ICON: Record<ServiceKey, IconName> = {
+  takeaway: "shopping-bag",
+  dineIn: "restaurant",
+  delivery: "bicycle",
+  parking: "parking",
+  wheelchair: "accessibility",
+};
 
 interface Props {
   place: PlaceDetails;
@@ -115,6 +125,8 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
       )} away`
     : null;
   const hoursToday = useMemo(() => todaysHours(info?.weekdayText, new Date()), [info?.weekdayText]);
+  // Waze-match 4 §6: only what the place's own data (and an on-site car park) says.
+  const services = useMemo(() => onsiteServices(info?.services, parking), [info?.services, parking]);
 
   const sync = (next: SavedPlaces) => {
     if (user) pushSavedPlacesToProfile(user.uid, next).catch(() => {});
@@ -210,64 +222,11 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
           )}
           {!!place.address && <Text style={styles.address}>{place.address}</Text>}
 
-          {/* Business details -- only what Google (or OpenStreetMap) actually returned. */}
-          {!!info && (info.openNow !== undefined || hoursToday || info.rating !== undefined || info.phoneNumber) && (
-            <View style={styles.facts}>
-              {(info.openNow !== undefined || hoursToday) && (
-                <Text style={styles.fact}>
-                  {info.openNow !== undefined && (
-                    <Text style={{ color: info.openNow ? "#15803D" : colors.danger, fontWeight: "600" }}>
-                      {info.openNow ? "Open" : "Closed"}
-                    </Text>
-                  )}
-                  {info.openNow !== undefined && hoursToday ? " · " : ""}
-                  {hoursToday ? `Today ${hoursToday}` : ""}
-                </Text>
-              )}
-              {info.rating !== undefined && (
-                <Text style={styles.fact}>
-                  ★ {info.rating.toFixed(1)}
-                  {info.userRatingsTotal ? ` (${info.userRatingsTotal.toLocaleString()} reviews)` : ""}
-                </Text>
-              )}
-              {!!info.phoneNumber && (
-                <Button
-                  variant="ghost"
-                  inline
-                  label={info.phoneNumber}
-                  onPress={() => Linking.openURL(`tel:${info.phoneNumber}`)}
-                  accessibilityLabel={`Call ${info.phoneNumber}`}
-                  style={styles.inlineLink}
-                />
-              )}
-            </View>
-          )}
-
           <View style={styles.tiles}>
             <ActionTile icon="bookmark" filled={isSaved} label={isSaved ? "Saved" : "Save"} onPress={toggleSave} />
             <ActionTile icon="share-outline" label="Share" onPress={share} />
             <ActionTile icon="ellipsis-horizontal" label="More" onPress={() => setMenu("more")} />
           </View>
-
-          {parking && parking.kind !== "none" && (
-            <>
-              <Text style={styles.sectionTitle}>Nearby parking</Text>
-              <View style={styles.parkingCard}>
-                <View style={styles.parkingPin}>
-                  <Text style={styles.parkingPinText}>P</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.parkingTitle} numberOfLines={1}>
-                    {parking.kind === "onsite" ? "Car park at this place" : parking.name}
-                  </Text>
-                  <Text style={styles.parkingSub} numberOfLines={1}>
-                    {parking.kind === "onsite" ? parking.name : `About ${parking.walkMinutes} min walk`}
-                  </Text>
-                </View>
-              </View>
-              <Button variant="ghost" inline label="See more parking" onPress={() => onSeeMoreParking(place)} style={styles.inlineLink} />
-            </>
-          )}
 
           {(googlePhotos.length > 0 || userPhotos.length > 0 || canAddPhoto) && (
             <>
@@ -306,6 +265,73 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
               {googlePhotos.length > 0 && <Text style={styles.poweredBy}>Photos from Google</Text>}
             </>
           )}
+          {services.length > 0 && (
+            <>
+              <Text style={styles.sectionTitle}>Onsite services</Text>
+              <View style={styles.services} testID="place-services">
+                {services.map((k) => (
+                  <View key={k} style={styles.serviceChip} testID={`place-service-${k}`}>
+                    <Icon name={SERVICE_ICON[k]} size={18} color={colors.text} />
+                    <Text style={styles.serviceText}>{SERVICE_LABEL[k]}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+
+          {/* Business details -- only what Google (or OpenStreetMap) actually returned. */}
+          {!!info && (info.openNow !== undefined || hoursToday || info.rating !== undefined || info.phoneNumber) && (
+            <View style={styles.facts}>
+              {(info.openNow !== undefined || hoursToday) && (
+                <Text style={styles.fact}>
+                  {info.openNow !== undefined && (
+                    <Text style={{ color: info.openNow ? "#15803D" : colors.danger, fontWeight: "600" }}>
+                      {info.openNow ? "Open" : "Closed"}
+                    </Text>
+                  )}
+                  {info.openNow !== undefined && hoursToday ? " · " : ""}
+                  {hoursToday ? `Today ${hoursToday}` : ""}
+                </Text>
+              )}
+              {info.rating !== undefined && (
+                <Text style={styles.fact}>
+                  ★ {info.rating.toFixed(1)}
+                  {info.userRatingsTotal ? ` (${info.userRatingsTotal.toLocaleString()} reviews)` : ""}
+                </Text>
+              )}
+              {!!info.phoneNumber && (
+                <Button
+                  variant="ghost"
+                  inline
+                  label={info.phoneNumber}
+                  onPress={() => Linking.openURL(`tel:${info.phoneNumber}`)}
+                  accessibilityLabel={`Call ${info.phoneNumber}`}
+                  style={styles.inlineLink}
+                />
+              )}
+            </View>
+          )}
+
+          {parking && parking.kind !== "none" && (
+            <>
+              <Text style={styles.sectionTitle}>Nearby parking</Text>
+              <View style={styles.parkingCard}>
+                <View style={styles.parkingPin}>
+                  <Text style={styles.parkingPinText}>P</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.parkingTitle} numberOfLines={1}>
+                    {parking.kind === "onsite" ? "Car park at this place" : parking.name}
+                  </Text>
+                  <Text style={styles.parkingSub} numberOfLines={1}>
+                    {parking.kind === "onsite" ? parking.name : `About ${parking.walkMinutes} min walk`}
+                  </Text>
+                </View>
+              </View>
+              <Button variant="ghost" inline label="See more parking" onPress={() => onSeeMoreParking(place)} style={styles.inlineLink} />
+            </>
+          )}
+
         </ScrollView>
       </View>
 
@@ -383,7 +409,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: spacing.md,
   },
-  name: { fontWeight: "700", color: colors.text },
+  name: { fontWeight: "800", color: colors.text },
   distancePill: {
     alignSelf: "flex-start",
     backgroundColor: colors.surfaceMuted,
@@ -394,7 +420,18 @@ const styles = StyleSheet.create({
   },
   distancePillText: { fontSize: 15, fontWeight: "600", color: colors.text },
   address: { fontSize: 16, color: colors.textMuted, marginTop: spacing.sm },
-  facts: { marginTop: spacing.md, gap: 4 },
+  facts: { marginTop: spacing.lg, gap: 4 },
+  services: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  serviceChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceMuted,
+  },
+  serviceText: { fontSize: 15, fontWeight: "600", color: colors.text },
   fact: { fontSize: 15, color: colors.text },
   tiles: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   tile: { flex: 1 },
