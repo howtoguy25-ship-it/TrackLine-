@@ -46,11 +46,13 @@ appId: com.trackline.navigate
     visible: "Police"
     timeout: 10000
 - takeScreenshot: b02-report-picker
-- swipe:
-    start: "50%, 50%"
-    end: "50%, 98%"
+# The report picker's X ("Close").
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Police"
+    timeout: 5000
 - waitForAnimationToEnd:
-    timeout: 3000
+    timeout: 2000
 - tapOn:
     id: "home-compass"
     optional: true
@@ -172,9 +174,7 @@ appId: com.trackline.navigate
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: b12-sound-sheet
-- swipe:
-    start: "50%, 55%"
-    end: "50%, 98%"
+- tapOn: "Close"
 - waitForAnimationToEnd:
     timeout: 3000
 # The trip sheet: gear, then an Add a stop icon opens search along the route on that category.
