@@ -1,0 +1,14 @@
+# Waze-match 4: the button flow on the simulator build of the pass (no rebuild).
+name: Proof recording, Waze-match 4 buttons
+
+jobs:
+  record:
+    name: Record the button run
+    type: maestro
+    environment: production
+    params:
+      build_id: 069b6139-c953-4862-a74a-a929f37ccb0c
+      flow_path: ['.maestro/proof-wm4-buttons.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
