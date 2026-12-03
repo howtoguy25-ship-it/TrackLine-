@@ -2,7 +2,7 @@
   "version": 8,
   "name": "TrackLine Dark",
   "metadata": {
-    "trackline:styleVersion": 11
+    "trackline:styleVersion": 12
   },
   "sources": {
     "composite": {
@@ -32,7 +32,7 @@
       "id": "land",
       "type": "background",
       "paint": {
-        "background-color": "#18202B"
+        "background-color": "#171E28"
       }
     },
     {
@@ -59,7 +59,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#1B3127"
+        "fill-color": "#1C3528"
       }
     },
     {
@@ -76,7 +76,7 @@
         "national_park"
       ],
       "paint": {
-        "fill-color": "#1B3127",
+        "fill-color": "#1C3528",
         "fill-opacity": 0.6
       }
     },
@@ -86,7 +86,7 @@
       "source": "composite",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#1F4E80"
+        "fill-color": "#1E4C7C"
       }
     },
     {
@@ -95,7 +95,7 @@
       "source": "composite",
       "source-layer": "waterway",
       "paint": {
-        "line-color": "#1F4E80",
+        "line-color": "#1E4C7C",
         "line-width": [
           "interpolate",
           [
@@ -126,7 +126,7 @@
         "false"
       ],
       "paint": {
-        "fill-color": "#232B39",
+        "fill-color": "#222A37",
         "fill-opacity": [
           "interpolate",
           [
@@ -211,7 +211,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0F141D",
+        "line-color": "#0E131B",
         "line-width": [
           "interpolate",
           [
@@ -255,7 +255,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0F141D",
+        "line-color": "#0E131B",
         "line-width": [
           "interpolate",
           [
@@ -299,7 +299,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0F141D",
+        "line-color": "#0E131B",
         "line-width": [
           "interpolate",
           [
@@ -343,7 +343,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0F141D",
+        "line-color": "#0A0E14",
         "line-width": [
           "interpolate",
           [
@@ -354,11 +354,11 @@
             "zoom"
           ],
           9,
-          3,
+          3.13,
           14,
-          6,
+          6.5,
           18,
-          12.5
+          13.5
         ],
         "line-opacity": 1
       }
@@ -387,7 +387,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0F141D",
+        "line-color": "#0A0E14",
         "line-width": [
           "interpolate",
           [
@@ -398,11 +398,11 @@
             "zoom"
           ],
           9,
-          3.25,
+          3.38,
           14,
-          7,
+          7.5,
           18,
-          15
+          16
         ],
         "line-opacity": 1
       }
@@ -431,7 +431,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#0F141D",
+        "line-color": "#4A6286",
         "line-width": [
           "interpolate",
           [
@@ -475,7 +475,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#7A6340",
+        "line-color": "#4A6286",
         "line-width": [
           "interpolate",
           [
@@ -520,7 +520,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#414F67",
+        "line-color": "#3F4C62",
         "line-width": [
           "interpolate",
           [
@@ -564,7 +564,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#414F67",
+        "line-color": "#3F4C62",
         "line-width": [
           "interpolate",
           [
@@ -608,7 +608,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#414F67",
+        "line-color": "#3F4C62",
         "line-width": [
           "interpolate",
           [
@@ -652,7 +652,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#5A6E90",
+        "line-color": "#56657D",
         "line-width": [
           "interpolate",
           [
@@ -663,11 +663,11 @@
             "zoom"
           ],
           9,
-          1,
+          1.13,
           14,
-          4,
+          4.5,
           18,
-          10.5
+          11.5
         ],
         "line-opacity": 1
       }
@@ -696,7 +696,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#5A6E90",
+        "line-color": "#56657D",
         "line-width": [
           "interpolate",
           [
@@ -707,11 +707,11 @@
             "zoom"
           ],
           9,
-          1.25,
+          1.38,
           14,
-          5,
+          5.5,
           18,
-          13
+          14
         ],
         "line-opacity": 1
       }
@@ -740,7 +740,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#5A6B8B",
+        "line-color": "#53637E",
         "line-width": [
           "interpolate",
           [
@@ -784,7 +784,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#A88A5C",
+        "line-color": "#6D86A8",
         "line-width": [
           "interpolate",
           [
@@ -804,6 +804,58 @@
           16
         ],
         "line-opacity": 1
+      }
+    },
+    {
+      "id": "road-motorway-lanes",
+      "type": "line",
+      "source": "composite",
+      "source-layer": "road",
+      "minzoom": 15,
+      "filter": [
+        "==",
+        [
+          "get",
+          "class"
+        ],
+        "motorway"
+      ],
+      "layout": {
+        "line-cap": "butt",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#9AAAC2",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          15,
+          0.6,
+          18,
+          1.4
+        ],
+        "line-dasharray": [
+          3,
+          3
+        ],
+        "line-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          15,
+          0,
+          15.5,
+          0.9
+        ]
       }
     },
     {
@@ -866,7 +918,7 @@
         ]
       },
       "paint": {
-        "text-color": "#A9C6DC",
+        "text-color": "#9FB8CC",
         "text-halo-color": "#14171B",
         "text-halo-width": 2
       }
@@ -942,7 +994,7 @@
         ]
       },
       "paint": {
-        "text-color": "#A9C6DC",
+        "text-color": "#9FB8CC",
         "text-halo-color": "#14171B",
         "text-halo-width": 2
       }
@@ -1344,8 +1396,8 @@
           ]
         ],
         "text-font": [
-          "DIN Pro Medium",
-          "Arial Unicode MS Regular"
+          "DIN Pro Bold",
+          "Arial Unicode MS Bold"
         ],
         "text-size": [
           "interpolate",

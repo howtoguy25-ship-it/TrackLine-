@@ -21,9 +21,10 @@ describe("detail", () => {
 
 describe("palette", () => {
   it("light grey ground, white streets with a medium-grey edge, grey-blue arterials, green parks, blue water", () => {
-    expect(LIGHT_PALETTE.land).toBe("#EEF0F3");
+    // Waze-match 4 §2 values (a little darker and richer than fix pass 10's).
+    expect(LIGHT_PALETTE.land).toBe("#ECEEF1");
     expect(LIGHT_PALETTE.road).toBe("#FFFFFF");
-    expect(LIGHT_PALETTE.roadCasing).toBe("#AEB6C2");
+    expect(LIGHT_PALETTE.roadCasing).toBe("#C9CDD3");
     expect(roadColour(LIGHT_PALETTE, "primary")).toBe(LIGHT_PALETTE.arterial);
     expect(roadColour(LIGHT_PALETTE, "residential")).toBe("#FFFFFF");
   });
