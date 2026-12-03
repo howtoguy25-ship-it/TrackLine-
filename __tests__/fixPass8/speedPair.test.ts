@@ -14,14 +14,15 @@ const PHONES = [
 ];
 
 describe("speed pair", () => {
-  it("64 / 48, side by side, 10pt apart, bottoms level", () => {
-    expect([SPEEDOMETER_SIZE, SPEED_SIGN_SIZE, SPEED_SIGN_GAP]).toEqual([64, 48, 10]);
+  it("Waze-match 4 §5: the 72 gauge with the 44 sign above-right, its centre on the gauge's corner", () => {
+    expect([SPEEDOMETER_SIZE, SPEED_SIGN_SIZE]).toEqual([72, 44]);
     const f = navControlFrames({ width: 390, height: 844, safeTop: 47, safeBottom: 34, bottomBarHeight: 110, topBarHeight: 92, showSpeedLimit: true, showRecenter: false });
     const dial = f.speedometer!;
     const sign = f.speedLimit!;
-    expect(sign.x).toBe(dial.x + dial.width + 10); // to the right, 10pt gap
-    expect(sign.y + sign.height).toBe(dial.y + dial.height); // same baseline
-    expect([dial.width, sign.width]).toEqual([64, 48]);
+    expect(sign.x + sign.width / 2).toBe(dial.x + dial.width); // over the gauge's right edge
+    expect(sign.y + sign.height / 2).toBe(dial.y); // over its top edge
+    expect([dial.width, sign.width]).toEqual([72, 44]);
+    void SPEED_SIGN_GAP;
   });
   it("no sign when the limit is unknown or turned off: just the dial", () => {
     const f = navControlFrames({ width: 390, height: 844, safeTop: 47, safeBottom: 34, bottomBarHeight: 110, topBarHeight: 92, showSpeedLimit: false, showRecenter: false });

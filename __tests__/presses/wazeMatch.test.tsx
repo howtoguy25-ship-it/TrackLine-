@@ -15,7 +15,7 @@ jest.mock("expo-audio", () => require("../support/stubs").stubService());
 import { HomeMapControls } from "@/components/HomeMapControls";
 import { NavigationInstructionCard } from "@/components/NavigationInstructionCard";
 import { NavBottomBar } from "@/components/NavBottomBar";
-import { LiveSpeedometer, SIGN_GAP } from "@/components/LiveSpeedometer";
+import { LiveSpeedometer } from "@/components/LiveSpeedometer";
 import type { RouteStep } from "@/services/directions";
 
 const mapScreen = readFileSync(join(__dirname, "../../src/screens/MapScreen.tsx"), "utf8");
@@ -124,19 +124,13 @@ describe("navigation", () => {
 
 describe("speedometer", () => {
   // Fix pass 8 §2: a smaller, neater pair -- dial 64, sign 48 to its RIGHT, 10pt apart, bottoms level.
-  it("the speed limit sign sits beside the dial: right of it, 10pt apart, bottoms level (64 / 48)", async () => {
+  it("Waze-match 4 §5: the 44pt limit sign sits above-right of the 72pt gauge, overlapping its edge", async () => {
     await render(
       <LiveSpeedometer speedKmh={62} speedLimitKmh={60} unit="km/h" signStyle="ring" schoolZone={null} visible showLimit chimeEnabled={false} />
     );
-    const tree = JSON.stringify(screen.toJSON());
-    expect(tree.indexOf("speedometer-limit")).toBeGreaterThan(-1);
-    const row = screen.getByTestId("speedometer-limit").parent;
-    let node = row;
-    while (node && StyleSheet.flatten(node.props.style)?.flexDirection !== "row-reverse") node = node.parent;
-    // row-reverse with the sign first: dial on the left, sign on the right.
-    expect(StyleSheet.flatten(node!.props.style)).toMatchObject({ flexDirection: "row-reverse", alignItems: "flex-end", gap: SIGN_GAP });
-    expect(SIGN_GAP).toBe(10);
-    expect(StyleSheet.flatten(screen.getByTestId("speedometer-dial").props.style)).toMatchObject({ width: 64, height: 64 });
-    expect(StyleSheet.flatten(screen.getByTestId("speedometer-limit").props.style)).toMatchObject({ width: 48, height: 48 });
+    expect(StyleSheet.flatten(screen.getByTestId("speedometer-dial").props.style)).toMatchObject({ width: 72, height: 72 });
+    const sign = StyleSheet.flatten(screen.getByTestId("speedometer-limit").props.style);
+    // Its centre on the gauge's top-right corner: left 72 - 22, top 0 of a box whose bottom is the gauge's.
+    expect(sign).toMatchObject({ width: 44, height: 44, position: "absolute", left: 50, top: 0 });
   });
 });

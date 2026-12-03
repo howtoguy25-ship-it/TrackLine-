@@ -263,6 +263,7 @@ import {
   countReportsAround,
   homeMapPadding,
   homeArrowTargetY,
+  homeSpeedometerBottom,
   roadFromRouteSteps,
   zoomFromLatitudeDelta,
   STATIONARY_AFTER_MS,
@@ -7219,7 +7220,7 @@ export function MapScreen() {
           bottom={
             route
               ? controlsBottom(insets.bottom, bottomBarHeight)
-              : whereToHeights.peek + 12 + 58 * uiScale + 8
+              : homeSpeedometerBottom(whereToHeights.peek + 12, uiScale)
           }
         />
         </Reanimated.View>

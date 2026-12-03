@@ -47,14 +47,14 @@ function props(overrides: Record<string, unknown> = {}) {
 }
 
 describe("placement at every phone width (320 / 375 / 390 / 430 pt)", () => {
-  it.each([320, 375, 390, 430])("%ipt: centred pill never reaches the report button", (w) => {
+  it.each([320, 375, 390, 430])("%ipt: centred pill stays 12pt clear of the report button", (w) => {
     const k = scaleFor(w);
     const report = 56 * k;
     const reportLeft = w - 16 * k - report;
     const max = streetPillMaxWidth(w, report, 16 * k);
-    expect(max).toBe(w - (report + Math.max(16, 16 * k)) * 2);
-    expect(w / 2 + max / 2).toBeLessThanOrEqual(reportLeft); // right edge of the widest pill
-    expect(w / 2 - max / 2).toBeGreaterThanOrEqual(16 * k + report); // and the left side mirrors it
+    expect(max).toBe(w - (report + Math.max(16, 16 * k) + 12) * 2);
+    expect(w / 2 + max / 2).toBeLessThanOrEqual(reportLeft - 12); // right edge of the widest pill
+    expect(w / 2 - max / 2).toBeGreaterThanOrEqual(16 * k + report + 12); // and the left side mirrors it
   });
 
   it("sits 12pt above the sheet, as tall as the report button; the arrow is just above it", () => {

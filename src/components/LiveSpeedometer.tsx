@@ -1,8 +1,10 @@
 import type { SignStyle } from "@/speedLimits/resolveLimit";
-import { SIDE_MARGIN, SPEED_SIGN_GAP, SPEED_SIGN_SIZE, SPEEDOMETER_SIZE } from "@/nav/navControlsLayout";
+import { SIDE_MARGIN, SPEED_PAIR_HEIGHT, SPEED_PAIR_WIDTH, SPEED_SIGN_GAP, SPEED_SIGN_REACH, SPEED_SIGN_SIZE, SPEEDOMETER_SIZE } from "@/nav/navControlsLayout";
+import Svg, { Circle, Line, Path } from "react-native-svg";
+import { GAUGE_COLOURS, arcRadius, gaugeArcPath, gaugeFraction, gaugeTicks, gaugeTone } from "@/speed/gauge";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { shadow } from "@/theme/tokens";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Animated, Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useAudioPlayer } from "expo-audio";
@@ -72,6 +74,11 @@ export function LiveSpeedometer({
   // The ring turns red once you're past the speeding-alert threshold.
   const isOverThreshold = speedLimitKmh != null && overBy >= thresholdKmh;
   const isRed = isOverThreshold;
+  // Waze-match 4 §5: the gauge's arc -- teal, amber near the limit, red past the threshold.
+  const tone = gaugeTone(speedKmh, speedLimitKmh, thresholdKmh);
+  const arcColour = GAUGE_COLOURS[tone];
+  const arc = gaugeArcPath(gaugeFraction(unit === "mph" ? speedKmh / 1.609344 : speedKmh, unit));
+  const ticks = useMemo(() => gaugeTicks(DIAL_SIZE, unit), [unit]);
 
   const opacity = useState(() => new Animated.Value(visible ? 1 : 0))[0];
   useEffect(() => {
@@ -146,7 +153,25 @@ export function LiveSpeedometer({
       style={[styles.wrap, { opacity }, bottom != null && { bottom }]}
       accessibilityLabel={`Current speed ${shownSpeed} ${unit === "mph" ? "miles" : "kilometers"} per hour`}
     >
-      {/* Fix pass 8 §2: the limit sign sits to the RIGHT of the dial, 10pt apart, bottoms level. */}
+      {/* Waze-match 4 §5: the gauge, bottom-left of the pair's box. */}
+      <Pressable onLongPress={onPressSign} disabled={!onPressSign} accessibilityHint={onPressSign ? "Long press to report a speed limit or school zone" : undefined} style={styles.dialBox}>
+        <Animated.View style={[styles.dial, { transform: [{ scale: pulse }] }]} testID="speedometer-dial">
+          <Svg width={DIAL_SIZE} height={DIAL_SIZE} style={StyleSheet.absoluteFill} testID="speedometer-gauge">
+            <Circle cx={DIAL_SIZE / 2} cy={DIAL_SIZE / 2} r={DIAL_SIZE / 2} fill={GAUGE_COLOURS.dial} />
+            {/* The track the arc fills, then the arc itself. */}
+            <Path d={gaugeArcPath(1)} stroke={GAUGE_COLOURS.track} strokeWidth={3} fill="none" strokeLinecap="round" />
+            {arc ? <Path d={arc} stroke={arcColour} strokeWidth={3.5} fill="none" strokeLinecap="round" testID={`speedometer-arc-${tone}`} /> : null}
+            {ticks.map((t) => (
+              <Line key={t.value} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke={t.major ? GAUGE_COLOURS.tickMajor : GAUGE_COLOURS.tick} strokeWidth={t.major ? 1.5 : 1} strokeLinecap="round" />
+            ))}
+          </Svg>
+          <Text style={[styles.dialValue, isOverThreshold && { color: GAUGE_COLOURS.red }]} testID="speedometer-value">
+            {shownSpeed}
+          </Text>
+          <Text style={styles.dialUnit}>{unit}</Text>
+        </Animated.View>
+      </Pressable>
+      {/* The limit sign above-right of the gauge, its centre on the gauge's top-right corner. */}
       {speedLimitKmh != null && showLimit && (
         <Pressable onPress={onPressSign} disabled={!onPressSign} accessibilityRole={onPressSign ? "button" : undefined} accessibilityHint={onPressSign ? "Report a wrong limit or a school zone" : undefined} hitSlop={8} style={styles.signBox} testID="speedometer-limit">
           <View style={styles.signScale}>
@@ -154,12 +179,6 @@ export function LiveSpeedometer({
           </View>
         </Pressable>
       )}
-      <Pressable onLongPress={onPressSign} disabled={!onPressSign} accessibilityHint={onPressSign ? "Long press to report a speed limit or school zone" : undefined}>
-        <Animated.View style={[styles.dial, isOverThreshold && styles.dialOver, { transform: [{ scale: pulse }] }]} testID="speedometer-dial">
-          <Text style={styles.dialValue}>{shownSpeed}</Text>
-          <Text style={styles.dialUnit}>{unit}</Text>
-        </Animated.View>
-      </Pressable>
       {explainerVisible && (
         <Animated.View style={styles.explainerBubble}>
           <Text style={styles.explainerText}>{explainerText(thresholdKmh)}</Text>
@@ -169,47 +188,48 @@ export function LiveSpeedometer({
   );
 }
 
-// The dial: a 64pt dark circle with a thin ring, the speed bold, "km/h" under it; the sign 48pt
-// beside it (sizes shared with the layout, nav/navControlsLayout.ts).
+// Waze-match 4 §5: the gauge, a 72pt dark dial with a tick ring and a coloured arc (speed/gauge.ts),
+// the speed bold, "km/h" under it; the 44pt sign above-right, overlapping its edge (sizes shared
+// with the layout, nav/navControlsLayout.ts speedPairFrames).
 export const DIAL_SIZE = SPEEDOMETER_SIZE;
 export const SIGN_SIZE = SPEED_SIGN_SIZE;
 export const SIGN_GAP = SPEED_SIGN_GAP;
+/** The arc's radius (inside the dial's edge). */
+export const ARC_RADIUS = arcRadius(SPEEDOMETER_SIZE);
 
 const styles = StyleSheet.create({
+  // The pair's box: the gauge at its bottom-left, the sign reaching SPEED_SIGN_REACH past the
+  // gauge's top and right edges (its bottom edge is the gauge's, so `bottom` places the gauge).
   wrap: {
     position: "absolute",
     left: SIDE_MARGIN,
     bottom: 24,
-    // The sign is the first child: row-reverse puts the dial on the left, the sign to its right.
-    flexDirection: "row-reverse",
-    alignItems: "flex-end",
-    gap: SIGN_GAP,
+    width: SPEED_PAIR_WIDTH,
+    height: SPEED_PAIR_HEIGHT,
   },
-  signBox: { width: SIGN_SIZE, height: SIGN_SIZE, alignItems: "center", justifyContent: "center" },
+  dialBox: { position: "absolute", left: 0, bottom: 0, width: DIAL_SIZE, height: DIAL_SIZE },
+  signBox: { position: "absolute", left: DIAL_SIZE - SPEED_SIGN_REACH, top: 0, width: SIGN_SIZE, height: SIGN_SIZE, alignItems: "center", justifyContent: "center" },
   signScale: { transform: [{ scale: SIGN_SIZE / 64 }] },
   dial: {
     width: DIAL_SIZE,
     height: DIAL_SIZE,
     borderRadius: DIAL_SIZE / 2,
-    backgroundColor: "#1C1D20",
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
     ...shadow.floating,
   },
-  dialOver: { borderColor: "#FF4D55", borderWidth: 4 },
   dialValue: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: "800",
-    lineHeight: 27,
+    lineHeight: 29,
     color: "#FFFFFF",
+    marginTop: 4,
   },
   dialUnit: {
     fontSize: 10,
     fontWeight: "600",
     color: "#C9CCD1",
-    marginTop: -2,
+    marginTop: -3,
   },
   explainerBubble: {
     position: "absolute",
