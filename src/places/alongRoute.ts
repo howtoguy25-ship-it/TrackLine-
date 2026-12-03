@@ -9,7 +9,7 @@ import { logPlacesRequest } from "@/places/placesLog";
 import { parsePlace, PlacesNewError, type NearbyResult } from "@/places/nearbyNew";
 import type { LatLng } from "@/utils/polyline";
 
-export type AlongCategory = "fuel" | "food" | "coffee" | "parking" | "ev" | "toilets";
+export type AlongCategory = "fuel" | "food" | "coffee" | "parking" | "ev" | "toilets" | "hotels";
 
 export const ALONG_CATEGORIES: { key: AlongCategory; label: string; query: string; type: string }[] = [
   { key: "fuel", label: "Fuel", query: "petrol station", type: "gas_station" },
@@ -19,6 +19,8 @@ export const ALONG_CATEGORIES: { key: AlongCategory; label: string; query: strin
   { key: "ev", label: "EV", query: "EV charging station", type: "electric_vehicle_charging_station" },
   // Google Places (New) type "public_bathroom" (Table A).
   { key: "toilets", label: "Toilets", query: "public toilet", type: "public_bathroom" },
+  // Waze-match 4 §8: the trip sheet's "Add a stop" offers Hotels (Places (New) type "lodging").
+  { key: "hotels", label: "Hotels", query: "hotel", type: "lodging" },
 ];
 
 export interface AlongResult extends NearbyResult {

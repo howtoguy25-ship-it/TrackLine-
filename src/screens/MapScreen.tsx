@@ -451,6 +451,9 @@ type PinTarget =
   | { kind: "origin" }
   | { kind: "saved"; place: SavedPinPlace };
 
+/** Waze-match 4 §8: the Sound & voice setting's current value, shown in the trip sheet's settings. */
+const SOUND_VALUE: Record<"normal" | "lessChatty" | "onlyAlerts" | "off", string> = { normal: "On", lessChatty: "Fewer prompts", onlyAlerts: "Alerts only", off: "Off" };
+
 export function MapScreen() {
   const { location, permissionGranted, permissionDenied, canAskAgain, requestPermission: requestLocationPermission } = useLocation();
   // Fix pass 10 §6: no endless spinner while waiting for the first fix (location/locationGate.ts).
@@ -4057,6 +4060,8 @@ export function MapScreen() {
   const [addingStopDuringNav, setAddingStopDuringNav] = useState(false);
   // Search along route (the bar's Search button) and the Routes button's alternatives.
   const [searchAlongOpen, setSearchAlongOpen] = useState(false);
+  // Waze-match 4 §8: the category the trip sheet's Add a stop opened it on (null = type a search).
+  const [searchAlongCategory, setSearchAlongCategory] = useState<AlongCategory | null>("fuel");
   // Fix pass 8 §1: the along-route results as pins on the map; a tapped pin highlights its row.
   const [alongPins, setAlongPins] = useState<{ category: AlongCategory | null; results: AlongResult[] }>({ category: null, results: [] });
   const [alongHighlight, setAlongHighlight] = useState<string | null>(null);
@@ -6080,6 +6085,14 @@ export function MapScreen() {
     () => (route ? route.steps.slice(activeStepIndex).reduce((sum, s) => sum + s.distanceMeters, 0) : 0),
     [route, activeStepIndex]
   );
+  // Waze-match 4 §8: the trip sheet's progress line -- how far along the route you are (the live
+  // match on the route; the step count before the first match), and how far is left.
+  const routeTotalMeters = useMemo(() => (route ? route.steps.reduce((sum, s) => sum + s.distanceMeters, 0) : 0), [route]);
+  const tripProgressNow = useMemo(() => {
+    if (!route || routeTotalMeters <= 0) return null;
+    const travelledM = navMatch?.onRoute ? Math.min(routeTotalMeters, navMatch.along) : Math.max(0, routeTotalMeters - remainingDistanceMeters);
+    return { travelledM, remainingM: Math.max(0, routeTotalMeters - travelledM) };
+  }, [route, routeTotalMeters, navMatch, remainingDistanceMeters]);
   // Real, live-traffic-synced figure whenever one's landed for this route (see the live-ETA
   // refresh effect above) -- the step-sum fallback only ever reflects the ORIGINAL plan's
   // per-step durations, so without this override, the headline ETA would just count down a
@@ -7511,7 +7524,10 @@ export function MapScreen() {
           roadName={navRoadName}
           themeKey={settings.navCardTheme}
           hasStop={!!stopWaypoints}
-          onAddStop={() => setSearchAlongOpen(true)}
+          onAddStop={() => {
+            setSearchAlongCategory("fuel");
+            setSearchAlongOpen(true);
+          }}
           onRemoveStop={removeStopDuringNav}
           onOptions={() => navOptionsSheetRef.current?.expand()}
           onLongPressEnd={() =>
@@ -7698,6 +7714,7 @@ export function MapScreen() {
 
       {route && searchAlongOpen && (
         <SearchAlongRouteSheet
+          initialCategory={searchAlongCategory}
           route={remainingPolyline}
           origin={currentLatLng}
           remainingSeconds={remainingDurationSeconds}
@@ -8351,8 +8368,16 @@ export function MapScreen() {
         onReportAlert={onNavOptionsReportAlert}
         onAddStop={() => {
           navOptionsSheetRef.current?.close();
+          setSearchAlongCategory(null);
           setSearchAlongOpen(true);
         }}
+        onAddStopCategory={(category) => {
+          navOptionsSheetRef.current?.close();
+          setSearchAlongCategory(category);
+          setSearchAlongOpen(true);
+        }}
+        progress={tripProgressNow}
+        soundValue={SOUND_VALUE[settings.spokenDirections]}
         onShareDrive={onNavOptionsShareEta}
         onSoundVoice={() => {
           navOptionsSheetRef.current?.close();

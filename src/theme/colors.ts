@@ -363,7 +363,7 @@ export const SETTINGS_ICON: Record<SettingsIconMeaning, { fill: string; glyph: s
  * palette): what it is, at a glance, the way a driver scans them. White glyphs read at 3:1+ on
  * every fill (checked in __tests__/design/colours.test.ts). Report keeps the report yellow.
  */
-export type DriveTileKind = "share" | "report" | "addStop" | "dashcam" | "map" | "sound" | "avoid" | "help" | "fuel" | "food" | "parking" | "coffee" | "ev" | "toilets";
+export type DriveTileKind = "share" | "report" | "addStop" | "dashcam" | "map" | "sound" | "avoid" | "help" | "fuel" | "food" | "parking" | "coffee" | "ev" | "toilets" | "hotels" | "search";
 export const DRIVE_TILE: Record<DriveTileKind, { fill: string; glyph: string }> = {
   share: { fill: "#1673D9", glyph: WHITE },
   report: { fill: YELLOW, glyph: INK },
@@ -379,6 +379,8 @@ export const DRIVE_TILE: Record<DriveTileKind, { fill: string; glyph: string }> 
   coffee: { fill: "#7C4A2D", glyph: WHITE },
   ev: { fill: "#15803D", glyph: WHITE },
   toilets: { fill: "#0E7490", glyph: WHITE },
+  hotels: { fill: "#6D28D9", glyph: WHITE },
+  search: { fill: "#334155", glyph: WHITE },
 };
 
 /**
