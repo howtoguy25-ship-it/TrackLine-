@@ -1,0 +1,22 @@
+# Waze-match 4: build for the iOS simulator, then the screenshot flow and the button flow.
+name: Proof recording, Waze-match 4 full (iOS simulator)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  record:
+    name: Record the Waze-match 4 runs
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/proof-wm4.yml', '.maestro/proof-wm4-buttons.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
