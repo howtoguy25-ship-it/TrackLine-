@@ -1,0 +1,125 @@
+# Waze-match 4 proof (§9): the default camera and map colours on home, suburb labels without
+# postcodes, the place page (z18 pin, Onsite services), the route preview bubbles, the driving
+# screen (top bar, gauge + sign, right column, bottom bar) and the trip sheet (gear, progress line,
+# Add a stop). Real data only. The simulator delivers only the first location an app sees, so it's
+# set before launch (Old Kent Rd, Greenacre NSW).
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 01-home-default-camera
+
+# A zoomed-out look: suburb names (no postcodes) and the map colours.
+- pinch:
+    scale: 0.35
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 02-home-zoomed-out-suburbs
+- tapOn:
+    text: "Re-centre.*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+
+# The place page: a food place nearby (Google says what it offers).
+- tapOn: "Where to\\?.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: "McDonald's Greenacre"
+- extendedWaitUntil:
+    visible: "McDonald's.*"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- tapOn:
+    text: "McDonald's.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "View routes"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 03-place-page
+- swipe:
+    start: "50%, 70%"
+    end: "50%, 30%"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-place-page-services
+
+# The route preview: the time bubbles.
+- tapOn: "View routes"
+- extendedWaitUntil:
+    visible: "Go now"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 05-route-preview-bubbles
+
+# Driving.
+- tapOn:
+    text: "Go now"
+    retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 8000
+- runFlow: dismiss.yml
+- runFlow:
+    when:
+      visible: "On your route"
+    commands:
+      - swipe:
+          start: "50%, 45%"
+          end: "50%, 98%"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: 06-navigating
+
+# The trip sheet.
+- tapOn:
+    id: "nav-eta"
+- extendedWaitUntil:
+    visible:
+      id: "eta-sheet-progress"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 07-trip-sheet
+- tapOn:
+    id: "eta-sheet-settings"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 08-trip-sheet-settings
+- tapOn:
+    id: "eta-sheet-settings"
+- swipe:
+    start: "50%, 60%"
+    end: "50%, 20%"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 09-trip-sheet-add-a-stop

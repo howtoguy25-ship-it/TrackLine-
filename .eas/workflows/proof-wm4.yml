@@ -1,0 +1,23 @@
+# Waze-match 4 proof: build for the iOS simulator, then run .maestro/proof-wm4.yml, recording the
+# screen. Run: npx eas-cli workflow:run .eas/workflows/proof-wm4.yml
+name: Proof recording, Waze-match 4 (iOS simulator)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  record:
+    name: Record the Waze-match 4 run
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/proof-wm4.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'
