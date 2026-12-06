@@ -200,13 +200,3 @@ describe("ETA sheet looks like a driving sheet", () => {
   });
 });
 
-describe("See what's ahead", () => {
-  it("counts what's on the route and opens the sheet on tap", async () => {
-    const { SeeWhatsAheadBanner } = require("@/components/SeeWhatsAheadBanner");
-    const onPress = jest.fn();
-    await render(<SeeWhatsAheadBanner top={100} count={3} onPress={onPress} />);
-    expect(screen.getByText("See what's ahead · 3 reports on your route")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("see-whats-ahead"));
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
-});

@@ -1,0 +1,16 @@
+$ npx expo-doctor
+Running 21 checks on your project...
+20/21 checks passed. 1 checks failed. Possible issues detected:
+Use the --verbose flag to see more details about passed checks.
+
+✖ Check that required peer dependencies are installed
+Missing peer dependency: expo-camera
+Required by: @tensorflow/tfjs-react-native
+Advice:
+Install missing required peer dependency with "npx expo install expo-camera"
+Your app may crash outside of Expo Go without this dependency. Native module peer dependencies must be installed directly.
+
+1 check failed, indicating possible issues with the project.
+exit=1
+
+Note: the one failed check is a false positive. TrackLine imports only @tensorflow/tfjs-react-native/dist/platform_react_native (needs expo-gl, installed), never its camera helpers, so expo-camera isn't used.

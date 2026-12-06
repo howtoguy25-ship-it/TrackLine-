@@ -1,0 +1,6 @@
+$ npx jest
+Test Suites: 171 passed, 171 total
+Tests:       2086 passed, 2086 total
+Snapshots:   1 passed, 1 total
+Time:        34.91 s, estimated 35 s
+exit=0

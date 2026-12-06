@@ -1,0 +1,29 @@
+$ npx license-checker --production --summary
+├─ MIT: 624
+├─ Apache-2.0: 85
+├─ ISC: 43
+├─ BSD-3-Clause: 28
+├─ BSD-2-Clause: 16
+├─ BlueOak-1.0.0: 10
+├─ UNKNOWN: 3
+├─ Unlicense: 3
+├─ MPL-2.0: 3
+├─ FSL-1.1-MIT: 2
+├─ 0BSD: 2
+├─ (MIT OR CC0-1.0): 2
+├─ MIT AND OFL-1.1: 1
+├─ Apache-2.0 AND MIT: 1
+├─ Python-2.0: 1
+├─ CC-BY-4.0: 1
+├─ (MIT OR Apache-2.0): 1
+├─ Apache 2.0: 1
+├─ CC0-1.0: 1
+├─ (BSD-3-Clause OR GPL-2.0): 1
+├─ UNLICENSED: 1
+└─ Apache*: 1
+
+
+Reviewed by hand:
+- No GPL / AGPL is shipped. node-forge is dual (BSD-3-Clause OR GPL-2.0): used under BSD-3-Clause (build tooling).
+- UNKNOWN / UNLICENSED / Apache*: TrackLine's own app and local native modules (audio-route, live-activity, map3d, yamnet-siren), private; yamnet-siren bundles Google's YAMNet model (Apache-2.0, credited in Settings > About).
+- FSL-1.1-MIT (@sentry/cli), MPL-2.0 (lightningcss), CC-BY-4.0 (caniuse-lite), Python-2.0 (argparse): build-time tools, not in the app binary.

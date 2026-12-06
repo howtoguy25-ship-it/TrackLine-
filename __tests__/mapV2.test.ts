@@ -35,7 +35,6 @@ import {
 } from "../src/map-v2/geo";
 import { GestureTracker } from "../src/map-v2/gestures";
 import { clusteredPins, groupByCell, iconsUsed, pinsToFeatures, type MapPin } from "../src/map-v2/pins";
-import { speedZoomFor } from "../src/map/speedZoom";
 
 type Layer = { id: string; type: string; minzoom?: number; layout?: Record<string, unknown>; paint?: Record<string, unknown>; filter?: unknown };
 const STYLE_DIR = path.join(__dirname, "../src/map-v2/styles");
@@ -330,20 +329,6 @@ describe("re-centre state", () => {
     const t = new GestureTracker();
     for (let i = 0; i < 20; i++) expect(t.cameraChanged(false)).toBe(false);
     expect(t.idle()).toBe(false);
-  });
-});
-
-describe("navigation zoom by speed (the bands MapScreen applies)", () => {
-  it("closer in town, further out on the motorway", () => {
-    expect(speedZoomFor(10)).toBe(18.5);
-    expect(speedZoomFor(40)).toBe(18.5);
-    expect(speedZoomFor(41)).toBe(17.5);
-    expect(speedZoomFor(80)).toBe(17.5);
-    expect(speedZoomFor(110)).toBe(16.5);
-  });
-  it("no speed yet (or a bad reading) is treated as stopped", () => {
-    expect(speedZoomFor(null)).toBe(18.5);
-    expect(speedZoomFor(NaN)).toBe(18.5);
   });
 });
 

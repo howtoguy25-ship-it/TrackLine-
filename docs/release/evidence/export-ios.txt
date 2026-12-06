@@ -1,0 +1,14 @@
+$ npx expo export --platform ios
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Zocial.ttf (26KB)
+node_modules/@react-navigation/elements/src/assets/back-icon-mask.png (913B)
+node_modules/@react-navigation/elements/src/assets/back-icon.png (5 variations | 528B)
+node_modules/@rnmapbox/maps/lib/module/assets/heading.png (3 variations | 450B)
+
+› ios bundles (1):
+_expo/static/js/ios/AppEntry-e3a1731b7bde43d1d456514de2be632b.hbc (15MB)
+
+› Files (1):
+metadata.json (13KB)
+
+Exported: /tmp/claude-0/-home-user-TrackLine-/dad0fb04-7c6c-5261-8031-b44f79d20bcc/scratchpad/export-ios
+exit=0
