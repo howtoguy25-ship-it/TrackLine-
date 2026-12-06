@@ -145,7 +145,10 @@ module.exports = {
         // titles/times/locations to show upcoming drives, never writes/modifies calendar data.
         NSCalendarsUsageDescription:
           "TrackLine can read your calendar to show upcoming events with a location, so you can plan a drive to them.",
-        UIBackgroundModes: ["audio", "location", "fetch"],
+        // audio: spoken directions over other apps and with the screen off. location: turn-by-turn
+        // keeps going while navigating (location/navBackgroundLocation.ts). expo-task-manager's
+        // plugin adds "fetch" itself (it needs it for the task); nothing else of ours uses it.
+        UIBackgroundModes: ["audio", "location"],
         // App only uses standard HTTPS/TLS (Firebase, Google Maps, AdMob) -- no custom
         // encryption -- so it qualifies as exempt. Declaring this here answers Apple's
         // export-compliance question automatically on every build/submit instead of
@@ -210,6 +213,9 @@ module.exports = {
         {
           locationAlwaysAndWhenInUsePermission:
             LOCATION_ALWAYS_TEXT,
+          // Navigation keeps its fixes with the screen off (location/navBackgroundLocation.ts).
+          isIosBackgroundLocationEnabled: true,
+          isAndroidForegroundServiceEnabled: true,
         },
       ],
       [

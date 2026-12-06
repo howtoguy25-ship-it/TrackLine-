@@ -115,6 +115,7 @@ import { VisibilitySheet } from "@/screens/VisibilitySheet";
 import { GhostModeExplainerModal, hasSeenGhostModeExplainer, markGhostModeExplainerSeen } from "@/components/GhostModeExplainerModal";
 import { SafetyNoticeModal, hasAcceptedSafetyNotice, markSafetyNoticeAccepted } from "@/components/SafetyNoticeModal";
 import { askIfMoving } from "@/safety/passengerCheck";
+import { startNavBackgroundLocation, stopNavBackgroundLocation } from "@/location/navBackgroundLocation";
 import { useAutoGhostMode, autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 import { RouteDirectionsSheet } from "@/screens/RouteDirectionsSheet";
 import { activeRowIndex, directionsRows } from "@/nav/directionsRows";
@@ -542,6 +543,16 @@ export function MapScreen() {
   useEffect(() => {
     routeRef.current = route;
   }, [route]);
+  // Turn-by-turn with the screen locked: background location only while a drive is on
+  // (location/navBackgroundLocation.ts), stopped when it ends or this screen goes away.
+  const driving = !!route;
+  useEffect(() => {
+    if (!driving) return;
+    void startNavBackgroundLocation();
+    return () => {
+      void stopNavBackgroundLocation();
+    };
+  }, [driving]);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   // Real, explicit request: the headline ETA/arrival-time must keep syncing with LIVE traffic
   // for as long as a trip is active, not just reflect whatever Google returned once at route

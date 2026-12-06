@@ -29,6 +29,8 @@ import { setRubikReady } from "@/theme/typography";
 import { TouchDebugRoot } from "@/debug/TouchDebugRoot";
 import * as SplashScreen from "expo-splash-screen";
 import { env } from "@/config/env";
+// Defines the background navigation location task at load, as expo-task-manager requires.
+import "@/location/navBackgroundLocation";
 
 // Installed at module scope so it's active as early as this file is ever imported/evaluated
 // -- before any provider or component below even mounts. See crashReporter.ts for why this

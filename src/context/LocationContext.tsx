@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 import * as Location from "expo-location";
 import { isGpsReplayActive, subscribeGpsReplay, subscribeGpsReplayActiveChange, type ReplayFix } from "@/dev/gpsReplay";
 import { askPermission, answered } from "@/services/permissionQueue";
+import { subscribeNavBackgroundLocation } from "@/location/navBackgroundLocation";
 
 interface LocationContextValue {
   location: Location.LocationObject | null;
@@ -76,6 +77,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     if (!__DEV__) return;
     return subscribeGpsReplayActiveChange(setReplayActive);
   }, []);
+
+  // In the background, fixes come from the navigation task (navBackgroundLocation.ts): the
+  // watch below gets none there on iOS. In front, the watch is the source.
+  useEffect(() => {
+    if (foreground) return;
+    return subscribeNavBackgroundLocation((loc) => setLocation(loc));
+  }, [foreground]);
 
   useEffect(() => {
     if (DIAGNOSTIC_DISABLE_LOCATION_WATCH) return;
