@@ -33,8 +33,14 @@ const ENTRIES: LicenseEntry[] = [
   {
     name: "Transport for NSW Open Data",
     license: "Creative Commons Attribution 4.0 (CC BY 4.0)",
-    description: "Live traffic camera images and live public-transit vehicle positions (NSW only).",
+    description: "NSW only: live traffic camera images, Live Traffic hazards (incidents, roadworks, closures), official school zones, and real-time times for public transport trips.",
     url: "https://opendata.transport.nsw.gov.au/datalicence",
+  },
+  {
+    name: "NSW FuelCheck (NSW Government Fuel API)",
+    license: "© State of New South Wales, used under the NSW Government API terms",
+    description: "Live fuel prices at NSW service stations.",
+    url: "https://api.nsw.gov.au",
   },
   {
     name: "Mapbox",

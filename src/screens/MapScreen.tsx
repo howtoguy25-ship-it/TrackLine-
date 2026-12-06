@@ -113,6 +113,8 @@ import { MapToolsSheet } from "@/screens/MapToolsSheet";
 import { SoundSheet } from "@/screens/SoundSheet";
 import { VisibilitySheet } from "@/screens/VisibilitySheet";
 import { GhostModeExplainerModal, hasSeenGhostModeExplainer, markGhostModeExplainerSeen } from "@/components/GhostModeExplainerModal";
+import { SafetyNoticeModal, hasAcceptedSafetyNotice, markSafetyNoticeAccepted } from "@/components/SafetyNoticeModal";
+import { askIfMoving } from "@/safety/passengerCheck";
 import { useAutoGhostMode, autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 import { RouteDirectionsSheet } from "@/screens/RouteDirectionsSheet";
 import { activeRowIndex, directionsRows } from "@/nav/directionsRows";
@@ -1511,7 +1513,7 @@ export function MapScreen() {
   // the bottom safe area -- so the map view is that much shorter than the screen.
   // Hidden on the route-selection screen and during navigation (as asked), and on the place
   // page, whose own sheet and "View routes" button take the whole bottom of the screen.
-  const bannerShown = shouldShowBanner({ navigating: !!route, choosingRoute: !!pendingDestination, placePageOpen: !!placePage });
+  const bannerShown = shouldShowBanner({ navigating: !!route, choosingRoute: !!pendingDestination, placePageOpen: !!placePage, adsOff: env.ads.bannerMode === "off" });
   const bannerHeight = useBannerHeight();
   const bannerAreaHeight = bannerShown ? bannerHeight + insets.bottom : 0;
   const mapAreaHeight = windowHeight - bannerAreaHeight;
@@ -2357,8 +2359,18 @@ export function MapScreen() {
   // settings.visibility already defaults to "ghost" (see services/settings.ts) for every
   // install, so this is purely informational and shown once ever -- see
   // GhostModeExplainerModal.tsx's own comment for the exact gating.
+  // The driving-safety notice (release gate §6) comes first, once; the explainer follows it.
   const [ghostExplainerVisible, setGhostExplainerVisible] = useState(false);
+  const [safetyNoticeVisible, setSafetyNoticeVisible] = useState(false);
   useEffect(() => {
+    Promise.all([hasAcceptedSafetyNotice(), hasSeenGhostModeExplainer()]).then(([accepted, seen]) => {
+      if (!accepted) setSafetyNoticeVisible(true);
+      else if (!seen) setGhostExplainerVisible(true);
+    });
+  }, []);
+  const acceptSafetyNotice = useCallback(() => {
+    setSafetyNoticeVisible(false);
+    markSafetyNoticeAccepted();
     hasSeenGhostModeExplainer().then((seen) => {
       if (!seen) setGhostExplainerVisible(true);
     });
@@ -5128,15 +5140,18 @@ export function MapScreen() {
       live = false;
     };
   }, [reporting]);
-  const openAlertTypePicker = useCallback(() => {
+  const openAlertTypePicker = useCallback(async () => {
     // Suspended: the report button explains when reporting is back, with Appeal.
     if (reportingRef.current.suspendedUntilMs > Date.now()) {
       setPausedCardOpen(true);
       return;
     }
+    // Moving: reporting is for passengers (safety/passengerCheck.ts).
+    if (!(await askIfMoving(currentSpeedKmhRef.current))) return;
     gridOpenedAtRef.current = Date.now();
     reportSheetRef.current?.expand();
-  }, [reportingRef]);
+  }, [reportingRef, currentSpeedKmhRef]);
+  const canTypeWhileMoving = useCallback(() => askIfMoving(currentSpeedKmhRef.current), [currentSpeedKmhRef]);
 
   // The new "..." options sheet's own rows (see NavOptionsSheet) -- each just closes that
   // sheet first, then hands off to the exact same handler the old actions row used, no new
@@ -7334,6 +7349,7 @@ export function MapScreen() {
             onDestinationSelected={onDestinationSelected}
             onFindNearestStation={onFindNearestStation}
             findingNearestStation={findingNearestStation}
+            canType={canTypeWhileMoving}
             onFindRestaurants={onFindRestaurants}
             onFindHotels={onFindHotels}
             onFindPetrol={onFindPetrol}
@@ -8427,6 +8443,8 @@ export function MapScreen() {
           navigation.navigate("Settings", { category: "privacy" });
         }}
       />
+
+      <SafetyNoticeModal visible={safetyNoticeVisible} onAccept={acceptSafetyNotice} />
 
       <GhostModeExplainerModal
         visible={ghostExplainerVisible}

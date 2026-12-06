@@ -1,5 +1,6 @@
 import { useFeature } from "@/remote/useAppConfig";
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useLatest } from "@/hooks/useLatest";
 import { Button, Chip } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { SharedValue } from "react-native-reanimated";
@@ -103,6 +104,11 @@ interface Props {
    * and go straight to routes through onDestinationSelected.
    */
   onPlaceChosen?: (place: PlaceDetails) => void;
+  /**
+   * Asked before the typing search opens. Resolves false when the driver is moving and says
+   * they're driving (safety/passengerCheck.ts); voice search isn't gated.
+   */
+  canType?: () => Promise<boolean>;
 }
 
 export interface WhereToSheetRef extends ThreeSnapBottomSheetRef {
@@ -134,6 +140,7 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
     onFindPetrol,
     onFindParking,
     onSheetChange,
+    canType,
   },
   ref
 ) {
@@ -263,7 +270,7 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
   }, []);
 
   /** Opens the full-screen search, for a destination or to fill a saved-place slot. */
-  const openSearch = useCallback((target: PickTarget = "route") => {
+  const openSearchNow = useCallback((target: PickTarget = "route") => {
     setActiveCategory(null);
     setPickTarget(target);
     setQuery("");
@@ -273,6 +280,17 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
     setSearchFailure(null);
     setSearchOpen(true);
   }, []);
+  const canTypeRef = useLatest(canType);
+  const openSearch = useCallback(
+    (target: PickTarget = "route") => {
+      const check = canTypeRef.current;
+      if (!check) return openSearchNow(target);
+      void check().then((ok) => {
+        if (ok) openSearchNow(target);
+      });
+    },
+    [openSearchNow, canTypeRef]
+  );
 
   // The sheet itself, plus a way for the map to reopen the search screen.
   const sheetRef = useRef<ThreeSnapBottomSheetRef>(null);

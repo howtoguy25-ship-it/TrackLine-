@@ -160,7 +160,7 @@ export function SettingsScreen() {
   const onDeleteAccount = useCallback(() => {
     Alert.alert(
       "Delete account?",
-      "This permanently deletes your signed-in account. This can't be undone.",
+      "This permanently deletes your account and everything stored with it: saved places, planned drives, reports, photos, voice clips and vehicle checks. This can't be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -1192,7 +1192,10 @@ export function SettingsScreen() {
         />
         <SettingsRow icon="code-slash" meaning="account" title="Build" subtitle={getBuildStamp()} testID="build-stamp" />
         <SettingsRow icon="map" meaning="map" title="Map engine" subtitle={mapEngineLine()} testID="map-engine" />
-        <SettingsRow icon="construct" meaning="account" title="Diagnostics" subtitle="Map, routing and server checks" onPress={() => navigation.navigate("Diagnostics")} testID="open-diagnostics" />
+        {/* Release gate §6: no debug pages in the store app; the owner and dev builds keep it. */}
+        {isOwner || __DEV__ ? (
+          <SettingsRow icon="construct" meaning="account" title="Diagnostics" subtitle="Map, routing and server checks" onPress={() => navigation.navigate("Diagnostics")} testID="open-diagnostics" />
+        ) : null}
         <SettingsRow icon="file-certificate" meaning="account" title="Licences and attributions" onPress={() => navigation.navigate("Licenses")} testID="open-licences" />
         {env.firebase.projectId ? (
           <SettingsRow

@@ -7,6 +7,7 @@
 //   accountRecovery helpTicket inboxEvent recordTrip
 // Background: deliverSms, sendScheduledCampaigns, applyContactChanges, runPendingDeletions,
 //   snapshotDailyStats, countNewAccount (guest -> account links: deviceSessions.linkedAt, set by the app)
+const { getStorage } = require("firebase-admin/storage");
 const { makeStaffSection, BadInput } = require("./staff");
 const { usersOps, deleteUserNow } = require("./users");
 const { messagesOps, sendCampaign, recordInboxEvent, deliverToUser } = require("./messages");
@@ -184,7 +185,7 @@ function register(deps) {
     const due = await db.collection("pendingDeletions").where("executeAtMs", "<=", Date.now()).limit(50).get();
     for (const d of due.docs) {
       try {
-        await deleteUserNow(db, getAuth(), d.id);
+        await deleteUserNow(db, getAuth(), d.id, getStorage().bucket());
         await d.ref.delete();
         const reqs = await db.collection("dataRequests").where("uid", "==", d.id).where("kind", "==", "delete").get();
         for (const r of reqs.docs) await r.ref.update({ status: "completed", completedAtMs: Date.now() });
@@ -216,6 +217,20 @@ function register(deps) {
       const day = dayKey(Date.now());
       const field = user.providerData && user.providerData.length ? "newAccounts" : "newGuests";
       await db.doc(`statsDaily/${day}`).set({ day, [field]: FieldValue.increment(1) }, { merge: true });
+    });
+
+    // Release gate §6 (App Store 5.1.1(v)): any deleted account -- from the app's Settings >
+    // Delete account, the admin dashboard, or the Firebase console -- loses its data too. The app
+    // only deletes the login (deleteUser in src/services/firebase.ts); this does the rest.
+    out.purgeDeletedUser = authV1.user().onDelete(async (user) => {
+      const db = getFirestore();
+      try {
+        await deleteUserNow(db, null, user.uid, getStorage().bucket());
+        await db.doc(`pendingDeletions/${user.uid}`).delete();
+      } catch (err) {
+        await logOpsError(db, "purgeDeletedUser", err);
+        throw err;
+      }
     });
   }
 

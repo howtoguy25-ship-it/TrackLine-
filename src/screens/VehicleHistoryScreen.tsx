@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { useVehicleCheckAvailable } from "@/hooks/useVehicleCheckAvailable";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { View, Pressable, StyleSheet, FlatList, Alert, Image } from "react-native";
@@ -41,6 +42,8 @@ function speedLabel(entry: VehicleHistoryEntry): string | null {
 // never seen by the camera at all.
 export function VehicleHistoryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  // Release gate: opening a plate (or a manual check) needs Vehicle check to be on sale.
+  const vehicleCheckOn = useVehicleCheckAvailable();
   const [entries, setEntries] = useState<VehicleHistoryEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   // Real, explicit request: a "Select" mode toggle (checkboxes per row, Select All/Deselect
@@ -183,13 +186,16 @@ export function VehicleHistoryScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.topRow}>
-        <Button
-          variant="primary"
-          icon="add-circle"
-          label="Enter a plate manually"
-          onPress={() => navigation.navigate("VehicleCheck", undefined)}
-          fullWidth
-        />
+        {vehicleCheckOn ? (
+          <Button
+            variant="primary"
+            icon="add-circle"
+            label="Enter a plate manually"
+            onPress={() => navigation.navigate("VehicleCheck", undefined)}
+            fullWidth
+            testID="history-manual-check"
+          />
+        ) : null}
         {headerRight}
       </View>
 
@@ -227,7 +233,7 @@ export function VehicleHistoryScreen() {
             const row = (
               <Pressable
                 onPress={() =>
-                  selectMode ? toggleSelected(item.plate) : onOpenRevCheck(item)
+                  selectMode ? toggleSelected(item.plate) : vehicleCheckOn ? onOpenRevCheck(item) : undefined
                 }
                 onLongPress={() => (selectMode ? undefined : onLongPressRemove(item.plate))}
                 style={({ pressed }) => [styles.row, pressed && { opacity: pressedOpacity }]}

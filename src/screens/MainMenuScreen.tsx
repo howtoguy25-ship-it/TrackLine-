@@ -1,4 +1,3 @@
-import { useFeature } from "@/remote/useAppConfig";
 import { useLocation } from "@/context/LocationContext";
 import { Button, Chip } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -18,8 +17,7 @@ import { Tracky } from "@/components/trackys/Tracky";
 import { useTrackyAppearance } from "@/hooks/useTrackyAppearance";
 import { subscribeVisibleAlerts, getInboxLastViewedAt } from "@/services/alerts";
 import type { AlertDoc } from "@/types/alert";
-import { getVehicleCheckInfo } from "@/services/vehicleCheck";
-import { isOwnerEmail } from "@/config/admin";
+import { useVehicleCheckAvailable } from "@/hooks/useVehicleCheckAvailable";
 import {
   getUpcomingEventsWithLocation,
   getCalendarPermissionStatus,
@@ -41,25 +39,13 @@ export function MainMenuScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { settings } = useSettings();
-  const vehicleCheckOn = useFeature("vehicleCheck");
   const isSignedIn = !!user && !user.isAnonymous;
   const isGhostMode = settings.visibility === "ghost";
   const appearance = useTrackyAppearance(isGhostMode);
   const firstName = (user?.displayName ?? "").split(" ")[0];
 
-  // Vehicle check is listed only once it's on sale (every provider keyed on the server); the
-  // owner and development builds always see it, to test it.
-  const [vehicleCheckOnSale, setVehicleCheckOnSale] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    getVehicleCheckInfo()
-      .then((i) => !cancelled && setVehicleCheckOnSale(i.available))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const showVehicleCheck = vehicleCheckOnSale || isOwnerEmail(user?.email) || __DEV__;
+  // Vehicle check is listed only once it's on sale (one rule for every entry point).
+  const showVehicleCheck = useVehicleCheckAvailable();
 
   // Other visible drivers near here, from the live presence feed (the same one that draws them
   // on the map). Not listened to at all when the driver has switched Trackys off.
@@ -226,7 +212,7 @@ export function MainMenuScreen() {
           label="Dashcam (AI vehicle detection)"
           onPress={() => navigation.navigate("VehicleDetection")}
         />
-        {showVehicleCheck && vehicleCheckOn && (
+        {showVehicleCheck && (
           <MenuRow icon="car-search" label="Vehicle check" onPress={() => navigation.navigate("VehicleCheck", undefined)} />
         )}
         <MenuRow

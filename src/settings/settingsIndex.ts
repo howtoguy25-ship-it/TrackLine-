@@ -12,6 +12,8 @@ export interface SettingsIndexEntry {
   title: string;
   category: SettingsCategory;
   keywords?: string[];
+  /** Only for the owner and development builds (not in the store app's search). */
+  ownerOnly?: boolean;
 }
 
 export const SETTINGS_INDEX: SettingsIndexEntry[] = [
@@ -78,7 +80,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   // About
   { title: "Build", category: "about", keywords: ["version", "commit"] },
   { title: "Map engine", category: "about", keywords: ["mapbox"] },
-  { title: "Diagnostics", category: "about", keywords: ["debug", "not working", "token"] },
+  { title: "Diagnostics", category: "about", keywords: ["debug", "not working", "token"], ownerOnly: true },
   { title: "Licences and attributions", category: "about", keywords: ["licenses", "open source", "credits"] },
   { title: "Privacy policy", category: "about", keywords: ["privacy", "data"] },
 ];
@@ -86,7 +88,8 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Settings matching what was typed: title matches first, then keyword matches. */
-export function searchSettings(query: string, index: SettingsIndexEntry[] = SETTINGS_INDEX): SettingsIndexEntry[] {
+export function searchSettings(query: string, index: SettingsIndexEntry[] = SETTINGS_INDEX, opts: { owner?: boolean } = {}): SettingsIndexEntry[] {
+  if (!opts.owner) index = index.filter((e) => !e.ownerOnly);
   const q = norm(query);
   if (!q) return [];
   const scored: { e: SettingsIndexEntry; score: number }[] = [];

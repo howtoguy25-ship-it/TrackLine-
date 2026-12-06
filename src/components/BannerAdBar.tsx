@@ -49,7 +49,9 @@ export function useBannerHeight(): number {
  * selection, not on the place page (whose own sheet and "View routes" button fill the bottom).
  * The map screen uses this one rule both to draw the banner and to size the map above it.
  */
-export function shouldShowBanner(state: { navigating: boolean; choosingRoute: boolean; placePageOpen: boolean }): boolean {
+export function shouldShowBanner(state: { navigating: boolean; choosingRoute: boolean; placePageOpen: boolean; adsOff?: boolean }): boolean {
+  // Release gate §6: never in a store build without real ad IDs (no test ads in the store).
+  if (state.adsOff) return false;
   return !state.navigating && !state.choosingRoute && !state.placePageOpen;
 }
 

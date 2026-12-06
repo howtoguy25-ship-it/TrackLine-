@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { TestIds } from "react-native-google-mobile-ads";
+import { adsMode } from "@/ads/adsMode";
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string | undefined>;
 
@@ -36,6 +37,17 @@ export const env = {
     appOpenUnitId:
       (Platform.OS === "android" ? extra.admobAppOpenAndroidUnitId : extra.admobAppOpenIosUnitId) ||
       TestIds.APP_OPEN,
+    // Release gate §6: "off" in a store build without real AdMob IDs (never test ads in the store).
+    bannerMode: adsMode({
+      buildProfile: extra.buildProfile,
+      appIdSet: !!(Platform.OS === "android" ? extra.admobAndroidAppIdSet : extra.admobIosAppIdSet),
+      unitId: Platform.OS === "android" ? extra.admobBannerAndroidUnitId : extra.admobBannerIosUnitId,
+    }),
+    appOpenMode: adsMode({
+      buildProfile: extra.buildProfile,
+      appIdSet: !!(Platform.OS === "android" ? extra.admobAndroidAppIdSet : extra.admobIosAppIdSet),
+      unitId: Platform.OS === "android" ? extra.admobAppOpenAndroidUnitId : extra.admobAppOpenIosUnitId,
+    }),
   },
   // Optional -- Sentry.init() below is a no-op without this, so an empty string here just
   // means crash reporting stays Firestore-only rather than breaking anything.

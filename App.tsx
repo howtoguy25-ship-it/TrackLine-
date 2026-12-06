@@ -28,6 +28,7 @@ import { Rubik_700Bold } from "@expo-google-fonts/rubik/700Bold";
 import { setRubikReady } from "@/theme/typography";
 import { TouchDebugRoot } from "@/debug/TouchDebugRoot";
 import * as SplashScreen from "expo-splash-screen";
+import { env } from "@/config/env";
 
 // Installed at module scope so it's active as early as this file is ever imported/evaluated
 // -- before any provider or component below even mounts. See crashReporter.ts for why this
@@ -131,7 +132,7 @@ function App() {
           <SettingsProvider>
             <LocationProvider>
               <StatusBar style="dark" />
-              {!DIAGNOSTIC_DISABLE_APP_OPEN_AD && (
+              {!DIAGNOSTIC_DISABLE_APP_OPEN_AD && env.ads.appOpenMode !== "off" && (
                 <AdsErrorBoundary>
                   <AppOpenAdManager />
                 </AdsErrorBoundary>

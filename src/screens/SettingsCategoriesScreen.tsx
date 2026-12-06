@@ -8,6 +8,7 @@ import { TextInput } from "@/components/AppText";
 import { Icon } from "@/components/ui/Icon";
 import type { RootStackParamList } from "@/navigation/RootNavigator";
 import { useSettings } from "@/context/SettingsContext";
+import { isOwnerEmail } from "@/config/admin";
 import { useAuth } from "@/context/AuthContext";
 import {
   CATEGORY_ORDER,
@@ -38,7 +39,8 @@ export function SettingsCategoriesScreen() {
   const { user } = useAuth();
   const c = useSettingsColours();
   const [query, setQuery] = useState("");
-  const results = useMemo(() => searchSettings(query), [query]);
+  const owner = isOwnerEmail(user?.email) || __DEV__;
+  const results = useMemo(() => searchSettings(query, undefined, { owner }), [query, owner]);
   const version = `Version ${Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "1.0.0"}${Application.nativeBuildVersion ? ` (build ${Application.nativeBuildVersion})` : ""}`;
   const ctx = { isGuest: !user || user.isAnonymous, signedInEmail: user?.email ?? null, version };
 
