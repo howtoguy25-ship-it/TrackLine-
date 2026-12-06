@@ -6,6 +6,11 @@ appId: com.trackline.navigate
     commands:
       - runFlow:
           when:
+            visible: "I understand"
+          commands:
+            - tapOn: "I understand"
+      - runFlow:
+          when:
             visible: "Stay hidden"
           commands:
             - tapOn: "Stay hidden"

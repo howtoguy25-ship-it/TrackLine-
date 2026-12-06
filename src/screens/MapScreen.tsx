@@ -4780,7 +4780,7 @@ export function MapScreen() {
     setTripDetails({ open: true, realtime: [], note: null });
     if (!r?.transitSummary) return;
     fetchTransitRealtime(r).then(({ configured, realtime }) =>
-      setTripDetails((t) => ({ ...t, realtime, note: configured ? null : "Times are the timetable: live times need the Transport for NSW key on the server." }))
+      setTripDetails((t) => ({ ...t, realtime, note: configured ? null : "Times are from the timetable." }))
     );
   }, [selectionRoutes, selectionIndex]);
 

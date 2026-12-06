@@ -1,0 +1,10 @@
+PASS  guest sign-in (anonymous, like first launch)  HTTP 200
+INFO  REV vehicle check on sale  HTTP 200 available=false 
+INFO  NSW FuelCheck prices  HTTP 200 configured=false stations=0 
+INFO  TfNSW public transport realtime  HTTP 200 configured=false 
+PASS  Firestore trafficNsw  HTTP 200 docs=1 current: incidents=0 configured=false checkedAt="1796217062708"
+PASS  Firestore schoolZoneTiles  HTTP 200 docs=50+
+PASS  Firestore schoolCalendars  HTTP 200 docs=1
+PASS  Firestore dataSources  HTTP 200 docs=1 schoolZones-AU-NSW:updatedAt=1796573827486
+INFO  Firestore communityRoadFeatures  HTTP 200 docs=0
+PASS  temporary guest deleted  HTTP 200

@@ -1,0 +1,109 @@
+# Release screens: one pass of the main screens, named PASS-NN-screen. Relaunching between
+# sections also shows the appearance setting surviving an app restart.
+appId: com.trackline.navigate
+---
+# Home, menu, settings
+- runFlow:
+    file: rs-launch.yml
+- takeScreenshot: ${PASS}-01-home
+- tapOn: "Menu.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${PASS}-02-menu
+- tapOn: "Settings"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${PASS}-03-settings
+- tapOn:
+    id: "settings-group-mapDisplay"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${PASS}-04-settings-map-display
+
+# About and licences
+- runFlow:
+    file: rs-launch.yml
+- tapOn: "Menu.*"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-group-about"
+    direction: DOWN
+- tapOn:
+    id: "settings-group-about"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${PASS}-05-about
+- scrollUntilVisible:
+    element:
+      id: "open-licences"
+    direction: DOWN
+- tapOn:
+    id: "open-licences"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${PASS}-06-licences
+
+# Search, place page, routes, driving, trip sheet (real Google / Mapbox data)
+- runFlow:
+    file: rs-launch.yml
+- tapOn: "Where to\\?.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: "Bunnings Bankstown"
+- extendedWaitUntil:
+    visible: "Bunnings.*"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- hideKeyboard
+- takeScreenshot: ${PASS}-07-search
+- tapOn:
+    text: "Bunnings.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "View routes"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PASS}-08-place-page
+- tapOn: "View routes"
+- extendedWaitUntil:
+    visible: "Go now"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PASS}-09-routes
+- tapOn: "Go now"
+- extendedWaitUntil:
+    visible:
+      id: "nav-eta"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PASS}-10-driving
+- tapOn:
+    id: "nav-eta"
+- extendedWaitUntil:
+    visible:
+      id: "eta-sheet-progress"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${PASS}-11-trip-sheet
+# Stop sits below the fold on taller sheets (Pro Max): scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "eta-sheet-stop"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "eta-sheet-stop"
+- runFlow:
+    when:
+      visible: "End"
+    commands:
+      - tapOn: "End"

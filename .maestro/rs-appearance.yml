@@ -1,0 +1,15 @@
+# Release screens: Menu > Map display > Appearance = MODE (light / dark). Stored in settings.
+appId: com.trackline.navigate
+---
+- runFlow:
+    file: rs-launch.yml
+- tapOn: "Menu.*"
+- tapOn: "Map display"
+- scrollUntilVisible:
+    element:
+      id: "appearance-${MODE}"
+    direction: DOWN
+- tapOn:
+    id: "appearance-${MODE}"
+- waitForAnimationToEnd:
+    timeout: 2000

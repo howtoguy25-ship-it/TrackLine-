@@ -560,7 +560,7 @@ export function MapErrorBanner({ text }: { text: string }) {
       <View style={styles.banner} accessibilityRole="alert" testID="map-error-banner">
         <Text style={styles.bannerTitle}>{"Map can't load"}</Text>
         <Text style={styles.bannerText}>{text}</Text>
-        <Text style={styles.bannerHint}>Routes still work. Settings › About › Diagnostics shows the details.</Text>
+        <Text style={styles.bannerHint}>Routes still work. Close and reopen TrackLine to try loading the map again.</Text>
       </View>
     </View>
   );

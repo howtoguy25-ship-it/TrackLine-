@@ -1,0 +1,877 @@
+# npx jest __tests__/presses --verbose  (2026-12-06T23:22:07Z, commit 0518675 + working tree)
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+      3 | // the server's 30-minute traffic re-check moves a leave time), so the alert follows the latest
+      4 | // prediction. The server sends the 30-minute heads-up push; this is the at-the-time alert.
+    > 5 | import * as Notifications from "expo-notifications";
+        | ^
+      6 | import type { PlannedDrive } from "@/travel/plannedDrives";
+      7 | import { formatArrivalClock } from "@/utils/navFormat";
+      8 |
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+      4 | // Live Activity); without notification permission nothing is shown (never an error).
+      5 | import { Platform } from "react-native";
+    > 6 | import * as Notifications from "expo-notifications";
+        | ^
+      7 | import { askPermission } from "@/services/permissionQueue";
+      8 |
+      9 | export const NAV_NOTIFICATION_ID = "trackline-navigation";
+PASS __tests__/presses/homeScreen.test.tsx
+  home screen (the real MapScreen)
+    ✓ has exactly one re-centre button, and it's hidden until the map is panned away (239 ms)
+    ✓ has no Map tools button (115 ms)
+    ✓ has no current-address row in the sheet (132 ms)
+    ✓ shows the Where to? field (with mic) and the Home / Work / New chips (118 ms)
+    ✓ keeps the category chips out of the sheet (they live in the search screen) (103 ms)
+    ✓ the floating Menu, Sound and Report buttons are there (59 ms)
+    ✓ draws the TrackLine Light map, not satellite (62 ms)
+    ✓ an existing user who had satellite saved is moved to the light map once
+  dark map theme
+    ✓ the Where to? sheet goes dark with the map: no light surfaces or dark-on-light text left in it (62 ms)
+    ✓ the floating map buttons turn dark grey with white icons (66 ms)
+  ad bar
+    ✓ is a 50pt banner sitting on the safe-area edge: padding is exactly the safe area, white, no extra height (2 ms)
+    ✓ no black anywhere around the ad (the 'black bars') (fix pass 7; fix pass 8: standard 320x50, no black fill)
+    ✓ shows on the plain home map (62 ms)
+    ✓ is hidden while navigating, choosing a route, or on the place page (1 ms)
+    [press-through] pressed 157 buttons across 23 screens
+PASS __tests__/presses/everyScreen.test.tsx
+  every screen: renders, and every button does something
+    ✓ Diagnostics (831 ms)
+    ✓ Licences (39 ms)
+    ✓ Inbox (556 ms)
+    ✓ Plan a drive (158 ms)
+    ✓ Help (10 ms)
+    ✓ Contact support (12 ms)
+    ✓ Tracky profile (567 ms)
+    ✓ Vehicle check (66 ms)
+    ✓ Sign in (50 ms)
+    ✓ Account recovery (25 ms)
+    ✓ Phone sign in (4 ms)
+    ✓ Offline maps (12 ms)
+    ✓ Points (21 ms)
+    ✓ Trip history (42 ms)
+    ✓ My reports (34 ms)
+    ✓ Settings choice (10 ms)
+    ✓ Tracky customizer (140 ms)
+    ✓ Vehicle history (124 ms)
+    ✓ Reports settings (113 ms)
+    ✓ Report item settings (6 ms)
+    ✓ REV check (77 ms)
+    ✓ Voice picker (135 ms)
+    ✓ Record voice (81 ms)
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+ReferenceError: You are trying to `import` a file after the Jest environment has been torn down. From __tests__/presses/everyScreen.test.tsx.
+      221 |   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      222 |   // No AppState (a test environment, or very early start-up): treat the app as in front.
+    > 223 |   isActive: () => !AppState || AppState.currentState == null || AppState.currentState === "active",
+          |                    ^
+      224 |   whenActive: () =>
+      225 |     new Promise((resolve) => {
+      226 |       if (!AppState || AppState.currentState == null || AppState.currentState === "active") return resolve();
+PASS __tests__/presses/menu.test.tsx
+  Main menu rows
+    ✓ Plan a drive opens PlanADrive (65 ms)
+    ✓ Sign in opens SignIn (59 ms)
+    ✓ Inbox opens Inbox (55 ms)
+    ✓ Settings opens SettingsCategories (56 ms)
+    ✓ Help opens Help (67 ms)
+    ✓ Visible to other drivers. Tap to change opens Settings (66 ms)
+    ✓ Dashcam (AI vehicle detection) opens VehicleDetection (104 ms)
+    ✓ Map display opens Settings (34 ms)
+    ✓ View profile opens the Tracky profile (42 ms)
+    ✓ Invite a friend opens the share sheet (36 ms)
+    ✓ when signed in, the account row opens Account settings (37 ms)
+    ✓ Close goes back to the map (33 ms)
+  Vehicle check row
+    ✓ is hidden in production while the full check isn't on sale (20 ms)
+    ✓ appears once it's on sale and opens the vehicle check (29 ms)
+  console.error
+    You seem to have overlapping act() calls, this is not supported. Be sure to await previous act() calls before making a new one.
+  console.error
+    You seem to have overlapping act() calls, this is not supported. Be sure to await previous act() calls before making a new one.
+PASS __tests__/presses/routeSelection.test.tsx
+  Route screen top card
+    ✓ every control calls its action (33 ms)
+  Avoid sheet
+    ✓ switching Toll roads on reports it; unsupported options can't be switched (12 ms)
+    ✓ Done closes it (6 ms)
+  Travel mode sheet
+    ✓ picking Bike reports bike; times show under each mode (29 ms)
+    ✓ an unavailable mode is greyed with its reason and can't be picked (16 ms)
+    ✓ Ferry appears only when a real option has a ferry (43 ms)
+  Route screen bottom sheet
+    ✓ Go now starts navigation; Leave later opens planning (27 ms)
+    ✓ pulled up, tapping a route row selects it, and Add a stop works (11 ms)
+    ✓ buttons are disabled while routes are loading (3 ms)
+    ✓ the Go now countdown starts navigation by itself after 10 s (3 ms)
+  with the map in its Dark theme
+    ✓ the top card and the bottom sheet have no light surfaces or dark-on-light text left (12 ms)
+PASS __tests__/presses/settings.test.tsx
+  Settings home
+    ✓ Account opens its settings (58 ms)
+    ✓ Privacy & visibility opens its settings (29 ms)
+    ✓ Map display opens its settings (32 ms)
+    ✓ Map information & overlays opens its settings (33 ms)
+    ✓ Navigation & voice opens its settings (40 ms)
+    ✓ Alerts & community opens its settings (39 ms)
+    ✓ Notifications opens its settings (21 ms)
+    ✓ Planned drives opens its settings (35 ms)
+    ✓ Vehicle & AI tools opens its settings (28 ms)
+    ✓ About opens its settings (22 ms)
+    ✓ each group shows how it's set now (32 ms)
+    ✓ search finds a setting by a word people use for it, and jumps to its row (38 ms)
+    ✓ no match says so instead of an empty page (45 ms)
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+PASS __tests__/presses/search.test.tsx
+  Search
+    ✓ the search field isn't mounted until the search is opened (nothing to steal focus) (79 ms)
+    ✓ tapping a search result opens that place (104 ms)
+    ✓ the Fuel chip runs its search (59 ms)
+    ✓ the Food chip runs its search (57 ms)
+    ✓ the Parking chip runs its search (56 ms)
+    ✓ the Hotels chip runs its search (47 ms)
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+PASS __tests__/presses/homeMapControls.test.tsx
+  Home map buttons
+    ✓ Menu calls onMenu (17 ms)
+    ✓ Compass: heading up. Tap for north up. calls onCompass (8 ms)
+    ✓ Audio player calls onAudioPlayer (8 ms)
+    ✓ Sound calls onSound (8 ms)
+    ✓ Report something on the road calls onReport (17 ms)
+    ✓ Re-centre on my location calls onRecenter (12 ms)
+    ✓ the buttons can't be tapped once the sheet is pulled above half height (9 ms)
+PASS __tests__/presses/smokeTest.test.ts (5.173 s)
+  smoke test: one screen
+    ✓ opens cleanly -> pass, and comes back (314 ms)
+    ✓ an error while it's up -> fail with the error (312 ms)
+    ✓ never opens -> fail, saying where it stayed (3019 ms)
+PASS __tests__/presses/wazeMatch4Buttons.test.tsx
+  driving screen buttons
+    ✓ right column: share drive, sound, voice; compass and re-centre (24 ms)
+    ✓ top bar: tap the bar = all directions; tap the manoeuvre = say it again (4 ms)
+    ✓ bottom bar: search, the arrival time (trip sheet), routes (8 ms)
+    ✓ the gauge's limit sign (tap) and the gauge (long press) open the speed-limit report (16 ms)
+    ✓ route bubbles are tappable: pressing one selects its route (1 ms)
+  trip sheet buttons
+    ✓ every one: gear, routes, each settings row, every Add a stop icon, Search, Send ETA, Show more, Stop, Continue (104 ms)
+    ✓ MapScreen wires each one to a real action (no empty handlers) (4 ms)
+  place page buttons
+    ✓ back, close, Save, Share, More (and its items), Add photo, See more parking, View routes (55 ms)
+  search along the route (from Add a stop)
+    ✓ every category tile and Cancel work; Hotels included (73 ms)
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+  console.error
+    You seem to have overlapping act() calls, this is not supported. Be sure to await previous act() calls before making a new one.
+  console.error
+    You seem to have overlapping act() calls, this is not supported. Be sure to await previous act() calls before making a new one.
+PASS __tests__/presses/routePreview.test.tsx
+  route preview, Waze-style
+    ✓ the top card is white over the light map (11 ms)
+    ✓ from Plan a drive the buttons are Edit drive / Go now; otherwise Leave later / Go now (15 ms)
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+PASS __tests__/presses/streetPill.test.tsx
+  placement at every phone width (320 / 375 / 390 / 430 pt)
+    ✓ 320pt: centred pill stays 12pt clear of the report button
+    ✓ 375pt: centred pill stays 12pt clear of the report button (1 ms)
+    ✓ 390pt: centred pill stays 12pt clear of the report button
+    ✓ 430pt: centred pill stays 12pt clear of the report button
+    ✓ sits 12pt above the sheet, as tall as the report button; the arrow is just above it
+    ✓ rides the sheet on exactly the report button's baseline (35 ms)
+  what it shows
+    ✓ the street name, in 22pt bold, shrinking to 16pt then cut with ... (10 ms)
+    ✓ no name known: no pill at all (never 'Unknown road') (12 ms)
+    ✓ stationary 10 s with real reports nearby: 'N reports around you'; zero reports: the street
+    ✓ hidden during navigation (no pill passed) -- the top card and banner take over (9 ms)
+  lookups
+    ✓ only after moving a few metres or turning, never while one is running (6 ms)
+PASS __tests__/presses/placePage.test.tsx
+  Place page buttons
+    ✓ View routes hands the place to route selection (27 ms)
+    ✓ Save adds it to saved places (17 ms)
+    ✓ Share opens the share sheet with a drive link (24 ms)
+    ✓ More opens the menu; its items do what they say (128 ms)
+    ✓ See more parking opens the parking list for this place (25 ms)
+    ✓ Back returns to the search; Close closes (28 ms)
+  Place page with the map in its Dark theme
+    ✓ has no light surfaces or dark-on-light text left (25 ms)
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+    [env] Missing "googlePlacesApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "googleDirectionsApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseApiKey". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAuthDomain". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseProjectId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseStorageBucket". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseMessagingSenderId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+    [env] Missing "firebaseAppId". Set it in your .env file (see .env.example) before shipping.
+       8 | function required(name: string, value: string | undefined): string {
+       9 |   if (!value) {
+         |             ^
+      11 |       `[env] Missing "${name}". Set it in your .env file (see .env.example) before shipping.`
+      12 |     );
+      13 |     return "";
+PASS __tests__/presses/wazeMatch.test.tsx
+  home map
+    ✓ no traffic legend pill anywhere on the map screen (3 ms)
+    ✓ no Front view pill and no floating loading spinner badges (4 ms)
+    ✓ Menu has no dashcam badge; there's one report button and it's a rounded square (15 ms)
+  navigation
+    ✓ top bar: full width from the top edge, big distance, street on one line, no eye/chevron/sentence (6 ms)
+    ✓ bottom bar: search · arrival time · routes; Overview is the routes button, nothing sits on the time (15 ms)
+    ✓ re-centre is no longer drawn by the bar (it's the bottom-left pill in NavMapControls) (4 ms)
+  speedometer
+    ✓ Waze-match 4 §5: the 44pt limit sign sits above-right of the 72pt gauge, overlapping its edge (17 ms)
+    expo-notifications: Android Push notifications (remote notifications) functionality provided by expo-notifications was removed from Expo Go with the release of SDK 53. Use a development build instead of Expo Go. Learn more at https://docs.expo.dev/develop/development-builds/introduction/.
+    > 1 | import * as Notifications from "expo-notifications";
+        | ^
+      2 | import Constants from "expo-constants";
+      3 | import { Platform } from "react-native";
+      4 | import { saveExpoPushToken } from "@/services/deviceSession";
+PASS __tests__/presses/alertCard.test.tsx
+  alert card text
+    ✓ distance: 'Here' under 20 m, metres, then one decimal of km (1 ms)
+    ✓ time ago and byline (1 ms)
+    ✓ road + suburb from a formatted address, without house number, state, postcode or country (1 ms)
+    ✓ official incidents use Transport for NSW's own category, place and advice (1 ms)
+    ✓ the spotlight sits where the camera puts the pin: the centre of the padded map
+  <AlertCard />
+    ✓ shows the type, live distance, place, note in quotes, byline and the real thanks count (10 ms)
+    ✓ the spec sizes: Rubik 400 34pt / 700 48pt / 500 20pt, 110pt icon with a 6pt white ring (4 ms)
+    ✓ leaves out lines it doesn't know rather than guessing (3 ms)
+    ✓ thumbs-up: works once, greyed out on your own report, none on official alerts (24 ms)
+    ✓ closes itself after 8 s without a touch; a touch restarts the clock (6 ms)
+    ✓ swipe up closes it; a tap opens the details (6 ms)
+    ✓ compact (navigation): smaller, no note, placed where it's told (under the instruction card) (4 ms)
+PASS __tests__/presses/wiring.test.ts
+  wired into the live app
+    ✓ entry -> App -> navigator -> Map screen (6 ms)
+    ✓ src/screens/MapScreen.tsx renders <TrackLineMap> (2 ms)
+    ✓ src/screens/MapScreen.tsx renders <MapboxLayers> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <HomeMapControls> (1 ms)
+    ✓ src/components/HomeMapControls.tsx renders <StreetPill>
+    ✓ src/screens/MapScreen.tsx renders <WhereToSheet> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <PlacePage> (4 ms)
+    ✓ src/screens/MapScreen.tsx renders <RouteSelectionTopCard> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <RouteSelectionSheet> (2 ms)
+    ✓ src/screens/MapScreen.tsx renders <AvoidSheet> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <TravelModeSheet> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <BannerAdBar> (1 ms)
+    ✓ src/screens/WhereToSheet.tsx renders <ThreeSnapBottomSheet>
+    ✓ src/components/HomeMapControls.tsx renders <FloatingButton>
+    ✓ src/screens/PlacePage.tsx renders <Button> (1 ms)
+    ✓ src/map-v2/MapboxLayers.tsx renders <UserArrow>
+    ✓ src/map-v2/MapboxLayers.tsx renders <PinLayer>
+    ✓ src/map-v2/MapboxLayers.tsx renders <PresenceLayerV2>
+    ✓ src/map-v2/MapboxLayers.tsx renders <RouteLine>
+    ✓ src/screens/SettingsScreen.tsx renders <TouchDebuggerRow>
+    ✓ src/components/NavigationInstructionCard.tsx renders <LaneStrip>
+    ✓ src/screens/MapScreen.tsx renders <ManoeuvreChip> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <JunctionViewCard> (1 ms)
+    ✓ src/screens/MapScreen.tsx renders <ExitLaneGuidance> (1 ms)
+    ✓ every screen's text goes through the Rubik wrapper, not react-native's Text (3 ms)
+  old home-screen pieces are gone
+    ✓ react-native-maps is not a dependency and not imported (6 ms)
+    ✓ the map screen doesn't render the Map tools sheet's old home buttons or the old button components (12 ms)
+  build stamp
+    ✓ shows version, build, commit and UTC build time
+    ✓ says when the JavaScript comes from a dev server or an update
+PASS __tests__/presses/routeOffline.test.tsx
+  offline start
+    ✓ a saved route shows the offline note and Go now still works (31 ms)
+PASS __tests__/presses/pressableScale.test.tsx
+  PressableScale
+    ✓ calls onPress (5 ms)
+    ✓ doesn't call onPress when disabled, and isn't stuck disabled otherwise (4 ms)
+    ✓ the touchable element carries the button's own size (2 ms)
+  touch debugger naming
+    ✓ names the most specific app component, skipping host views
+PASS __tests__/presses/navigationConfig.test.ts
+  modal stacking rule (iOS draws a pushed screen under a modal)
+    ✓ flags a push screen opened above a modal
+    ✓ is fine with modals on modals and plain push stacks
+  navigator configuration
+    ✓ the Main menu is an ordinary screen, not a modal (1 ms)
+    ✓ only the screens listed in modalStack.ts are modals (1 ms)
+    ✓ every navigate('X') in the app is a registered screen (14 ms)
+    ✓ a modal screen only opens other modals (or closes itself first) (1 ms)
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+Test Suites: 18 passed, 18 total
+Tests:       179 passed, 179 total
+Snapshots:   0 total
+Time:        7.052 s
+Ran all test suites matching /__tests__\/presses/i.

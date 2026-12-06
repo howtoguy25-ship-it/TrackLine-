@@ -1,0 +1,43 @@
+# Release gate §2: the text-fit flow on the gate's simulator build (commit 0518675), no rebuild.
+name: Release screens (text fit, re-run)
+
+jobs:
+  se:
+    name: iPhone SE
+    type: maestro
+    environment: production
+    params:
+      build_id: 3ccc70a6-e4a5-4826-a338-496217ea30c0
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone SE (3rd generation)'
+
+  iphone:
+    name: iPhone 16
+    type: maestro
+    environment: production
+    params:
+      build_id: 3ccc70a6-e4a5-4826-a338-496217ea30c0
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone 16'
+
+  promax:
+    name: iPhone 16 Pro Max
+    type: maestro
+    environment: production
+    params:
+      build_id: 3ccc70a6-e4a5-4826-a338-496217ea30c0
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone 16 Pro Max'
+
+  ipad:
+    name: iPad
+    type: maestro
+    environment: production
+    params:
+      build_id: 3ccc70a6-e4a5-4826-a338-496217ea30c0
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPad Pro 13-inch (M4)'

@@ -1,0 +1,41 @@
+# Release gate §2: text fit on every main screen, light / dark / largest Dynamic Type.
+# Run per device by .eas/workflows/release-screens.yml. Real data only.
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    file: rs-appearance.yml
+    env:
+      MODE: light
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-pass.yml
+    env:
+      PASS: light
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-appearance.yml
+    env:
+      MODE: dark
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-pass.yml
+    env:
+      PASS: dark
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-appearance.yml
+    env:
+      MODE: light
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-pass.yml
+    env:
+      PASS: largetext
+      CSIZE: UICTContentSizeCategoryAccessibilityXXXL

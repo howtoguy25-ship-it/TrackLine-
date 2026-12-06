@@ -1,3 +1,4 @@
+import { netFetch } from "@/services/netFetch";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "@/services/firebase";
@@ -146,7 +147,7 @@ export async function isRainingAt(location: LatLng): Promise<boolean> {
       lon: String(location.longitude),
       appid: env.openWeatherApiKey,
     });
-    const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?${params.toString()}`);
+    const res = await netFetch("weather", `https://api.openweathermap.org/data/2.5/weather?${params.toString()}`);
     if (!res.ok) return false;
     const json = await res.json();
     const weatherIds: number[] = (json.weather ?? []).map((w: any) => w.id);

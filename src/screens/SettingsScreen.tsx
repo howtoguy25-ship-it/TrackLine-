@@ -276,9 +276,9 @@ export function SettingsScreen() {
   // that quietly does nothing.
   const [trafficStatus, setTrafficStatus] = useState<TrafficSnapshot>(EMPTY_TRAFFIC_SNAPSHOT);
   useEffect(() => subscribeNswTraffic(setTrafficStatus), []);
-  const trafficHelp = !trafficStatus.configured
-    ? "Not set up yet. It needs a free Transport for NSW key on the server; nothing shows until then."
-    : trafficStatus.incidents.length === 0
+  // Only shown once the server is set up (see the Live traffic section).
+  const trafficHelp =
+    trafficStatus.incidents.length === 0
       ? "Connected to Transport for NSW. No current incidents reported."
       : `Crashes, heavy traffic, roadworks, floods and fires from Transport for NSW. ${trafficStatus.incidents.length} current across the state.`;
 
@@ -793,13 +793,17 @@ export function SettingsScreen() {
       </Section>
 
       <Section title="Live traffic (NSW)" visible={shouldShow("Live traffic (NSW)")} footer="From Transport for NSW, refreshed live. NSW only for now.">
-        <SettingsRow
-          icon="warning"
-          meaning="reports"
-          title="Traffic incidents"
-          subtitle={trafficHelp}
-          toggle={{ value: settings.showLiveTraffic, onValueChange: (v) => updateSettings({ showLiveTraffic: v }) }}
-        />
+        {/* Release gate §3: hidden until the server has its Transport for NSW key (it comes back
+            by itself once trafficNsw/current says configured), so no switch that does nothing. */}
+        {trafficStatus.configured ? (
+          <SettingsRow
+            icon="warning"
+            meaning="reports"
+            title="Traffic incidents"
+            subtitle={trafficHelp}
+            toggle={{ value: settings.showLiveTraffic, onValueChange: (v) => updateSettings({ showLiveTraffic: v }) }}
+          />
+        ) : null}
         <SettingsRow
           icon="cctv"
           meaning="reports"

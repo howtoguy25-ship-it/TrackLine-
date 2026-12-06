@@ -103,7 +103,7 @@ export function OfflineMapsScreen() {
           <SettingsNoteRow
             icon="cloud-offline"
             meaning="map"
-            text="Not available yet: offline maps need the Mapbox map, which this version can't load (Settings › About › Diagnostics shows why)."
+            text="Not available right now: offline maps need the map, which couldn't load on this phone. Close and reopen TrackLine to try again."
             testID="offline-unavailable"
           />
         </SettingsSection>

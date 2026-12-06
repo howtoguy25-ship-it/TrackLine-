@@ -1,3 +1,4 @@
+import { netFetch } from "@/services/netFetch";
 import React, { forwardRef, useCallback, useEffect, useMemo, useState } from "react";
 import { Button, FloatingButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -89,7 +90,8 @@ export const OsmMarkerSheet = forwardRef<BottomSheet, Props>(function OsmMarkerS
 
   const fetchPanoId = useCallback(async (loc: LatLng): Promise<string | null> => {
     try {
-      const res = await fetch(
+      const res = await netFetch(
+        "places",
         `https://maps.googleapis.com/maps/api/streetview/metadata?location=${loc.latitude},${loc.longitude}&key=${env.googlePlacesApiKey}`
       );
       const json = await res.json();

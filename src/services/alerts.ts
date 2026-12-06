@@ -21,6 +21,7 @@ import { encodeGeohash } from "@/utils/geo";
 import { classifyAuRegion } from "@/utils/auStates";
 import { ALERT_TTL_MS, type AlertDoc, type AlertType } from "@/types/alert";
 import { containsBlockedLanguage, clampToWordLimit } from "@/utils/commentFilter";
+import { CALL_TIMEOUT_MS } from "@/services/callable";
 
 const ALERTS_COLLECTION = "alerts";
 
@@ -102,7 +103,7 @@ async function callable<T>(name: string, data: unknown): Promise<T> {
   const { httpsCallable } = require("@firebase/functions") as typeof import("@firebase/functions");
   const { functions } = require("@/services/firebase") as typeof import("@/services/firebase");
   /* eslint-enable @typescript-eslint/no-require-imports */
-  const res = await httpsCallable(functions, name)(data);
+  const res = await httpsCallable(functions, name, { timeout: CALL_TIMEOUT_MS })(data);
   return res.data as T;
 }
 

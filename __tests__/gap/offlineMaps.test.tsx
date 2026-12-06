@@ -134,10 +134,10 @@ describe("Offline maps", () => {
     expect(screen.queryByTestId("offline-download")).toBeNull();
   });
 
-  it("no Mapbox in this version: says it's not available yet, and why", async () => {
+  it("no Mapbox on this phone: says it's not available and what to do", async () => {
     mockMapbox = null;
     await render(<OfflineMapsScreen />);
-    expect(screen.getByText(/Not available yet: offline maps need the Mapbox map/)).toBeTruthy();
+    expect(screen.getByText(/Not available right now: offline maps need the map/)).toBeTruthy();
     expect(screen.queryByTestId("offline-download")).toBeNull();
   });
 });
