@@ -26,8 +26,8 @@ Check the name is free in App Store Connect before you submit (names are unique 
 
 ### Promotional text (170)
 
-Live traffic routes, school zones and speed cameras across Australia, with a hands-free view
-made for the road. Invisible by default: Ghost mode is always on until you change it.
+Live traffic routes, school zones and speed cameras across Australia, on a driving screen made
+for the road. Private by default: other drivers only see you if you choose.
 
 ### Description (4000)
 
@@ -36,7 +36,7 @@ you about what's ahead: speed cameras, red-light cameras, school zones, police, 
 hazards reported by other drivers.
 
 ROUTES THAT KNOW THE TRAFFIC
-• Up to three routes with live drive times, tolls and the best one marked
+• Up to three routes with live drive times and tolls, the quickest marked
 • Turn-by-turn voice guidance with lane guidance and motorway signs
 • Leave later: see how long the drive takes at different times, and plan a drive for later
 • Add a stop along your route: fuel, food, coffee, parking, hotels or EV charging
@@ -55,7 +55,7 @@ PRIVATE BY DEFAULT
 
 MADE FOR DRIVING
 • A big, simple driving screen in light or dark
-• Search by voice, hands-free
+• Search by voice, without typing
 • Remember where you parked
 • Offline maps for the area around you
 
