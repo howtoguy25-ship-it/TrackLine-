@@ -1,14 +1,10 @@
-$ npx expo export --platform android
-node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Zocial.ttf (26KB)
+# npx expo export --platform android   (commit 6f363c6)
 node_modules/@react-navigation/elements/src/assets/back-icon-mask.png (913B)
 node_modules/@react-navigation/elements/src/assets/back-icon.png (5 variations | 148B)
 node_modules/@rnmapbox/maps/lib/module/assets/heading.png (3 variations | 450B)
-
 › android bundles (1):
-_expo/static/js/android/AppEntry-c38991dc7acabae4821f18cacaea4f9e.hbc (15MB)
-
+_expo/static/js/android/AppEntry-c833b125b9dc5e8871fc0e31a69bf0c5.hbc (15MB)
 › Files (1):
 metadata.json (13KB)
-
 Exported: /tmp/claude-0/-home-user-TrackLine-/dad0fb04-7c6c-5261-8031-b44f79d20bcc/scratchpad/export-android
-exit=0
+exit 0
