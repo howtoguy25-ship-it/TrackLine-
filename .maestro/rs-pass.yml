@@ -13,7 +13,6 @@ appId: com.trackline.navigate
 - scrollUntilVisible:
     element: "Settings"
     direction: DOWN
-    centerElement: true
 - tapOn: "Settings"
 - waitForAnimationToEnd:
     timeout: 2000
@@ -37,7 +36,6 @@ appId: com.trackline.navigate
 - scrollUntilVisible:
     element: "Settings"
     direction: DOWN
-    centerElement: true
 - tapOn: "Settings"
 - scrollUntilVisible:
     element:

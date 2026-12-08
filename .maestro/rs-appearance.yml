@@ -9,7 +9,6 @@ appId: com.trackline.navigate
 - scrollUntilVisible:
     element: "Map display"
     direction: DOWN
-    centerElement: true
 - tapOn: "Map display"
 - scrollUntilVisible:
     element:
