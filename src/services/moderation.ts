@@ -1,6 +1,7 @@
 // Admin moderation queue: fixed cameras / road features drivers reported, waiting for 3
 // confirmations or an admin's approval (firebase/functions/index.js moderationQueue,
 // moderateReport -- both refuse anyone who isn't an admin).
+import { CALL_TIMEOUT_MS } from "@/services/callable";
 export interface QueueItem {
   id: string;
   type: string;
@@ -19,7 +20,7 @@ async function call<T>(name: string, data: unknown): Promise<T> {
   const { httpsCallable } = require("@firebase/functions") as typeof import("@firebase/functions");
   const { functions } = require("@/services/firebase") as typeof import("@/services/firebase");
   /* eslint-enable @typescript-eslint/no-require-imports */
-  return (await httpsCallable(functions, name)(data)).data as T;
+  return (await httpsCallable(functions, name, { timeout: CALL_TIMEOUT_MS })(data)).data as T;
 }
 
 export async function getModerationQueue(): Promise<QueueItem[]> {

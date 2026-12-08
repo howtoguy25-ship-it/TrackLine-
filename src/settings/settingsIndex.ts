@@ -12,6 +12,8 @@ export interface SettingsIndexEntry {
   title: string;
   category: SettingsCategory;
   keywords?: string[];
+  /** Only for the owner and development builds (not in the store app's search). */
+  ownerOnly?: boolean;
 }
 
 export const SETTINGS_INDEX: SettingsIndexEntry[] = [
@@ -53,6 +55,9 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { title: "Show Trackys", category: "mapInfo", keywords: ["other drivers", "friends on map"] },
   { title: "Traffic flow", category: "mapInfo", keywords: ["traffic colours", "congestion"] },
   // Navigation & voice
+  { title: "Personalised ads", category: "privacy", keywords: ["ads", "advertising", "tracking", "consent"] },
+  { title: "Ad privacy choices", category: "privacy", keywords: ["ads", "consent", "gdpr"] },
+  { title: "Large driving mode", category: "navigationVoice", keywords: ["tablet", "ipad", "bigger", "mounted", "truck", "bus"] },
   { title: "Voice on by default", category: "navigationVoice", keywords: ["voice guidance", "speech"] },
   { title: "Current voice", category: "navigationVoice", keywords: ["voice", "record voice", "language voice"] },
   { title: "Normal", category: "navigationVoice", keywords: ["spoken directions", "less chatty", "only alerts", "quiet"] },
@@ -78,7 +83,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   // About
   { title: "Build", category: "about", keywords: ["version", "commit"] },
   { title: "Map engine", category: "about", keywords: ["mapbox"] },
-  { title: "Diagnostics", category: "about", keywords: ["debug", "not working", "token"] },
+  { title: "Diagnostics", category: "about", keywords: ["debug", "not working", "token"], ownerOnly: true },
   { title: "Licences and attributions", category: "about", keywords: ["licenses", "open source", "credits"] },
   { title: "Privacy policy", category: "about", keywords: ["privacy", "data"] },
 ];
@@ -86,7 +91,8 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Settings matching what was typed: title matches first, then keyword matches. */
-export function searchSettings(query: string, index: SettingsIndexEntry[] = SETTINGS_INDEX): SettingsIndexEntry[] {
+export function searchSettings(query: string, index: SettingsIndexEntry[] = SETTINGS_INDEX, opts: { owner?: boolean } = {}): SettingsIndexEntry[] {
+  if (!opts.owner) index = index.filter((e) => !e.ownerOnly);
   const q = norm(query);
   if (!q) return [];
   const scored: { e: SettingsIndexEntry; score: number }[] = [];

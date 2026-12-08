@@ -137,7 +137,7 @@ describe("search along route", () => {
     // MapScreen mounts it only while open, and hides the bar only while it's open.
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     expect(src).toMatch(/\{route && searchAlongOpen && \(\n\s*<SearchAlongRouteSheet/);
-    expect(src).toMatch(/route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && \(\n\s*<NavBottomBar/);
+    expect(src).toMatch(/route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && \(\n\s*(<TextBoost[^>]*>\s*)?<NavBottomBar/);
   });
 
   it("a failed search says why and retries; it never hangs", async () => {
@@ -154,7 +154,7 @@ describe("routes and ending navigation", () => {
   it("alternatives show the time difference and skip ones that are really the same route", () => {
     expect(altDeltaLabel(1200, 1080)).toBe("+2 min");
     expect(altDeltaLabel(960, 1080)).toBe("−2 min");
-    expect(altDeltaLabel(1090, 1080)).toBe("Same time");
+    expect(altDeltaLabel(1090, 1080)).toBe("Same"); // Waze-match 4 §4
     const same = { polyline: [{ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 0.01 }] };
     const other = { polyline: [{ latitude: 0.05, longitude: 0 }, { latitude: 0.05, longitude: 0.01 }] };
     expect(pickAlternatives([same, other], same.polyline)).toEqual([other]);
@@ -164,6 +164,6 @@ describe("routes and ending navigation", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     const at = src.indexOf("const exitNavigation = useCallback");
     const body = src.slice(at, src.indexOf("\n  );\n", at));
-    for (const s of ["navOptionsSheetRef.current?.close()", "setSearchAlongOpen(false)", "setNavAlternatives(null)", "stopNavSpeech()", "homeCameraAfterDrive("]) expect(body).toContain(s);
+    for (const s of ["navOptionsSheetRef.current?.close()", "setSearchAlongOpen(false)", "setNavAlternatives(null)", "stopNavSpeech()", 'camera.default("endNav"']) expect(body).toContain(s);
   });
 });

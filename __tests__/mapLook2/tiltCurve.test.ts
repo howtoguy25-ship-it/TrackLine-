@@ -11,7 +11,7 @@ import { USER_HALO } from "@/map-v2/layers/UserArrow";
 describe("tilt curve", () => {
   it("street level leans gently, it leans more zooming out, then flattens for the wide view", () => {
     expect(tiltForZoom(17)).toBeGreaterThan(38);
-    expect(tiltForZoom(17)).toBeLessThan(48);
+    expect(tiltForZoom(17)).toBeLessThanOrEqual(50); // Waze-match 4 §1: the default view's 50°
     expect(tiltForZoom(14.5)).toBeGreaterThan(tiltForZoom(17)); // more curved out here
     expect(Math.max(...[13, 13.5, 14, 14.5, 15].map(tiltForZoom))).toBeGreaterThanOrEqual(55);
     expect(tiltForZoom(12)).toBeLessThan(tiltForZoom(14));

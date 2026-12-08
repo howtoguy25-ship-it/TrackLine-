@@ -17,7 +17,7 @@ import type { LatLng } from "@/utils/polyline";
 export type EndReason = "stop" | "longPress" | "voice" | "exit" | "arrived";
 
 export const HOME_RESET_MS = 1200;
-export const HOME_PITCH = 45;
+export const HOME_PITCH = 50;
 /** The "You've arrived" card stays this long unless tapped. */
 export const ARRIVAL_CARD_MS = 5000;
 

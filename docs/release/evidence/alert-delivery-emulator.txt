@@ -1,0 +1,58 @@
+⚠  firestore.websocket: Error when trying to check port 9150 on ::1: Error: listen EAFNOSUPPORT: address family not supported ::1:9150
+i  Running script: npm --prefix firebase/tests test -- alertDelivery
+> trackline-firebase-tests@1.0.0 test
+> jest --runInBand --forceExit alertDelivery
+(node:4007) MetadataLookupWarning: received unexpected error = Request failed with status code 502 code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  console.log
+    [alert-delivery] 41 item types, A -> server -> B:
+      speedCamera: received (type camera, item speedCamera)
+      redLightCamera: received (type camera, item redLightCamera)
+      redLightSpeedCamera: received (type camera, item redLightSpeedCamera)
+      stopSignCamera: received (type camera, item stopSignCamera)
+      transitLaneCamera: received (type camera, item transitLaneCamera)
+      carpoolLaneCamera: received (type camera, item carpoolLaneCamera)
+      busLaneCamera: received (type camera, item busLaneCamera)
+      mobilePhoneCamera: received (type camera, item mobilePhoneCamera)
+      noiseCamera: received (type camera, item noiseCamera)
+      safeDistanceCamera: received (type camera, item safeDistanceCamera)
+      seatBeltCamera: received (type camera, item seatBeltCamera)
+      railwayCrossing: received (type hazard, item railwayCrossing)
+      tollBooth: received (type hazard, item tollBooth)
+      speedBump: received (type hazard, item speedBump)
+      sharpCurve: received (type hazard, item sharpCurve)
+      complexIntersection: received (type hazard, item complexIntersection)
+      multiLaneMerge: received (type hazard, item multiLaneMerge)
+      laneEnding: received (type hazard, item laneEnding)
+      raisedCrossing: received (type hazard, item raisedCrossing)
+      pedestrianCrossing: received (type hazard, item pedestrianCrossing)
+      shoulderEnding: received (type hazard, item shoulderEnding)
+      narrowBridge: received (type hazard, item narrowBridge)
+      mobilePoliceCamera: received (type camera, item mobilePoliceCamera)
+      trafficLights: received (type traffic_light, item trafficLights)
+      police: received (type police, item police)
+      crash: received (type crash, item crash)
+      emergencyVehicles: received (type emergency_vehicle, item emergencyVehicles)
+      traffic: received (type hazard, item traffic)
+      suddenSlowdown: received (type hazard, item suddenSlowdown)
+      roadwork: received (type hazard, item roadwork)
+      closures: received (type hazard, item closures)
+      animals: received (type hazard, item animals)
+      carOnShoulder: received (type hazard, item carOnShoulder)
+      badWeather: received (type hazard, item badWeather)
+      blockedLane: received (type hazard, item blockedLane)
+      otherHazards: received (type hazard, item otherHazards)
+      pothole: received (type hazard, item pothole)
+      looseGravel: received (type hazard, item looseGravel)
+      tramTracks: received (type hazard, item tramTracks)
+      mapChats: received (type hazard, item mapChats)
+      trackyNeedsHelp: received (type hazard, item trackyNeedsHelp)
+PASS ./alertDelivery.test.js (7.367 s)
+  ✓ every reportable item has a base type the app knows (9 ms)
+    ✓ every item type: published by the server, received by another driver (6945 ms)
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        7.401 s, estimated 10 s
+Ran all test suites matching /alertDelivery/i.
+✔  Script exited successfully (code 0)

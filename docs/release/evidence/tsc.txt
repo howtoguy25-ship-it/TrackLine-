@@ -1,0 +1,2 @@
+# npx tsc --noEmit -p .   (commit 6f363c6)
+exit 0

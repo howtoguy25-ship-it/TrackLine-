@@ -1,5 +1,6 @@
 // The app's side of the vehicle full check: three callables (firebase/functions/index.js) and
 // live reads of the user's own reports (users/{uid}/vehicleChecks, written only by the server).
+import { CALL_TIMEOUT_MS } from "@/services/callable";
 import { collection, doc, limit, onSnapshot, orderBy, query, type Unsubscribe } from "firebase/firestore";
 // See firebase.ts for why this isn't the plain "firebase/functions" wrapper.
 import { httpsCallable } from "@firebase/functions";
@@ -26,7 +27,7 @@ export type RunOutcome =
   | { outcome: "invalid_purchase" | "no_credit" | "not_available"; message: string };
 
 export async function getVehicleCheckInfo(): Promise<VehicleCheckInfo> {
-  const res = await httpsCallable(functions, "getVehicleCheckInfo")({});
+  const res = await httpsCallable(functions, "getVehicleCheckInfo", { timeout: CALL_TIMEOUT_MS })({});
   return res.data as VehicleCheckInfo;
 }
 

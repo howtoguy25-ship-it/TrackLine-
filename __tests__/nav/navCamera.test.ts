@@ -8,13 +8,14 @@ import { NAV_ARROW_FRACTION, NAV_FOLLOW_PITCH, NAV_START_MS, navBuildingsRaised,
 const HERE = { latitude: -33.9187, longitude: 151.0349 };
 
 describe("navigation camera", () => {
-  it("after Go now: follow view, pitch 45, heading-up, zoom by speed, over 1.2 s", () => {
-    expect(navFollowPose(HERE, 87, 30)).toEqual({ center: HERE, heading: 87, pitch: 45, zoom: navZoomForSpeed(30, 844, HERE.latitude) });
+  it("after Go now: follow view, pitch 50, heading-up, zoom by speed, over 1.2 s", () => {
+    expect(navFollowPose(HERE, 87, 30)).toEqual({ center: HERE, heading: 87, pitch: 50, zoom: navZoomForSpeed(30, 844, HERE.latitude) });
     expect(navFollowPose(HERE, 87, 100).zoom).toBeLessThan(navFollowPose(HERE, 87, 30).zoom);
-    expect(NAV_FOLLOW_PITCH).toBe(45);
+    expect(NAV_FOLLOW_PITCH).toBe(50);
     expect(NAV_START_MS).toBe(1200);
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
-    expect(src).toMatch(/camera\.move\("transition", navFollowPose\(currentLatLng, startBearing, currentSpeedKmhRef\.current, isFlatViewStyle, windowHeight\), \{ duration: NAV_START_MS \}\)/);
+    // Waze-match 4 §1: Go now is CameraController.default("goNow"), facing the road.
+    expect(src).toMatch(/camera\.default\("goNow", \{ duration: NAV_START_MS, over: \{ at: currentLatLng, heading: startBearing,/);
     // No camera path still uses the old steep 60° / zoom 18.5 driving pose.
     expect(src).not.toMatch(/pitch: (isFlatViewStyle \? 0 : )?60, zoom: (isFlatViewStyle \? 17 : )?18\.5/);
   });
@@ -32,23 +33,24 @@ describe("navigation camera", () => {
     expect(navBuildingsRaised(DEFAULT_SETTINGS.show3DBuildings)).toBe(false);
   });
 
-  it("the street callout shows for the next manoeuvre only, and not when it would cover the arrow", () => {
+  it("street callouts: the next turns (Waze-match 4 §7: up to three); the nearest not when it would cover the arrow", () => {
     expect(showManoeuvreCallout(400)).toBe(true);
     expect(showManoeuvreCallout(30)).toBe(false);
     expect(showManoeuvreCallout(null)).toBe(false);
-    expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/\[route\.steps\[activeStepIndex\]\]\.map/);
+    expect(readFileSync("src/screens/MapScreen.tsx", "utf8")).toMatch(/calloutStepIndices\(activeStepIndex, route\.steps\.length, calloutVisible\)\.map/);
   });
 });
 
 describe("fix pass 5 §4: default driving view", () => {
-  it("arrow at ~72%, pitch 45, and 400-700 m of road ahead in view at every speed (higher camera, owner request)", () => {
-    expect(NAV_ARROW_FRACTION).toBeCloseTo(0.72, 2);
+  it("Waze-match 4 §1: arrow at 75%, pitch 50, and 400-600 m of road ahead in view at every speed", () => {
+    expect(NAV_ARROW_FRACTION).toBe(0.75);
+    expect(NAV_FOLLOW_PITCH).toBe(50);
     for (const h of [667, 844, 932]) {
       for (const v of [0, 25, 50, 70, 90, 110]) {
         const z = navZoomForSpeed(v, h, -33.9);
         const ahead = metresAheadVisible(z, NAV_FOLLOW_PITCH, h, -33.9);
         expect(ahead).toBeGreaterThanOrEqual(360); // quarter-zoom steps: within ~10% of 400
-        expect(ahead).toBeLessThanOrEqual(770);
+        expect(ahead).toBeLessThanOrEqual(660); // ... and of 600
       }
     }
   });
@@ -59,8 +61,10 @@ describe("fix pass 5 §4: default driving view", () => {
   });
   it("the same view every time navigation starts or resumes (one pose function)", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
+    // Go now, Re-centre and a view change go through CameraController.default(); the chase-cam
+    // re-applies use navFollowPose with the screen height (the same function underneath).
+    for (const r of ["goNow", "recentre", "viewChange"]) expect(src).toContain(`camera.default("${r}"`);
     const calls = src.match(/navFollowPose\([^)]*\)/g) ?? [];
-    expect(calls.length).toBeGreaterThanOrEqual(5);
     for (const c of calls) expect(c).toMatch(/windowHeight\)$/);
   });
 });

@@ -174,7 +174,7 @@ describe("wiring", () => {
   });
   it("the outbox starts with the app, My reports is in the menu, and the undo bar says it's sent", () => {
     expect(read("App.tsx")).toMatch(/useEffect\(\(\) => startReportOutbox\(\), \[\]\)/);
-    expect(read("src/screens/MainMenuScreen.tsx")).toMatch(/label="My reports" onPress=\{\(\) => navigation.navigate\("MyReports"\)\}/);
+    expect(read("src/screens/MainMenuScreen.tsx")).toMatch(/label="My reports"\s+onPress=\{\(\) => navigation.navigate\("MyReports"\)\}/);
     expect(read("src/components/ReportUndoBar.tsx")).toMatch(/Report sent — thanks/);
   });
   it("retries can't duplicate: road reports and direct alerts are written under the phone's id", () => {

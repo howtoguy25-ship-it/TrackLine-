@@ -27,7 +27,7 @@ export function TripDetailsSheet({
   /** All options for this trip (ferry departures are listed across them). */
   alternatives: readonly Route[];
   realtime: readonly (Realtime | null)[];
-  /** e.g. "Live times need the Transport for NSW key on the server" when realtime isn't set up. */
+  /** e.g. "Times are from the timetable." when live times aren't available. */
   realtimeNote: string | null;
   inNsw: boolean;
   onClose: () => void;

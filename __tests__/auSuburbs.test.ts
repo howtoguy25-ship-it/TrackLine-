@@ -24,7 +24,8 @@ describe("Australian suburb postcodes (ABS)", () => {
       ["Penrith", "2750"],
     ];
     for (const [name, postcode] of known) expect([name, inSydney(name)?.postcode]).toEqual([name, postcode]);
-    expect(suburbLabel(inSydney("Punchbowl")!)).toBe("Punchbowl 2196");
+    // The postcodes stay as data; the label is the name only (Waze-match 4 §3).
+    expect(suburbLabel(inSydney("Punchbowl")!)).toBe("Punchbowl");
   });
 
   it("a suburb split between postcodes shows its name alone, never a wrong number", () => {
@@ -45,13 +46,14 @@ describe("Australian suburb postcodes (ABS)", () => {
     expect(all.filter((s) => s.postcode === null).length).toBeLessThan(50);
   });
 
-  it("Australia shows ABS names + postcodes from z11; every other country keeps its own names, no postcode", () => {
+  it("Australia shows ABS names from z11 (no postcode, Waze-match 4 §3); every other country keeps its own names", () => {
     const style = buildStyle(LIGHT_PALETTE) as { layers: { id: string; minzoom?: number; maxzoom?: number; filter?: unknown }[] };
     const low = style.layers.find((l) => l.id === "suburb-labels")!;
     const intl = style.layers.find((l) => l.id === "suburb-labels-intl")!;
     expect(low.maxzoom).toBe(AU_SUBURB_MIN_ZOOM);
     expect(intl.minzoom).toBe(AU_SUBURB_MIN_ZOOM);
     expect(JSON.stringify(intl.filter)).toContain('["!=",["get","iso_3166_1"],"AU"]');
-    expect(auSuburbLabelStyle(LIGHT_PALETTE).textField).toEqual(["case", ["has", "postcode"], ["concat", ["get", "name"], " ", ["get", "postcode"]], ["get", "name"]]);
+    expect(auSuburbLabelStyle(LIGHT_PALETTE).textField).toEqual(["get", "name"]);
+    for (const f of auSuburbFeatures().features) expect(f.properties).not.toHaveProperty("postcode");
   });
 });

@@ -41,7 +41,7 @@ describe("one end-of-drive reset", () => {
 
   it("saves the trip to Recents and puts the camera home (or waits for a fix)", () => {
     expect(exitBody).toContain("addSearchHistoryEntry(place)");
-    expect(exitBody).toContain("homeCameraAfterDrive(currentLatLngRef.current");
+    expect(exitBody).toContain('camera.default("endNav", { duration: HOME_RESET_MS, over: { at: currentLatLngRef.current } })');
     expect(exitBody).toContain("HOME_RESET_MS");
     expect(exitBody).toContain("homeSnapPendingRef.current = true");
     expect(src).toMatch(/if \(!homeSnapPendingRef\.current \|\| !currentLatLng \|\| route\) return;/);
@@ -49,11 +49,11 @@ describe("one end-of-drive reset", () => {
 
   it("home camera: live location, pitch 45, zoom 16 (big open view, fix pass 7 §3), heading-up or north-up, over 1.2 s", () => {
     const here = { latitude: -33.9, longitude: 151.05 };
-    expect(homeCameraAfterDrive(here, 75, false)).toEqual({ center: here, heading: 75, pitch: 45, zoom: HOME_FOLLOW_ZOOM });
+    expect(homeCameraAfterDrive(here, 75, false)).toEqual({ center: here, heading: 75, pitch: 50, zoom: HOME_FOLLOW_ZOOM });
     expect(homeCameraAfterDrive(here, 75, true)!.heading).toBe(0);
     expect(homeCameraAfterDrive(null, 75, false)).toBeNull();
-    expect(HOME_PITCH).toBe(45);
-    expect(HOME_FOLLOW_ZOOM).toBe(19); // owner request 2026-12-01: the low driving camera
+    expect(HOME_PITCH).toBe(50);
+    expect(HOME_FOLLOW_ZOOM).toBe(19.5); // Waze-match 4 §1: the low driving camera at 50° / 75%
     expect(HOME_RESET_MS).toBe(1200);
     expect(ARRIVAL_CARD_MS).toBe(5000);
   });

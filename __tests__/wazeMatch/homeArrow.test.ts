@@ -24,26 +24,28 @@ function layout([w, h, top, bottom]: [number, number, number, number]) {
   const bannerArea = BANNER + bottom;
   const mapH = h - bannerArea;
   const peek = threeSnapHeights(h, top, bannerArea, whereToSnapFractions(h, top, bannerArea)).peek;
-  return { w, h, mapH, peek, arrowY: homeArrowTargetY(mapH, peek), pillTop: streetPillTopY(mapH, peek) };
+  return { w, h, mapH, peek, arrowY: homeArrowTargetY(mapH, peek, 1, h), pillTop: streetPillTopY(mapH, peek) };
 }
 
-describe("home arrow at ~72%", () => {
+describe("home arrow at ~75% (Waze-match 4 §1: 75%, or just above the street pill if that is higher)", () => {
   it("the peek is the fixed search-field height on every phone", () => {
     for (const p of PHONES) expect(Math.round(layout(p).peek)).toBe(WHERE_TO_PEEK_PT);
   });
 
-  it("390x844: the arrow is at 71-73% of the screen", () => {
+  it("390x844: the arrow is at 71-75% of the screen", () => {
     const l = layout(PHONES[1]);
     expect(l.arrowY / l.h).toBeGreaterThan(0.705);
-    expect(l.arrowY / l.h).toBeLessThan(0.73);
+    expect(l.arrowY / l.h).toBeLessThanOrEqual(0.75);
   });
 
   it("every phone: between 68% and 75%, and the street pill sits directly under the arrow", () => {
     for (const p of PHONES) {
       const l = layout(p);
       expect(l.arrowY / l.h).toBeGreaterThan(0.68);
-      expect(l.arrowY / l.h).toBeLessThan(0.75);
-      expect(l.pillTop - l.arrowY).toBe(ARROW_ABOVE_PILL);
+      expect(l.arrowY / l.h).toBeLessThanOrEqual(0.75);
+      // Never on the pill: at least ARROW_ABOVE_PILL above it (exactly that where the pill is higher than 75%).
+      expect(l.pillTop - l.arrowY).toBeGreaterThanOrEqual(ARROW_ABOVE_PILL - 1e-9);
+      expect(l.arrowY === 0.75 * l.h || Math.abs(l.pillTop - l.arrowY - ARROW_ABOVE_PILL) < 1e-9).toBe(true);
       // and the pill ends above the sheet
       expect(l.pillTop + STREET_PILL_HEIGHT + FLOATING_GAP).toBeCloseTo(l.mapH - l.peek, 5);
     }

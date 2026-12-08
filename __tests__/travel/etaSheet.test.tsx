@@ -118,8 +118,9 @@ describe("ETA sheet", () => {
     const { el } = renderSheet();
     await render(el);
     expect(screen.getByTestId("eta-sheet-arrival")).toHaveTextContent("9:42 am");
-    expect(screen.getByTestId("eta-sheet-to")).toHaveTextContent("Central Station");
-    expect(screen.getByTestId("eta-sheet-via")).toHaveTextContent("M1");
+    // Waze-match 4 §8: one small grey line "To <place>, <address>", then "Via ..." bold.
+    expect(screen.getByTestId("eta-sheet-to")).toHaveTextContent(/^To Central Station/);
+    expect(screen.getByTestId("eta-sheet-via")).toHaveTextContent(/^Via M1/);
     expect(screen.getByText("Police")).toBeTruthy();
   });
 
@@ -155,8 +156,10 @@ describe("ETA sheet", () => {
   it("every row and button does its job", async () => {
     const { el, props } = renderSheet();
     await render(el);
+    // Waze-match 4 §8: the gear shows the drive's settings (with values) in the sheet.
+    await fireEvent.press(screen.getByTestId("eta-sheet-settings"));
     const pairs: [string, jest.Mock][] = [
-      ["eta-sheet-settings", props.onOpenSettings as jest.Mock],
+      ["eta-sheet-all-settings", props.onOpenSettings as jest.Mock],
       ["eta-sheet-routes", props.onRoutes as jest.Mock],
       ["eta-sheet-more", props.onShowMoreTimes as jest.Mock],
       ["eta-sheet-share", props.onShareDrive as jest.Mock],
@@ -182,9 +185,12 @@ describe("ETA sheet looks like a driving sheet", () => {
   it("is dark like the bottom bar, with the trip's options as 56pt rows and Stop / Continue", async () => {
     const { el } = renderSheet();
     await render(el);
+    // The settings rows sit behind the gear (Waze-match 4 §8).
+    await fireEvent.press(screen.getByTestId("eta-sheet-settings"));
     const json = JSON.stringify(screen.getByTestId("eta-sheet-options"));
-    for (const id of ["eta-sheet-share", "eta-sheet-add-stop", "eta-sheet-report", "eta-sheet-sound", "eta-sheet-map-view", "eta-sheet-dashcam", "eta-sheet-avoid", "eta-sheet-help"]) expect(json).toContain(id);
-    expect(screen.getByText("Share drive")).toBeTruthy();
+    for (const id of ["eta-sheet-report", "eta-sheet-sound", "eta-sheet-map-view", "eta-sheet-dashcam", "eta-sheet-avoid", "eta-sheet-help"]) expect(json).toContain(id);
+    expect(screen.getByTestId("eta-sheet-add-stop")).toBeTruthy();
+    expect(screen.getByText("Send ETA")).toBeTruthy();
     expect(screen.getByText("3D")).toBeTruthy();
     const src = require("fs").readFileSync("src/screens/NavOptionsSheet.tsx", "utf8");
     expect(src).toMatch(/SurfaceScheme value="dark"/);
@@ -194,13 +200,3 @@ describe("ETA sheet looks like a driving sheet", () => {
   });
 });
 
-describe("See what's ahead", () => {
-  it("counts what's on the route and opens the sheet on tap", async () => {
-    const { SeeWhatsAheadBanner } = require("@/components/SeeWhatsAheadBanner");
-    const onPress = jest.fn();
-    await render(<SeeWhatsAheadBanner top={100} count={3} onPress={onPress} />);
-    expect(screen.getByText("See what's ahead · 3 reports on your route")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("see-whats-ahead"));
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
-});

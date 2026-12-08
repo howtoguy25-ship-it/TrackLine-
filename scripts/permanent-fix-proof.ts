@@ -16,10 +16,9 @@ import path from "path";
 import { CameraController, type CameraMode } from "../src/map-v2/cameraController";
 import { mapboxZoomFromGoogle } from "../src/map-v2/geo";
 import { HOME_FOLLOW_ZOOM, homeArrowTargetY, homeControlFrames, homeMapPadding, type HomeFrame } from "../src/map/homeMapLogic";
-import { NAV_ARROW_FRACTION, NAV_FOLLOW_PITCH, navFollowPadding, navStartBearing } from "../src/nav/navCamera";
+import { NAV_ARROW_FRACTION, NAV_FOLLOW_PITCH, navFollowPadding, navStartBearing, navZoomForSpeed } from "../src/nav/navCamera";
 import { aheadRoom, navControlFrames, overlaps, type Frame } from "../src/nav/navControlsLayout";
 import { allVisible, previewEdgePadding, previewFitCoordinates, projectFitted, boundsOf } from "../src/nav/previewCamera";
-import { speedZoomFor } from "../src/map/speedZoom";
 import { SURFACES } from "../src/theme/colors";
 // = BANNER_HEIGHT in src/components/BannerAdBar.tsx (that module imports react-native, so not here;
 // __tests__/presses/homeScreen.test.tsx pins it at 50).
@@ -256,14 +255,14 @@ const HOME_PAD = (() => {
   notes.nav = { startBearing, firstSegmentFrom: rs[0].line[0], arrowFractionTarget: NAV_ARROW_FRACTION };
   for (const scheme of ["light", "dark"] as const) {
     const o = navOverlay(scheme, { recenter: false, aheadBanner: false, speedLimit: 60, label: `NAV_FOLLOW · bearing ${Math.round(startBearing)}° (first segment) · pitch ${NAV_FOLLOW_PITCH}` });
-    scenes.push({ name: `nav-facing-road-${scheme}`, scheme, camera: { center: ll(start), zoom: mapboxZoomFromGoogle(speedZoomFor(0)), pitch: NAV_FOLLOW_PITCH, bearing: startBearing, padding: navPad }, driver: { at: ll(start), heading: startBearing }, routes: [{ line: rs[0].line, selected: true }], overlay: o.html });
+    scenes.push({ name: `nav-facing-road-${scheme}`, scheme, camera: { center: ll(start), zoom: mapboxZoomFromGoogle(navZoomForSpeed(0)), pitch: NAV_FOLLOW_PITCH, bearing: startBearing, padding: navPad }, driver: { at: ll(start), heading: startBearing }, routes: [{ line: rs[0].line, selected: true }], overlay: o.html });
   }
 
   // 6. Controls with the ahead banner showing (and Re-centre in FREE), measured for overlaps.
   for (const recenter of [false, true]) {
     const o = navOverlay("light", { recenter, aheadBanner: true, speedLimit: 60, label: recenter ? "FREE while driving · Re-centre above Report" : "Ahead banner down · nothing overlaps" });
     notes[`controls-banner-recentre-${recenter}`] = { overlaps: overlaps(o.frames) };
-    scenes.push({ name: `controls-banner${recenter ? "-recentre" : ""}`, scheme: "light", camera: { center: ll(start), zoom: mapboxZoomFromGoogle(speedZoomFor(50)), pitch: NAV_FOLLOW_PITCH, bearing: startBearing, padding: navPad }, driver: { at: ll(start), heading: startBearing }, routes: [{ line: rs[0].line, selected: true }], overlay: o.html });
+    scenes.push({ name: `controls-banner${recenter ? "-recentre" : ""}`, scheme: "light", camera: { center: ll(start), zoom: mapboxZoomFromGoogle(navZoomForSpeed(50)), pitch: NAV_FOLLOW_PITCH, bearing: startBearing, padding: navPad }, driver: { at: ll(start), heading: startBearing }, routes: [{ line: rs[0].line, selected: true }], overlay: o.html });
   }
   scenes.push({ name: "home-recentre-free", scheme: "dark", camera: { center: [151.05, -33.905], zoom: 13, pitch: 45, bearing: 0, padding: HOME_PAD }, driver: { at: home, heading: 20 }, overlay: homeOverlay("dark", true, "Home · FREE · Re-centre above Report · banner showing") });
 

@@ -168,10 +168,10 @@ describe("alerts: one switch for all, and each alert's switch on its own row (\"
 
 describe("already right in TrackLine (kept that way)", () => {
   it("no ads while driving, choosing a route or on a place page", () => {
-    const { shouldShowBanner } = require("@/components/BannerAdBar") as typeof import("@/components/BannerAdBar");
-    expect(shouldShowBanner({ navigating: true, choosingRoute: false, placePageOpen: false })).toBe(false);
-    expect(shouldShowBanner({ navigating: false, choosingRoute: true, placePageOpen: false })).toBe(false);
-    expect(shouldShowBanner({ navigating: false, choosingRoute: false, placePageOpen: true })).toBe(false);
+    const { bannerAllowed, DEFAULT_ADS_CONFIG } = require("@/ads/adPolicy") as typeof import("@/ads/adPolicy");
+    const base = { mode: "live" as const, featureOn: true, adFree: false, ghost: false, cfg: DEFAULT_ADS_CONFIG, screen: "home" as const, navigating: false, routePreview: false, placingReport: false, speedKmh: 0 };
+    expect(bannerAllowed({ ...base, navigating: true })).toBe(false);
+    expect(bannerAllowed({ ...base, routePreview: true })).toBe(false);
   });
   it("map dark mode On means dark, whatever the time or the phone (Waze's CarPlay map went white at night)", () => {
     const { effectiveMapTheme } = require("@/map-v2/styles/mapAppearance") as typeof import("@/map-v2/styles/mapAppearance");

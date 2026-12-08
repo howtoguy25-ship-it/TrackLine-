@@ -26,6 +26,11 @@ const isWarm = (hex: string) => {
   const h = hue(hex);
   return r - b > 60 && h >= 20 && h <= 50; // orange-amber
 };
+const isGreyBlue = (hex: string) => {
+  const { r, b } = rgb(hex);
+  const h = hue(hex);
+  return b - r > 25 && h >= 200 && h <= 225;
+};
 
 type Layer = { id: string; minzoom?: number; filter?: unknown; paint?: Record<string, unknown> };
 const layersOf = (p: StylePalette) => (buildStyle(p) as { layers: Layer[] }).layers;
@@ -33,8 +38,12 @@ const layersOf = (p: StylePalette) => (buildStyle(p) as { layers: Layer[] }).lay
 const palettes: [string, StylePalette][] = [...Object.entries(THEME_PALETTES), ["satellite", SATELLITE_LABEL_PALETTE]];
 
 describe("motorways in their own colour", () => {
-  it.each(palettes)("%s: motorway amber, apart from highways and streets", (_name, p) => {
-    expect(isWarm(p.motorway)).toBe(true);
+  // Waze-match 4 §2: TrackLine Light / Dark draw motorways grey-blue (with lane dashes close in);
+  // the other colour themes and satellite keep their amber. Either way: their own colour.
+  const GREY_BLUE = new Set(["normal", "light", "dark"]);
+  it.each(palettes)("%s: motorway in its own colour (grey-blue on TrackLine Light / Dark, amber elsewhere), apart from highways and streets", (name, p) => {
+    if (GREY_BLUE.has(name)) expect(isGreyBlue(p.motorway)).toBe(true);
+    else expect(isWarm(p.motorway)).toBe(true);
     expect(p.motorway).not.toBe(p.road);
     expect(p.motorway).not.toBe(p.trunk);
     expect(roadColour(p, "motorway")).toBe(p.motorway);

@@ -169,8 +169,9 @@ export function Button({
       ) : (
         <>
           {icon && <Icon name={icon} size={iconOnly || stacked ? 24 : 20} color={fg} filled={filledIcon} />}
+          {/* The label shrinks a little before it would cut off (side-by-side buttons, largest text). */}
           {label && (
-            <Text style={[styles.label, { color: fg, fontSize: labelSize(variant, size) }]} numberOfLines={1}>
+            <Text style={[styles.label, { color: fg, fontSize: labelSize(variant, size) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {label}
             </Text>
           )}
@@ -298,6 +299,7 @@ const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
   disabled: { opacity: 0.45 },
   label: { fontWeight: LABEL_WEIGHT },
-  chip: { height: CHIP_HEIGHT, minWidth: MIN_TAP, paddingHorizontal: 14, borderRadius: radius.chip },
+  // minHeight, not height: larger text sizes grow the chip instead of clipping its label.
+  chip: { minHeight: CHIP_HEIGHT, minWidth: MIN_TAP, paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.chip },
   chipLabel: { fontSize: 15, fontWeight: "500" },
 });

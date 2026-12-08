@@ -1,0 +1,55 @@
+# Release gate add-on A: the main screens on an iPad, portrait then landscape (layout by window
+# width: card 600-1000 pt, side panel above). Run per iPad by .eas/workflows/release-ipad.yml.
+appId: com.trackline.navigate
+---
+- setOrientation: PORTRAIT
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    file: rs-appearance.yml
+    env:
+      MODE: light
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-pass.yml
+    env:
+      PASS: portrait
+      CSIZE: UICTContentSizeCategoryL
+# Landscape: Maestro's element lookup on an iPad in landscape doesn't line up with the screen
+# (its taps miss), so landscape screens are reached with the app's own trackline:// links.
+- setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    file: rs-launch.yml
+    env:
+      CSIZE: UICTContentSizeCategoryL
+- takeScreenshot: landscape-01-home
+- openLink: "trackline://settings"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: landscape-02-settings
+- openLink: "trackline://inbox"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: landscape-03-inbox
+- openLink: "trackline://plan"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: landscape-04-plan-a-drive
+- openLink: "trackline://help"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: landscape-05-help
+# A shared drive link opens the route preview (services/driveLink.ts): real Google routes.
+- openLink: "trackline://drive?lat=-33.9213&lng=150.9886&name=Bunnings%20Bankstown%20Airport"
+- extendedWaitUntil:
+    visible: "Go now"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: landscape-06-routes
+- setOrientation: PORTRAIT

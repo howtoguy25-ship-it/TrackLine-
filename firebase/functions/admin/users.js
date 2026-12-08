@@ -341,8 +341,46 @@ async function cancelDelete(ctx) {
   return { ok: true };
 }
 
-/** Deletes one user's data and account (run by runPendingDeletions after the 7 days). */
-async function deleteUserNow(db, auth, uid) {
+// Everything stored against one uid. Release gate §6 (App Store 5.1.1(v)): deleting an account
+// in the app must delete its data too, not only the login -- so this list is the one place that
+// says what "the user's data" is, used by the admin dashboard's delete and by purgeDeletedUser
+// (the Auth trigger that runs whenever an account is deleted, including from the app).
+function userDataPaths(uid) {
+  return {
+    // Deleted with every subcollection under them (users/{uid} holds vehicleChecks, inbox,
+    // plannedDrives, private, reportReceipts).
+    trees: [`users/${uid}`, `deviceSessions/${uid}`],
+    docs: [
+      `reporterState/${uid}`,
+      `vehicleCheckCredits/${uid}`,
+      `presence/${uid}`,
+      `presencePending/${uid}`,
+      `userData/${uid}`,
+      `scores/${uid}`,
+      `privateZones/${uid}`,
+      `personaUsage/${uid}`,
+      `activity/${uid}`,
+      `blocks/${uid}`,
+    ],
+    // Content the user created, found by its owner field.
+    queries: [
+      ["alerts", "createdBy"],
+      ["liveShares", "createdBy"],
+      ["placePhotos", "uploaderUid"],
+      ["placeReports", "reportedBy"],
+      ["roadFeatureReports", "reportedBy"],
+      ["userReports", "reportedBy"],
+      ["crashReports", "uid"],
+    ],
+    // Files in Cloud Storage.
+    storagePrefixes: [`voiceRecordings/${uid}/`, `placePhotos/${uid}/`],
+  };
+}
+
+/** Deletes one user's data and account (admin delete after 7 days, and purgeDeletedUser). */
+async function deleteUserNow(db, auth, uid, bucket = null) {
+  if (!uid || typeof uid !== "string" || uid.includes("/")) throw new BadInput("uid");
+  const paths = userDataPaths(uid);
   const deleteQuery = async (q) => {
     const snap = await q.get();
     for (let i = 0; i < snap.docs.length; i += 400) {
@@ -351,14 +389,11 @@ async function deleteUserNow(db, auth, uid) {
       await b.commit();
     }
   };
-  await deleteQuery(db.collection(`users/${uid}/vehicleChecks`));
-  await deleteQuery(db.collection(`users/${uid}/inbox`));
-  await deleteQuery(db.collection(`deviceSessions/${uid}/devices`));
-  await deleteQuery(db.collection("alerts").where("createdBy", "==", uid));
-  for (const p of [`users/${uid}`, `deviceSessions/${uid}`, `reporterState/${uid}`, `vehicleCheckCredits/${uid}`, `presence/${uid}`, `presencePending/${uid}`, `userData/${uid}`]) {
-    await db.doc(p).delete();
-  }
-  await authUserOrNull(auth, () => auth.deleteUser(uid));
+  for (const [col, field] of paths.queries) await deleteQuery(db.collection(col).where(field, "==", uid));
+  for (const p of paths.trees) await db.recursiveDelete(db.doc(p));
+  for (const p of paths.docs) await db.doc(p).delete();
+  if (bucket) for (const prefix of paths.storagePrefixes) await bucket.deleteFiles({ prefix });
+  if (auth) await authUserOrNull(auth, () => auth.deleteUser(uid));
 }
 
 function usersOps({ FieldValue, POLICY, deliverToUser }) {
@@ -392,4 +427,4 @@ function usersOps({ FieldValue, POLICY, deliverToUser }) {
   };
 }
 
-module.exports = { usersOps, matchesFilter, banPatch, mergeProfileFields, collectUserData, deleteUserNow, DELETE_UNDO_MS, BAN_MS };
+module.exports = { usersOps, matchesFilter, banPatch, mergeProfileFields, collectUserData, deleteUserNow, userDataPaths, DELETE_UNDO_MS, BAN_MS };

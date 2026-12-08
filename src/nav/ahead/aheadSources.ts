@@ -59,7 +59,8 @@ export function aheadSourcesFrom(
       });
     } else if (f.key.startsWith("ltn:")) {
       const i = incidentById.get(f.key.slice(4));
-      const kind = kindOfItem(f.item, false);
+      // An official incident about traffic lights means they're out (critical), not mapped signals.
+      const kind = kindOfItem(f.item, f.item === "trafficLights");
       if (!kind) continue;
       // A closure that names its direction ("closed northbound", "inbound") only applies that way.
       const dir = kind === "closure" && i ? officialDirection([i.headline, i.advice, i.where].filter(Boolean).join(". "), { latitude: f.lat, longitude: f.lng }) : null;

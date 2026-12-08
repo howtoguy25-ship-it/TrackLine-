@@ -1,0 +1,2 @@
+# npx eslint src __tests__ jest.setup.js --max-warnings 0   (commit 6f363c6)
+exit 0

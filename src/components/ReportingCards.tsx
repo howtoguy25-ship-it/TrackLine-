@@ -4,9 +4,9 @@
 //   AppealSheet       -- pick a reason, add a note, then it opens your mail app with everything
 //                        support needs already filled in (and logs the appeal for the admins).
 import React, { useState } from "react";
-import { Linking, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Linking, Modal, Pressable, StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
-import { Text } from "@/components/AppText";
+import { Text, TextInput } from "@/components/AppText";
 import { Button, Chip } from "@/components/ui/Button";
 import { colors, radius, shadow, spacing } from "@/theme/tokens";
 import { APPEAL_REASONS, appealMailto, pausedLabel, SPAM_CARD, SPAM_DETAIL, type SpamReason } from "@/reports/spamCheck";

@@ -1,0 +1,60 @@
+PASS __tests__/schoolZones/zoneStatus.test.ts
+    ✓ ACTIVE at 8:15 am on a Tuesday in term (17 Nov 2026), 'until 9:30 am' (18 ms)
+    ✓ inactive at 8:15 am on a Tuesday in the school holidays (14 Apr 2026)
+    ✓ inactive on a Saturday (21 Nov 2026, 8:15 am)
+    ✓ inactive at 4:05 pm (and at 4:00 pm exactly; 3:59 pm is still on) (1 ms)
+    ✓ inactive on a public holiday inside term (King's Birthday, Mon 8 Jun 2026)
+    ✓ ACTIVE on a pupil-free staff development day inside term (Mon 2 Feb 2026): zones follow the official terms
+    ✓ a late-opening school's zone starts a week later (3 Feb 2026 is still holidays for it)
+    ✓ before the window it says when it starts (to switch on at the exact minute)
+    ✓ a NSW zone keeps Sydney time even when the phone is in Brisbane (no DST) (1 ms)
+    ✓ Broken Hill (NSW, but on Central time) runs its zones on its own clock (1 ms)
+    ✓ either side of the April DST change (AEDT -> AEST on 5 Apr 2026)
+    ✓ finding 8:00 am on the morning clocks go forward (4 Oct 2026) lands on the real 8:00 AEDT (1 ms)
+    ✓ 2027 (not yet in the official data): weekday hours apply, marked calendar unknown
+    ✓ in hours on a school day; off in school holidays, on public holidays, at weekends and outside hours (1 ms)
+    ✓ needs the calendar when the tag mentions SH/PH; without it, unknown (not active)
+    ✓ syntax it doesn't evaluate is unknown, never guessed (1 ms)
+    ✓ parses maxspeed:conditional, km/h and mph (1 ms)
+    ✓ an mph-country zone from OSM: active in its hours, limit shown in mph
+    ✓ every row names an official source URL and a last-verified date (1 ms)
+PASS __tests__/reports/engine.test.ts
+    ✓ reads each kind from its documented tag (2 ms)
+    ✓ a red light camera that also checks speed isn't drawn twice as a plain speed camera
+    ✓ only returns (and only queries) what's switched on (1 ms)
+    ✓ fetches what's shown OR alerting, and nothing when everything is off (2 ms)
+    ✓ warns earlier at higher speed, within limits (1 ms)
+    ✓ only things ahead, nearest first, once each (1 ms)
+    ✓ nothing while parked or walking
+    ✓ a second pass, long after, alerts again
+    ✓ while navigating: on the route ahead only, not a parallel street (1 ms)
+    ✓ says a new limit once it has held for a moment, never the first one (1 ms)
+    ✓ a one-fix blip to a side street's limit says nothing
+    ✓ is spoken in each language, and only when its switch is on (1 ms)
+    ✓ has its own spoken line and switch (1 ms)
+    ✓ complex intersections and merges are controlled by their own switches
+    ✓ { kind: 'roadwork', category: 'Roadwork', headline: '' } -> roadwork (1 ms)
+    ✓ { kind: 'flood', category: 'Flooding', headline: '' } -> badWeather
+    ✓ { kind: 'incident', category: 'Crash', headline: 'Crash' } -> crash
+    ✓ { kind: 'incident', category: 'Breakdown', headline: '' } -> carOnShoulder
+    ✓ { kind: 'incident', category: 'Hazard', headline: 'Lane closed' } -> blockedLane
+    ✓ { kind: 'incident', category: 'Hazard', headline: 'Road closed' } -> closures
+    ✓ { kind: 'incident', category: 'Hazard', headline: 'Livestock on road' } -> animals
+    ✓ { kind: 'incident', category: 'Heavy Traffic', headline: '' } -> traffic (1 ms)
+    ✓ { kind: 'fire', category: 'Fire', headline: 'Grass fire' } -> otherHazards
+    ✓ limit sign: always / when above / never (3 ms)
+    ✓ thresholds in km/h, mph and percent (1 ms)
+PASS __tests__/nav/aheadAlerts.test.ts
+    ✓ only things within 30 m of the route line: a parallel road 60 m away is ignored (1 ms)
+    ✓ only ahead of the car, nearest first, with live distance (1 ms)
+    ✓ a source with a direction must match the route's (the other carriageway is ignored)
+    ✓ de-duplicates within 50 m: official beats a confirmed report beats a report beats the map (1 ms)
+    ✓ a crash inside a jam becomes one alert: 'Crash causing heavy traffic', from the jam's start (1 ms)
+    ✓ missing data is skipped and logged, never a broken alert (1 ms)
+    ✓ live traffic stretches from the route's own speed annotations, with their length (1 ms)
+    ✓ priority: closure/crash/standstill > police/hazard/lights/object > cameras/school > roadwork/traffic > humps/crossings (1 ms)
+    ✓ items map to kinds; a driver's traffic-light report is a broken light, a mapped one is just lights (1 ms)
+    ✓ warning distance scales with speed (1 ms)
+    ✓ 7 s banners, 6 s for minor features, 4 s reminders; 'Now' under 30 m; progress closes to 1 (1 ms)
+    ✓ spoken lines in our own words
+Tests:       56 passed, 56 total

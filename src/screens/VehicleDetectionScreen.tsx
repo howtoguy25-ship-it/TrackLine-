@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useVehicleCheckAvailable } from "@/hooks/useVehicleCheckAvailable";
 import { useLatest } from "@/hooks/useLatest";
 import { Button, Chip, FloatingButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -578,6 +579,8 @@ export function VehicleDetectionScreen({ onClose, isNavigating = false }: Props)
   // gets set. Pruned alongside plateTexts/plateTextsRef in onDetections below.
   const [savedTrackIds, setSavedTrackIds] = useState<Set<number>>(new Set());
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  // Release gate: the paid REV check is offered only once Vehicle check is on sale.
+  const vehicleCheckOn = useVehicleCheckAvailable();
 
   // Shared by both the detail panel's own "Save" button and the plate action sheet below --
   // same real write (vehicleHistory.ts's upsertDetectedVehicle) either path takes, so this is
@@ -608,10 +611,13 @@ export function VehicleDetectionScreen({ onClose, isNavigating = false }: Props)
       ActionSheetIOS.showActionSheetWithOptions(
         {
           title: plateText,
-          options: ["Run REV check", "Save to History", "Cancel"],
-          cancelButtonIndex: 2,
+          // Release gate: "Run REV check" only once Vehicle check is on sale.
+          options: vehicleCheckOn ? ["Run REV check", "Save to History", "Cancel"] : ["Save to History", "Cancel"],
+          cancelButtonIndex: vehicleCheckOn ? 2 : 1,
         },
-        (index) => {
+        (rawIndex) => {
+          // Without REV check the remaining options shift up by one.
+          const index = vehicleCheckOn ? rawIndex : rawIndex + 1;
           if (index === 0) {
             navigation.navigate("VehicleCheck", {
               plate: plateText,
@@ -625,7 +631,7 @@ export function VehicleDetectionScreen({ onClose, isNavigating = false }: Props)
         }
       );
     },
-    [navigation, savePlateToHistory]
+    [navigation, savePlateToHistory, vehicleCheckOn]
   );
 
   const cameraRef = useRef<Camera>(null);
@@ -1986,21 +1992,24 @@ export function VehicleDetectionScreen({ onClose, isNavigating = false }: Props)
               real plate number, not a guess, same rule the plate label itself follows. Navigates
               straight into the same RevCheckScreen a saved history entry opens, prefilled with
               this vehicle's live label/speed/plate (see RevCheckScreen's own summary card). */}
-          <Button
-            variant="primary"
-            label={selectedPlate ? "Run REV check" : "Waiting for plate read…"}
-            onPress={() =>
-              selectedPlate &&
-              navigation.navigate("VehicleCheck", {
-                plate: selectedPlate.text,
-                vehicleLabel: selectedBox.label as "Vehicle" | "Heavy Vehicle",
-                speedKmh: selectedBox.state === "parked" ? 0 : selectedBox.speedKmh,
-                speedKind: selectedBox.state === "parked" ? "absolute" : selectedBox.speedKind,
-              })
-            }
-            disabled={!selectedPlate}
-            style={{ flex: 1 }}
-          />
+          {vehicleCheckOn ? (
+            <Button
+              variant="primary"
+              label={selectedPlate ? "Run REV check" : "Waiting for plate read…"}
+              onPress={() =>
+                selectedPlate &&
+                navigation.navigate("VehicleCheck", {
+                  plate: selectedPlate.text,
+                  vehicleLabel: selectedBox.label as "Vehicle" | "Heavy Vehicle",
+                  speedKmh: selectedBox.state === "parked" ? 0 : selectedBox.speedKmh,
+                  speedKind: selectedBox.state === "parked" ? "absolute" : selectedBox.speedKind,
+                })
+              }
+              disabled={!selectedPlate}
+              style={{ flex: 1 }}
+              testID="dashcam-rev-check"
+            />
+          ) : null}
         </View>
       )}
 

@@ -1,0 +1,90 @@
+# Phone test 2 Dec 2026: Plan a drive's times loaded, then went back to grey bars. Root cause:
+# the list was keyed on the live GPS fix, so each small GPS update wiped the loaded times.
+# This flow opens Plan a drive to 40 Bazentin St, waits for every time to load, then drifts the
+# GPS a few metres three times and checks the times are still there (no "Loading drive time").
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 20
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- tapOn: "Menu.*"
+- tapOn: "Plan a drive"
+- extendedWaitUntil:
+    visible:
+      id: "plan-new"
+    timeout: 20000
+- tapOn:
+    id: "plan-new"
+- inputText: "40 Bazentin St Belfield"
+# The result row is one element labelled "40 Bazentin St, Belfield NSW" -- with the comma, so
+# it can't match the search box's own text. iOS's first-run keyboard tip is tapped away first.
+- extendedWaitUntil:
+    visible: "40 Bazentin St, .*"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- tapOn: "40 Bazentin St, .*"
+- extendedWaitUntil:
+    visible:
+      id: "plan-days"
+    timeout: 20000
+# Tomorrow, so the list is a full 8 am window whatever the simulator's clock says.
+- tapOn:
+    id: "plan-day-Tomorrow"
+- extendedWaitUntil:
+    visible: "Arrive by .*Leave .* min.*"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "Arrive by .*Loading drive time.*"
+    timeout: 60000
+- takeScreenshot: 20-plan-drive-loaded
+# GPS drift, three times (about 10 m, 40 m, 15 m).
+- setLocation:
+    latitude: -33.91293
+    longitude: 151.0426
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible: "Arrive by .*Loading drive time.*"
+- assertVisible: "Arrive by .*Leave .* min.*"
+- setLocation:
+    latitude: -33.91320
+    longitude: 151.0428
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible: "Arrive by .*Loading drive time.*"
+- assertVisible: "Arrive by .*Leave .* min.*"
+- setLocation:
+    latitude: -33.91280
+    longitude: 151.0425
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible: "Arrive by .*Loading drive time.*"
+- assertVisible: "Arrive by .*Leave .* min.*"
+- takeScreenshot: 21-plan-drive-after-gps-drift
+# Leave at: new times load too, and stay.
+- tapOn:
+    id: "plan-mode-leave"
+- extendedWaitUntil:
+    notVisible: "Leave at .*Loading drive time.*"
+    timeout: 60000
+- assertVisible: "Leave at .*min.*arrive.*"
+- takeScreenshot: 22-plan-drive-leave-at

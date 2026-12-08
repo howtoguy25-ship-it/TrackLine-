@@ -16,6 +16,9 @@ import { AHEAD_COLOURS } from "@/theme/colors";
 import type { AheadKind } from "@/nav/ahead/aheadKinds";
 import { MapSheet } from "@/components/MapSheet";
 import type { DirectionsRow } from "@/nav/directionsRows";
+import { DriveTile } from "@/components/ui/DriveTile";
+import type { AlongCategory } from "@/places/alongRoute";
+import { tripProgress } from "@/nav/tripProgress";
 
 export interface StopsSection {
   rows: { id: string; number: number; name: string; aheadM: number; etaSeconds: number | null; first: boolean; last: boolean }[];
@@ -71,6 +74,12 @@ interface Props {
   onReportAlert: () => void;
   /** Search along the route and add a stop (fuel, food, parking...). */
   onAddStop: () => void;
+  /** Waze-match 4 §8: the "Add a stop" icons -- search along the route for that kind of place. */
+  onAddStopCategory?: (category: AlongCategory) => void;
+  /** Waze-match 4 §8: how far you've driven and how far is left (the progress line). */
+  progress?: { travelledM: number; remainingM: number } | null;
+  /** The current Sound & voice setting, shown in the settings rows ("On", "Alerts only", "Off"). */
+  soundValue?: string;
   /** Settings > Sound & voice. */
   onSoundVoice: () => void;
   /** The driving view now ("3D", "2D", "North up"); the row cycles to the next one. */
@@ -131,6 +140,9 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
     onShareDrive,
     onReportAlert,
     onAddStop,
+    onAddStopCategory,
+    progress = null,
+    soundValue,
     onSoundVoice,
     mapViewLabel,
     onMapView,
@@ -176,6 +188,8 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
   };
   const sheetIndexRef = useRef(-1);
   const [directionsOpen, setDirectionsOpen] = useState(false);
+  // Waze-match 4 §8: the gear shows the drive's settings here, with their current values.
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <MapSheet
@@ -196,7 +210,14 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
       <SurfaceScheme value="dark">
       <BottomSheetScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.header}>
-          <Button variant="secondary" icon="settings" onPress={onOpenSettings} accessibilityLabel="Navigation settings" testID="eta-sheet-settings" />
+          <Button
+            variant="secondary"
+            icon={settingsOpen ? "close" : "settings"}
+            onPress={() => setSettingsOpen((o) => !o)}
+            accessibilityLabel={settingsOpen ? "Hide drive settings" : "Drive settings: sound and voice, map view, avoid, dashcam, report"}
+            accessibilityState={{ selected: settingsOpen }}
+            testID="eta-sheet-settings"
+          />
           <View style={styles.headerText} accessible accessibilityLabel={`Arrive at ${arrivalClockText}. ${etaText}, ${distanceText} to go`}>
             <Text style={styles.arrival} testID="eta-sheet-arrival">
               {arrivalClockText}
@@ -208,27 +229,68 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
           <Button variant="secondary" icon="swap-vertical" onPress={onRoutes} accessibilityLabel="Other routes" testID="eta-sheet-routes" />
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.toRow}>
-            <Text style={styles.toLabel}>To</Text>
-            <View style={styles.toText}>
-              <Text style={styles.toName} numberOfLines={1} testID="eta-sheet-to">
-                {destinationName ?? "Dropped pin"}
-              </Text>
-              {destinationAddress && destinationAddress !== destinationName ? (
-                <Text style={styles.toSub} numberOfLines={1}>
-                  {destinationAddress}
-                </Text>
-              ) : null}
-            </View>
+        {settingsOpen ? (
+          // The drive's settings, each with its current value (moved here from the sheet's body).
+          <View style={styles.card} testID="eta-sheet-options">
+            <OptionRow kind="sound" icon="volume-high" label="Sound & voice" value={soundValue} onPress={onSoundVoice} testID="eta-sheet-sound" />
+            <OptionRow kind="map" icon="layers" label="Map view" value={mapViewLabel} onPress={onMapView} testID="eta-sheet-map-view" />
+            {onToggleSatellite ? (
+              <OptionRow kind="map" icon="earth" label="Satellite" value={satelliteOn ? "On" : "Off"} onPress={onToggleSatellite} testID="eta-sheet-satellite" />
+            ) : null}
+            <OptionRow kind="avoid" icon="options" label="Avoid" value={avoidSummary} onPress={onAvoid} testID="eta-sheet-avoid" />
+            <OptionRow
+              kind="dashcam"
+              icon="videocam"
+              label="Dashcam & AI detection"
+              subtitle={detectionBatteryLow ? "Battery below 50%. Still works, may run slower" : undefined}
+              onPress={onOpenDetection}
+              testID="eta-sheet-dashcam"
+            />
+            <OptionRow kind="report" icon="warning" label="Report" subtitle="Police, crash, hazard, traffic" onPress={onReportAlert} testID="eta-sheet-report" />
+            <OptionRow kind="help" icon="help-circle" label="Help" onPress={onHelp} testID="eta-sheet-help" />
+            <OptionRow kind="map" icon="settings" label="All navigation settings" onPress={onOpenSettings} testID="eta-sheet-all-settings" last />
+            <Button variant="ghost" label="Map display options" inline onPress={onOpenMapTools} accessibilityLabel="Map display: satellite, 3D buildings, alerts, places nearby" testID="eta-sheet-map" />
           </View>
+        ) : null}
+
+        {/* Where to: small grey "To <place>, <address>", then "Via ..." bold. */}
+        <View style={styles.destination}>
+          <Text style={styles.toLine} numberOfLines={1} testID="eta-sheet-to">
+            {`To ${destinationName ?? "Dropped pin"}${destinationAddress && destinationAddress !== destinationName ? `, ${destinationAddress}` : ""}`}
+          </Text>
           {viaText ? (
-            <View style={styles.toRow}>
-              <Text style={styles.toLabel}>Via</Text>
-              <Text style={[styles.toName, styles.toText]} numberOfLines={1} testID="eta-sheet-via">
-                {viaText}
-              </Text>
-            </View>
+            <Text style={styles.viaLine} numberOfLines={2} testID="eta-sheet-via">
+              {`Via ${viaText}`}
+            </Text>
+          ) : null}
+        </View>
+
+        <ProgressLine progress={progress} ahead={ahead ?? null} events={events} />
+
+        {/* Add a stop: our own round gradient icons; each searches along the route for it. */}
+        <View style={styles.card} testID="eta-sheet-add-stop-card">
+          <Text style={styles.cardTitle}>Add a stop</Text>
+          <View style={styles.stopTiles}>
+            {ADD_STOP_TILES.map((t) => (
+              <DriveTile
+                key={t.key}
+                kind={t.key}
+                icon={t.icon}
+                label={t.label}
+                gradient
+                onPress={() => (onAddStopCategory ? onAddStopCategory(t.key) : onAddStop())}
+                accessibilityLabel={`Add a stop: ${t.label} along your route`}
+                testID={`eta-sheet-add-${t.key}`}
+              />
+            ))}
+            <DriveTile kind="search" icon="search" label="Search" gradient onPress={onAddStop} accessibilityLabel="Add a stop: search along your route" testID="eta-sheet-add-stop" />
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <OptionRow kind="share" icon="share" label="Send ETA" subtitle="Send a live arrival-time link" onPress={onShareDrive} testID="eta-sheet-share" last={!onEndSuggestedRoute} />
+          {onEndSuggestedRoute ? (
+            <OptionRow kind="routes" icon="return-up-back" label="Back to your original route" subtitle="End the faster route you switched to" onPress={onEndSuggestedRoute} testID="eta-sheet-end-suggested" last />
           ) : null}
         </View>
 
@@ -248,32 +310,6 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
         <LeaveTimesChart state={leave} onRetry={fetchLeaveTimes} />
         <Button variant="ghost" label="Show more" inline onPress={onShowMoreTimes} accessibilityLabel="Show more leave times in Plan a drive" testID="eta-sheet-more" />
 
-        {/* The trip's options: one 56pt row each, our own line icons in coloured discs. */}
-        <View style={styles.card} testID="eta-sheet-options">
-          {onEndSuggestedRoute ? (
-            <OptionRow kind="routes" icon="return-up-back" label="Back to your original route" subtitle="End the faster route you switched to" onPress={onEndSuggestedRoute} testID="eta-sheet-end-suggested" />
-          ) : null}
-          <OptionRow kind="share" icon="share" label="Share drive" subtitle="Send a live arrival-time link" onPress={onShareDrive} testID="eta-sheet-share" />
-          <OptionRow kind="addStop" icon="add-circle" label="Add a stop" subtitle="Fuel, food, coffee, parking on the way" onPress={onAddStop} testID="eta-sheet-add-stop" />
-          <OptionRow kind="report" icon="warning" label="Report" subtitle="Police, crash, hazard, traffic" onPress={onReportAlert} testID="eta-sheet-report" />
-          <OptionRow kind="sound" icon="volume-high" label="Sound & voice" onPress={onSoundVoice} testID="eta-sheet-sound" />
-          <OptionRow kind="map" icon="layers" label="Map view" value={mapViewLabel} onPress={onMapView} testID="eta-sheet-map-view" />
-          {onToggleSatellite ? (
-            <OptionRow kind="map" icon="earth" label="Satellite" value={satelliteOn ? "On" : "Off"} onPress={onToggleSatellite} testID="eta-sheet-satellite" />
-          ) : null}
-          <OptionRow
-            kind="dashcam"
-            icon="videocam"
-            label="Dashcam & AI detection"
-            subtitle={detectionBatteryLow ? "Battery below 50%. Still works, may run slower" : undefined}
-            onPress={onOpenDetection}
-            testID="eta-sheet-dashcam"
-          />
-          <OptionRow kind="avoid" icon="options" label="Avoid" value={avoidSummary} onPress={onAvoid} testID="eta-sheet-avoid" />
-          <OptionRow kind="help" icon="help-circle" label="Help" onPress={onHelp} testID="eta-sheet-help" last />
-        </View>
-        <Button variant="ghost" label="Map display options" inline onPress={onOpenMapTools} accessibilityLabel="Map display: satellite, 3D buildings, alerts, places nearby" testID="eta-sheet-map" />
-
         <View style={styles.actions}>
           <Button variant="destructiveConfirm" label="Stop" size="large" onPress={onEndNavigation} accessibilityLabel="Stop navigation" style={styles.actionBtn} testID="eta-sheet-stop" />
           <Button variant="primary" label="Continue" size="large" onPress={onClose} accessibilityLabel="Continue driving" style={styles.actionBtn} testID="eta-sheet-go" />
@@ -283,6 +319,53 @@ export const NavOptionsSheet = forwardRef<BottomSheet, Props>(function NavOption
     </MapSheet>
   );
 });
+
+/** Waze-match 4 §8: the "Add a stop" icons, in order (then Search). */
+export const ADD_STOP_TILES: { key: AlongCategory & DriveTileKind; icon: IconName; label: string }[] = [
+  { key: "parking", icon: "parking", label: "Parking" },
+  { key: "fuel", icon: "gas-station", label: "Fuel" },
+  { key: "food", icon: "restaurant", label: "Food" },
+  { key: "hotels", icon: "bed", label: "Hotels" },
+  { key: "coffee", icon: "coffee", label: "Coffee" },
+  { key: "ev", icon: "flash", label: "EV" },
+];
+
+/**
+ * The progress line: the start arrow, the destination pin, you on it, and the real reports and
+ * closures ahead at their places (nav/tripProgress.ts). "No events on route" when there are none.
+ */
+function ProgressLine({ progress, ahead, events }: { progress: { travelledM: number; remainingM: number } | null; ahead: AheadRow[] | null; events: RouteEvent[] }) {
+  const items = ahead
+    ? ahead.map((a) => ({ key: a.key, kind: a.kind as string, aheadM: a.aheadM }))
+    : events.map((e) => ({ key: e.id, kind: e.kind === "incident" ? "closure" : "hazard", aheadM: e.alongMeters }));
+  const p = tripProgress(progress?.travelledM ?? 0, progress?.remainingM ?? 0, items);
+  const pct = (f: number) => `${Math.max(0, Math.min(100, f * 100))}%` as const;
+  return (
+    <View style={styles.progressWrap} testID="eta-sheet-progress">
+      <View style={styles.progressRow}>
+        <Icon name="navigate" size={18} color={colors.accent} />
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressDone, { width: pct(p.position) }]} />
+          {p.marks.map((m) => {
+            const c = AHEAD_COLOURS[m.kind as AheadKind] ?? AHEAD_COLOURS.roadFeature;
+            return (
+              <View key={m.key} style={[styles.progressMark, { left: pct(m.fraction), backgroundColor: c.fill }]} testID={`eta-sheet-progress-mark-${m.key}`}>
+                {AHEAD_COLOURS[m.kind as AheadKind] ? <AheadGlyph kind={m.kind as AheadKind} size={12} color={c.glyph} /> : null}
+              </View>
+            );
+          })}
+          <View style={[styles.progressYou, { left: pct(p.position) }]} testID="eta-sheet-progress-you" />
+        </View>
+        <Icon name="location" size={20} color={colors.danger} />
+      </View>
+      {p.marks.length === 0 ? (
+        <Text style={styles.quiet} testID="eta-sheet-progress-none">
+          No events on route
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 /** How many turns the folded-open section lists before "All directions". */
 export const DIRECTIONS_PREVIEW = 5;
@@ -633,5 +716,16 @@ const styles = StyleSheet.create({
   chartLabel: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
   chartLabelBest: { color: colors.goodText, fontWeight: "700" },
   actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  destination: { gap: 2, marginTop: spacing.xs },
+  toLine: { fontSize: 13, color: colors.textMuted },
+  viaLine: { fontSize: 17, fontWeight: "800", color: colors.text },
+  cardTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginTop: spacing.sm },
+  stopTiles: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md, paddingVertical: spacing.sm },
+  progressWrap: { marginTop: spacing.sm },
+  progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 32 },
+  progressTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.routePurple, justifyContent: "center" },
+  progressDone: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.35)" },
+  progressMark: { position: "absolute", width: 20, height: 20, marginLeft: -10, borderRadius: 10, borderWidth: 2, borderColor: SURFACES.dark.sheet, alignItems: "center", justifyContent: "center" },
+  progressYou: { position: "absolute", width: 16, height: 16, marginLeft: -8, borderRadius: 8, backgroundColor: "#1EC8B4", borderWidth: 3, borderColor: "#FFFFFF" },
   actionBtn: { flex: 1 },
 });

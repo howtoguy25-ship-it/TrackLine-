@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as Device from "expo-device";
 import { signInWithCustomToken, updatePassword } from "firebase/auth";
 import { sendPhoneCode, signInExistingPhone } from "@/account/phoneAuth";
-import { Text } from "@/components/AppText";
+import { Text, TextInput } from "@/components/AppText";
 import { Button } from "@/components/ui/Button";
 import { auth } from "@/services/firebase";
 import { colors, radius, spacing } from "@/theme/tokens";

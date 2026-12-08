@@ -1,5 +1,7 @@
 import { useFeature } from "@/remote/useAppConfig";
+import { useFloatingColumnStyle } from "@/layout/LayoutContext";
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useLatest } from "@/hooks/useLatest";
 import { Button, Chip } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { SharedValue } from "react-native-reanimated";
@@ -48,7 +50,7 @@ import { driveShareMessage } from "@/services/driveLink";
 import { useSettings } from "@/context/SettingsContext";
 import { startVoiceSearch, VOICE_SEARCH_MESSAGES, type VoiceSearchSession } from "@/services/voiceSearch";
 import type { LatLng } from "@/utils/polyline";
-import { colors, radius, spacing, pressedOpacity } from "@/theme/tokens";
+import { colors, radius, spacing, pressedOpacity, shadow } from "@/theme/tokens";
 import {
   getContactsPermissionStatus,
   requestContactsAccess,
@@ -103,6 +105,13 @@ interface Props {
    * and go straight to routes through onDestinationSelected.
    */
   onPlaceChosen?: (place: PlaceDetails) => void;
+  /**
+   * Asked before the typing search opens. Resolves false when the driver is moving and says
+   * they're driving (safety/passengerCheck.ts); voice search isn't gated.
+   */
+  canType?: () => Promise<boolean>;
+  /** The search screen's ad banner (MapScreen decides; null when no ad may show). */
+  searchBanner?: React.ReactNode;
 }
 
 export interface WhereToSheetRef extends ThreeSnapBottomSheetRef {
@@ -134,10 +143,14 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
     onFindPetrol,
     onFindParking,
     onSheetChange,
+    canType,
+    searchBanner,
   },
   ref
 ) {
   const insets = useSafeAreaInsets();
+  // iPad / wide windows: search is a floating column on the left, the map visible beside it.
+  const floatingColumn = useFloatingColumnStyle();
   const { height: windowHeightForSnaps } = useWindowDimensions();
   const snapFractions = whereToSnapFractions(windowHeightForSnaps, insets.top, bottomInset ?? 0);
   const { user } = useAuth();
@@ -263,7 +276,7 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
   }, []);
 
   /** Opens the full-screen search, for a destination or to fill a saved-place slot. */
-  const openSearch = useCallback((target: PickTarget = "route") => {
+  const openSearchNow = useCallback((target: PickTarget = "route") => {
     setActiveCategory(null);
     setPickTarget(target);
     setQuery("");
@@ -273,6 +286,17 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
     setSearchFailure(null);
     setSearchOpen(true);
   }, []);
+  const canTypeRef = useLatest(canType);
+  const openSearch = useCallback(
+    (target: PickTarget = "route") => {
+      const check = canTypeRef.current;
+      if (!check) return openSearchNow(target);
+      void check().then((ok) => {
+        if (ok) openSearchNow(target);
+      });
+    },
+    [openSearchNow, canTypeRef]
+  );
 
   // The sheet itself, plus a way for the map to reopen the search screen.
   const sheetRef = useRef<ThreeSnapBottomSheetRef>(null);
@@ -711,7 +735,7 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
         is an invisible full-screen layer that swallows every tap (with its autoFocus field
         raising the keyboard). The native animation always ends with the screen in place. */}
     <Modal visible={searchOpen} transparent animationType="slide" onRequestClose={resetSearch} statusBarTranslucent>
-      <View style={[styles.searchScreen, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={[styles.searchScreen, floatingColumn ? [floatingColumn, { paddingTop: spacing.sm }, shadow.high] : { paddingTop: insets.top + spacing.sm }]}>
         {picking && (
           <View style={styles.pickingBanner}>
             <Text style={styles.pickingBannerText}>{pickingLabel}</Text>
@@ -909,6 +933,8 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
             </View>
           </View>
         )}
+        {/* Ads: a banner under the search results when the map says one may show (ads/adPolicy.ts). */}
+        {searchBanner}
       </View>
     </Modal>
 

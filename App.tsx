@@ -28,6 +28,12 @@ import { Rubik_700Bold } from "@expo-google-fonts/rubik/700Bold";
 import { setRubikReady } from "@/theme/typography";
 import { TouchDebugRoot } from "@/debug/TouchDebugRoot";
 import * as SplashScreen from "expo-splash-screen";
+import { env } from "@/config/env";
+import { installNotificationTapRouting } from "@/services/pushNotifications";
+import { countSession } from "@/services/interstitial";
+import { navigationRef, openDeepLink } from "@/navigation/deepLinks";
+// Defines the background navigation location task at load, as expo-task-manager requires.
+import "@/location/navBackgroundLocation";
 
 // Installed at module scope so it's active as early as this file is ever imported/evaluated
 // -- before any provider or component below even mounts. See crashReporter.ts for why this
@@ -100,6 +106,12 @@ function App() {
 
   // Fix pass 9 §1: reports saved while offline are sent as soon as there's a connection.
   useEffect(() => startReportOutbox(), []);
+  // Ads: the first session never sees an interstitial (services/interstitial.ts).
+  useEffect(() => {
+    void countSession();
+  }, []);
+  // Tapping a notification opens its screen (Inbox, Plan a drive, a message's link).
+  useEffect(() => installNotificationTapRouting(openDeepLink, () => navigationRef.isReady()), []);
 
   // Real, confirmed gap: expo-updates' own default behavior only ever fetches a newly
   // published OTA update in the background on a cold launch -- it does NOT apply it to the
@@ -131,7 +143,7 @@ function App() {
           <SettingsProvider>
             <LocationProvider>
               <StatusBar style="dark" />
-              {!DIAGNOSTIC_DISABLE_APP_OPEN_AD && (
+              {!DIAGNOSTIC_DISABLE_APP_OPEN_AD && env.ads.appOpenMode !== "off" && (
                 <AdsErrorBoundary>
                   <AppOpenAdManager />
                 </AdsErrorBoundary>

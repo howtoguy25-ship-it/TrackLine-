@@ -43,6 +43,11 @@ const MAPBOX_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN || process.env.MAPBOX_
   }
 }
 
+// One wording for background location, used by Info.plist and the expo-location plugin (which
+// would otherwise overwrite the Info.plist value with its own).
+const LOCATION_ALWAYS_TEXT =
+  "TrackLine uses your location in the background while you navigate, so turn-by-turn directions, voice guidance and nearby-alert warnings keep working when the screen is off or you switch apps.";
+
 module.exports = {
   expo: {
     name: "TrackLine",
@@ -118,7 +123,7 @@ module.exports = {
         NSLocationWhenInUseUsageDescription:
           "TrackLine uses your location to show your position on the map and provide turn-by-turn navigation.",
         NSLocationAlwaysAndWhenInUseUsageDescription:
-          "TrackLine can track your location in the background to keep navigation and nearby-alert notifications accurate.",
+          LOCATION_ALWAYS_TEXT,
         // Real, confirmed fix -- see the matching expo-audio plugin option below for why this
         // no longer says audio "is never recorded or stored" (Phase 3's "Record your own
         // voice" feature genuinely does, only when the driver explicitly starts a recording).
@@ -140,7 +145,10 @@ module.exports = {
         // titles/times/locations to show upcoming drives, never writes/modifies calendar data.
         NSCalendarsUsageDescription:
           "TrackLine can read your calendar to show upcoming events with a location, so you can plan a drive to them.",
-        UIBackgroundModes: ["audio", "location", "fetch"],
+        // audio: spoken directions over other apps and with the screen off. location: turn-by-turn
+        // keeps going while navigating (location/navBackgroundLocation.ts). expo-task-manager's
+        // plugin adds "fetch" itself (it needs it for the task); nothing else of ours uses it.
+        UIBackgroundModes: ["audio", "location"],
         // App only uses standard HTTPS/TLS (Firebase, Google Maps, AdMob) -- no custom
         // encryption -- so it qualifies as exempt. Declaring this here answers Apple's
         // export-compliance question automatically on every build/submit instead of
@@ -204,7 +212,10 @@ module.exports = {
         "expo-location",
         {
           locationAlwaysAndWhenInUsePermission:
-            "TrackLine uses your location for live navigation and to show/report nearby alerts.",
+            LOCATION_ALWAYS_TEXT,
+          // Navigation keeps its fixes with the screen off (location/navBackgroundLocation.ts).
+          isIosBackgroundLocationEnabled: true,
+          isAndroidForegroundServiceEnabled: true,
         },
       ],
       [
@@ -368,6 +379,11 @@ module.exports = {
       ],
     ],
     extra: {
+      // Release gate §6: which EAS profile built this, and whether real AdMob App IDs are set (no
+      // values) -- a store build without real ad IDs shows no ads instead of Google's test ads.
+      buildProfile: process.env.EAS_BUILD_PROFILE || "development",
+      admobIosAppIdSet: !!process.env.ADMOB_IOS_APP_ID,
+      admobAndroidAppIdSet: !!process.env.ADMOB_ANDROID_APP_ID,
       googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY,
       googleDirectionsApiKey: process.env.GOOGLE_DIRECTIONS_API_KEY,
       firebaseApiKey: process.env.FIREBASE_API_KEY,
@@ -389,6 +405,8 @@ module.exports = {
       admobBannerIosUnitId: process.env.ADMOB_IOS_BANNER_UNIT_ID,
       admobAppOpenAndroidUnitId: process.env.ADMOB_ANDROID_APP_OPEN_UNIT_ID,
       admobAppOpenIosUnitId: process.env.ADMOB_IOS_APP_OPEN_UNIT_ID,
+      admobInterstitialAndroidUnitId: process.env.ADMOB_ANDROID_INTERSTITIAL_UNIT_ID,
+      admobInterstitialIosUnitId: process.env.ADMOB_IOS_INTERSTITIAL_UNIT_ID,
       // Transport for NSW Open Data (opendata.transport.nsw.gov.au) -- GTFS-realtime vehicle
       // positions for NSW buses/trains/ferries/light rail. Genuinely optional: services/
       // liveVehiclePositions.ts returns an empty result with no error when this is unset, so

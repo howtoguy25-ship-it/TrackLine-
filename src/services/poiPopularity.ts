@@ -1,6 +1,7 @@
 // Real popularity for the badges (firebase/functions/poiPopularity.js): Google Places rating
 // count and business status, and anonymous opted-in arrival counts. Cached for the session so
 // each place is asked about once; the server caches for 30 days.
+import { CALL_TIMEOUT_MS } from "@/services/callable";
 import type { Popularity } from "@/map/poiRanking";
 
 const cache = new Map<string, Popularity | null>();
@@ -11,7 +12,7 @@ async function call<T>(name: string, data: unknown): Promise<T> {
   const { httpsCallable } = require("@firebase/functions") as typeof import("@firebase/functions");
   const { functions } = require("@/services/firebase") as typeof import("@/services/firebase");
   /* eslint-enable @typescript-eslint/no-require-imports */
-  return (await httpsCallable(functions, name)(data)).data as T;
+  return (await httpsCallable(functions, name, { timeout: CALL_TIMEOUT_MS })(data)).data as T;
 }
 
 export function cachedPopularity(): Record<string, Popularity> {

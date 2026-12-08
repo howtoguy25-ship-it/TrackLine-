@@ -1,4 +1,5 @@
 import { GUEST_WARNING } from "@/guest/savePrompt";
+import { showAdPrivacyOptions } from "@/services/ads";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TEST_DRIVE_LABELS, requestTestDrive, type TestDriveKind } from "@/dev/testDrives";
@@ -160,7 +161,7 @@ export function SettingsScreen() {
   const onDeleteAccount = useCallback(() => {
     Alert.alert(
       "Delete account?",
-      "This permanently deletes your signed-in account. This can't be undone.",
+      "This permanently deletes your account and everything stored with it: saved places, planned drives, reports, photos, voice clips and vehicle checks. This can't be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -276,9 +277,9 @@ export function SettingsScreen() {
   // that quietly does nothing.
   const [trafficStatus, setTrafficStatus] = useState<TrafficSnapshot>(EMPTY_TRAFFIC_SNAPSHOT);
   useEffect(() => subscribeNswTraffic(setTrafficStatus), []);
-  const trafficHelp = !trafficStatus.configured
-    ? "Not set up yet. It needs a free Transport for NSW key on the server; nothing shows until then."
-    : trafficStatus.incidents.length === 0
+  // Only shown once the server is set up (see the Live traffic section).
+  const trafficHelp =
+    trafficStatus.incidents.length === 0
       ? "Connected to Transport for NSW. No current incidents reported."
       : `Crashes, heavy traffic, roadworks, floods and fires from Transport for NSW. ${trafficStatus.incidents.length} current across the state.`;
 
@@ -570,6 +571,18 @@ export function SettingsScreen() {
         ))}
       </Section>
 
+      {/* Ads production setup: only when this build shows ads (env.ads.bannerMode isn't "off"). */}
+      {env.ads.bannerMode !== "off" ? (
+        <Section title="Ads" visible={shouldShow("Ads")} footer="Personalised ads use what Google knows about you, only if you also allowed tracking and your consent choices permit it. Off: ads still show, but aren't personalised.">
+          <SettingsRow
+            icon="eye"
+            meaning="privacy"
+            title="Personalised ads"
+            toggle={{ value: settings.adsPersonalised, onValueChange: (v: boolean) => updateSettings({ adsPersonalised: v }), testID: "ads-personalised-switch" }}
+          />
+          <SettingsRow icon="lock-closed" meaning="privacy" title="Ad privacy choices" subtitle="Google's consent form (EU and UK)" onPress={() => void showAdPrivacyOptions()} testID="ad-privacy-choices" />
+        </Section>
+      ) : null}
       <Section title="Reports and places" visible={shouldShow("Reports and places")}>
         <SettingsRow
           icon="time"
@@ -793,13 +806,17 @@ export function SettingsScreen() {
       </Section>
 
       <Section title="Live traffic (NSW)" visible={shouldShow("Live traffic (NSW)")} footer="From Transport for NSW, refreshed live. NSW only for now.">
-        <SettingsRow
-          icon="warning"
-          meaning="reports"
-          title="Traffic incidents"
-          subtitle={trafficHelp}
-          toggle={{ value: settings.showLiveTraffic, onValueChange: (v) => updateSettings({ showLiveTraffic: v }) }}
-        />
+        {/* Release gate §3: hidden until the server has its Transport for NSW key (it comes back
+            by itself once trafficNsw/current says configured), so no switch that does nothing. */}
+        {trafficStatus.configured ? (
+          <SettingsRow
+            icon="warning"
+            meaning="reports"
+            title="Traffic incidents"
+            subtitle={trafficHelp}
+            toggle={{ value: settings.showLiveTraffic, onValueChange: (v) => updateSettings({ showLiveTraffic: v }) }}
+          />
+        ) : null}
         <SettingsRow
           icon="cctv"
           meaning="reports"
@@ -892,6 +909,13 @@ export function SettingsScreen() {
             testID={`vehicle-type-${o.key}`}
           />
         ))}
+        <SettingsRow
+          icon="view-dashboard"
+          meaning="routes"
+          title="Large driving mode"
+          subtitle="Bigger directions and arrival time while driving, for tablets and screens mounted further away"
+          toggle={{ value: settings.largeDrivingMode, onValueChange: (v: boolean) => updateSettings({ largeDrivingMode: v }), testID: "large-driving-mode-switch" }}
+        />
       </Section>
       <Section title="Voice guidance" visible={shouldShow("Voice guidance")}>
         <SettingsRow
@@ -1192,7 +1216,10 @@ export function SettingsScreen() {
         />
         <SettingsRow icon="code-slash" meaning="account" title="Build" subtitle={getBuildStamp()} testID="build-stamp" />
         <SettingsRow icon="map" meaning="map" title="Map engine" subtitle={mapEngineLine()} testID="map-engine" />
-        <SettingsRow icon="construct" meaning="account" title="Diagnostics" subtitle="Map, routing and server checks" onPress={() => navigation.navigate("Diagnostics")} testID="open-diagnostics" />
+        {/* Release gate §6: no debug pages in the store app; the owner and dev builds keep it. */}
+        {isOwner || __DEV__ ? (
+          <SettingsRow icon="construct" meaning="account" title="Diagnostics" subtitle="Map, routing and server checks" onPress={() => navigation.navigate("Diagnostics")} testID="open-diagnostics" />
+        ) : null}
         <SettingsRow icon="file-certificate" meaning="account" title="Licences and attributions" onPress={() => navigation.navigate("Licenses")} testID="open-licences" />
         {env.firebase.projectId ? (
           <SettingsRow

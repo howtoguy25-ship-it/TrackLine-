@@ -3,6 +3,8 @@
 // Pure apart from the injected prediction function, so it's tested directly. The same leave-time
 // rule runs on the server when it re-checks a drive 30 minutes before (plannedDrivesCore.js).
 
+import { distanceKm } from "@/utils/geo";
+
 export interface PlannedPlace {
   name: string;
   address?: string;
@@ -116,6 +118,21 @@ export function jumpTo(dayStartMs: number, picked: Date): number {
   const d = new Date(dayStartMs);
   d.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
   return Math.floor(d.getTime() / QUARTER_MS) * QUARTER_MS;
+}
+
+/** Plan from "Here": the origin only moves when the phone has really moved this far. */
+export const PLAN_ORIGIN_MOVE_M = 1000;
+
+/**
+ * The "Here" origin for the list of times. GPS drifts by metres every second, and a list keyed on
+ * the raw fix threw away every loaded time on each update (phone test 2 Dec 2026). So keep the
+ * first fix, keep it through a moment with no fix, and only take a new one after a real move.
+ * Returns `prev` itself when nothing changes, so callers can compare by reference.
+ */
+export function nextPlanningOrigin(prev: PlannedPlace | null, coords: { latitude: number; longitude: number } | null): PlannedPlace | null {
+  if (!coords) return prev;
+  if (prev && distanceKm(prev.lat, prev.lng, coords.latitude, coords.longitude) * 1000 < PLAN_ORIGIN_MOVE_M) return prev;
+  return { name: "Current location", lat: coords.latitude, lng: coords.longitude };
 }
 
 export type TrafficLevel = "best" | "light" | "moderate" | "heavy";

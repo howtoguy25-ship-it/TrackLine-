@@ -35,7 +35,6 @@ import {
 } from "../src/map-v2/geo";
 import { GestureTracker } from "../src/map-v2/gestures";
 import { clusteredPins, groupByCell, iconsUsed, pinsToFeatures, type MapPin } from "../src/map-v2/pins";
-import { speedZoomFor } from "../src/map/speedZoom";
 
 type Layer = { id: string; type: string; minzoom?: number; layout?: Record<string, unknown>; paint?: Record<string, unknown>; filter?: unknown };
 const STYLE_DIR = path.join(__dirname, "../src/map-v2/styles");
@@ -55,31 +54,35 @@ describe("map style", () => {
   });
 
   it("uses the requested colours (map polish §1)", () => {
-    // Fix pass 10 §2: light grey ground (~#EEF0F3), soft green parks.
-    expect(layer("land").paint!["background-color"]).toBe("#EEF0F3");
-    expect(layer("parks").paint!["fill-color"]).toBe("#CFEBD5");
-    // Clear sky-blue water (map look 3).
-    expect(layer("water").paint!["fill-color"]).toBe("#A3D2F3");
+    // Waze-match 4 §2: a little darker and richer ground, fresher parks, clear blue water.
+    expect(layer("land").paint!["background-color"]).toBe("#ECEEF1");
+    expect(layer("parks").paint!["fill-color"]).toBe("#BFEFC6");
+    expect(layer("water").paint!["fill-color"]).toBe("#9FD3F2");
     // Very light flat buildings, light grey roads with crisp white casing, slate highways and
     // amber motorways with a deeper amber edge (so the motorway network is easy to pick out).
-    expect(layer("buildings").paint!["fill-color"]).toBe("#E4E7EC");
-    // Fix pass 10 §2: white streets with a medium-grey edge, grey-blue arterials.
+    expect(layer("buildings").paint!["fill-color"]).toBe("#E2E5EA");
+    // Waze-match 4 §2: white local streets with a #C9CDD3 edge; near-white arterials with a darker
+    // grey edge; grey-blue motorways with lane dashes from z16 (Mapbox 15).
     expect(layer("road-residential").paint!["line-color"]).toBe("#FFFFFF");
-    expect(layer("road-primary").paint!["line-color"]).toBe("#C6D2E2");
-    expect(layer("road-secondary").paint!["line-color"]).toBe("#C6D2E2");
-    expect(layer("road-motorway").paint!["line-color"]).toBe("#E6B866");
-    expect(layer("road-casing-motorway").paint!["line-color"]).toBe("#C99A48");
-    expect(layer("road-trunk").paint!["line-color"]).toBe("#A7B4C6");
-    expect(layer("road-casing-trunk").paint!["line-color"]).toBe("#AEB6C2");
-    expect(layer("road-casing-residential").paint!["line-color"]).toBe("#AEB6C2");
-    expect(layer("suburb-labels").paint!["text-color"]).toBe("#4A6886");
-    expect(layer("road-label-primary").paint!["text-color"]).toBe("#323A45");
+    expect(layer("road-casing-residential").paint!["line-color"]).toBe("#C9CDD3");
+    expect(layer("road-primary").paint!["line-color"]).toBe("#FAFBFC");
+    expect(layer("road-secondary").paint!["line-color"]).toBe("#FAFBFC");
+    expect(layer("road-casing-primary").paint!["line-color"]).toBe("#A2A9B3");
+    expect(layer("road-motorway").paint!["line-color"]).toBe("#9FB1C9");
+    expect(layer("road-motorway-lanes").minzoom).toBe(15);
+    expect(layer("road-motorway-lanes").paint!["line-dasharray"]).toEqual([3, 3]);
+    expect(layer("road-casing-motorway").paint!["line-color"]).toBe("#7A8DA8");
+    expect(layer("road-trunk").paint!["line-color"]).toBe("#B2C0D2");
+    expect(layer("road-casing-trunk").paint!["line-color"]).toBe("#7A8DA8");
+    // Labels: dark grey, bold, white halo; suburbs a softer blue-grey (§3).
+    expect(layer("suburb-labels").paint!["text-color"]).toBe("#5A7A94");
+    expect(layer("road-label-primary").paint!["text-color"]).toBe("#2F3640");
   });
 
   it("suburbs in mixed case, semi-bold, white halo -- never ALL CAPS", () => {
     for (const id of ["suburb-labels", "suburb-labels-intl"]) {
       expect(layer(id).layout!["text-transform"]).toBe("none");
-      expect((layer(id).layout!["text-font"] as string[])[0]).toBe("DIN Pro Bold");
+      expect((layer(id).layout!["text-font"] as string[])[0]).toBe("DIN Pro Medium"); // semi-bold (Waze-match 4 §3)
       expect(layer(id).paint!["text-halo-color"]).toBe("#FFFFFF");
     }
     for (const l of light.layers) expect([l.id, l.layout?.["text-transform"] === "uppercase"]).toEqual([l.id, false]);
@@ -111,6 +114,7 @@ describe("map style", () => {
 
   it("road lines are drawn from zoom 9 up; motorways from zoom 6, so the network shows zoomed out", () => {
     for (const l of light.layers.filter((x) => x.id.startsWith("road-") && x.type === "line" && x.id !== "road-path")) {
+      if (l.id === "road-motorway-lanes") continue; // lane dashes: street level only (z16+)
       expect(l.minzoom).toBe(/-motorway$/.test(l.id) ? MOTORWAY_LINE_MIN_ZOOM : /-service$/.test(l.id) ? SERVICE_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
     }
     expect(ROAD_LINE_MIN_ZOOM).toBe(9);
@@ -126,12 +130,13 @@ describe("map style", () => {
       return [stop(14), stop(18)];
     };
     expect(at("motorway")).toEqual([8, 16]);
-    expect(at("primary")).toEqual([5, 13]);
-    expect(at("secondary")).toEqual([4, 10.5]);
+    // Waze-match 4 §2: arterials slightly wider.
+    expect(at("primary")).toEqual([5.5, 14]);
+    expect(at("secondary")).toEqual([4.5, 11.5]);
     expect(at("residential")).toEqual([2.5, 7.5]);
     expect(at("service")).toEqual([1.5, 5]);
     // Casing is 2px wider than the road it outlines.
-    expect((layer("road-casing-primary").paint!["line-width"] as number[])[6]).toBe(7);
+    expect((layer("road-casing-primary").paint!["line-width"] as number[])[6]).toBe(7.5);
     // Motorways start as a fine line at zoom 6 and reach their z9 width.
     const m = roadWidthExpression("motorway") as number[];
     expect(m.slice(3, 7)).toEqual([6, 0.9, 9, 2]);
@@ -185,7 +190,9 @@ describe("map style", () => {
       expect(layer(id).layout!["text-field"]).toEqual(["coalesce", ["get", "name"], ["get", "name_en"]]);
     }
     // The fallback font covers Arabic, CJK and Cyrillic.
-    expect(layer("road-label-residential").layout!["text-font"]).toContain("Arial Unicode MS Regular");
+    // Waze-match 4 §2: street names bold too; service lanes regular.
+    expect(layer("road-label-residential").layout!["text-font"]).toContain("Arial Unicode MS Bold");
+    expect(layer("road-label-service").layout!["text-font"]).toContain("Arial Unicode MS Regular");
     // Main roads' names are bold (with the same wide-coverage fallback).
     expect(layer("road-label-primary").layout!["text-font"]).toContain("Arial Unicode MS Bold");
   });
@@ -325,20 +332,6 @@ describe("re-centre state", () => {
   });
 });
 
-describe("navigation zoom by speed (the bands MapScreen applies)", () => {
-  it("closer in town, further out on the motorway", () => {
-    expect(speedZoomFor(10)).toBe(18.5);
-    expect(speedZoomFor(40)).toBe(18.5);
-    expect(speedZoomFor(41)).toBe(17.5);
-    expect(speedZoomFor(80)).toBe(17.5);
-    expect(speedZoomFor(110)).toBe(16.5);
-  });
-  it("no speed yet (or a bad reading) is treated as stopped", () => {
-    expect(speedZoomFor(null)).toBe(18.5);
-    expect(speedZoomFor(NaN)).toBe(18.5);
-  });
-});
-
 describe("pin clustering", () => {
   const near = (i: number) => ({ id: `p${i}`, at: { latitude: -33.87 + i * 0.00001, longitude: 151.2 } });
 
@@ -397,8 +390,8 @@ describe("Waze-style look (Pass 3 §4)", () => {
   it("dark style: navy-grey roads on a dark background", () => {
      
     const { DARK_PALETTE } = require("../src/map-v2/styles/buildStyle");
-    expect(DARK_PALETTE.road).toBe("#414F67");
-    expect(DARK_PALETTE.land).toBe("#18202B");
+    expect(DARK_PALETTE.road).toBe("#3F4C62");
+    expect(DARK_PALETTE.land).toBe("#171E28");
     expect(DARK_PALETTE.streetLabel).toBe("#EEF1F4");
   });
   it("3D buildings: off by default; when on, low and see-through", () => {

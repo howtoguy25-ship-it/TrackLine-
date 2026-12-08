@@ -64,6 +64,10 @@ export interface AppSettings {
   tripHistory: boolean;
   sirenSensitivity: number; // confidence threshold 0-1, default 0.6
   defaultVoiceEnabled: boolean; // initial voiceEnabled value on launch
+  /** Add-on A: bigger directions, ETA and speed while driving (tablets, mounted screens). */
+  largeDrivingMode: boolean;
+  /** Settings > Privacy > Personalised ads (consent and ATT still apply). */
+  adsPersonalised: boolean;
   // Static, permanently-mapped OSM infrastructure layer (every known traffic light / speed
   // camera location) -- independent of the live community AlertType "camera"/"traffic_light"
   // reports above, which are temporary/mobile and user-submitted.
@@ -236,6 +240,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tripHistory: true,
   sirenSensitivity: 0.6,
   defaultVoiceEnabled: true,
+  largeDrivingMode: false,
+  adsPersonalised: true,
   showTrafficLights: true,
   showSpeedCameras: true,
   showLiveCameras: false,

@@ -29,6 +29,7 @@ import {
   defaultWindowStart,
   groupDrives,
   jumpTo,
+  nextPlanningOrigin,
   planFor,
   trafficBars,
   windowSlots,
@@ -643,8 +644,12 @@ function TimePicker({
   const [selected, setSelected] = useState<number | null>(initialTime ? Math.ceil(initialTime.targetMs / 900_000) * 900_000 : null);
   const [saving, setSaving] = useState<{ error: string | null; busy: boolean }>({ error: null, busy: false });
 
+  // "Here" is held steady: GPS drift must not wipe the times already loaded (nextPlanningOrigin).
+  const [here, setHere] = useState<PlannedPlace | null>(() => nextPlanningOrigin(null, location?.coords ?? null));
+  const nextHere = nextPlanningOrigin(here, location?.coords ?? null);
+  if (nextHere !== here) setHere(nextHere);
   const fromOptions: { key: "here" | "home" | "work"; label: string; place: PlannedPlace | null }[] = [
-    { key: "here", label: "Current location", place: location ? { name: "Current location", lat: location.coords.latitude, lng: location.coords.longitude } : null },
+    { key: "here", label: "Current location", place: here },
     ...(saved.home ? [{ key: "home" as const, label: "Home", place: { ...toPlanned(saved.home), name: "Home" } }] : []),
     ...(saved.work ? [{ key: "work" as const, label: "Work", place: { ...toPlanned(saved.work), name: "Work" } }] : []),
   ];

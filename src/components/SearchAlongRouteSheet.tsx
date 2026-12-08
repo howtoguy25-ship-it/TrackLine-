@@ -32,6 +32,7 @@ const CATEGORY_ICON: Record<AlongCategory, IconName> = {
   coffee: "coffee",
   ev: "flash",
   toilets: "toilet",
+  hotels: "bed",
 };
 
 interface Props {
@@ -47,6 +48,8 @@ interface Props {
   onResults?: (results: AlongResult[], category: AlongCategory | null) => void;
   /** A pin tapped on the map: that row is highlighted and scrolled to. */
   highlightedId?: string | null;
+  /** Waze-match 4 §8: open on this category (from the trip sheet's Add a stop); null = type a search. */
+  initialCategory?: AlongCategory | null;
 }
 
 /** Distance shown on a row: along the road from you when Google gave it, else straight-line. */
@@ -56,11 +59,11 @@ export function alongDistance(r: AlongResult): number {
 
 type State = { status: "loading" } | { status: "ok"; results: AlongResult[] } | { status: "error"; message: string };
 
-export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, onAddStop, onGo, onClose, onResults, highlightedId }: Props) {
+export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, onAddStop, onGo, onClose, onResults, highlightedId, initialCategory = "fuel" }: Props) {
   const insets = useSafeAreaInsets();
   const panel = useSheetPanelStyle();
   const { height } = useWindowDimensions();
-  const [category, setCategory] = useState<AlongCategory | null>("fuel");
+  const [category, setCategory] = useState<AlongCategory | null>(initialCategory);
   const [query, setQuery] = useState("");
   const [state, setState] = useState<State>({ status: "loading" });
   const [retry, setRetry] = useState(0);
@@ -119,6 +122,7 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
             returnKeyType="search"
             onSubmitEditing={() => Keyboard.dismiss()}
             accessibilityLabel="Search along your route"
+            autoFocus={initialCategory === null}
             testID="search-along-input"
           />
         </View>
@@ -145,6 +149,11 @@ export function SearchAlongRouteSheet({ route, origin, remainingSeconds, unit, o
       </ScrollView>
       {!origin ? (
         <Text style={styles.note}>Waiting for your location.</Text>
+      ) : !ask ? (
+        // Nothing asked yet (opened on Search): a prompt, never a spinner with nothing behind it.
+        <Text style={styles.note} testID="search-along-prompt">
+          Type what you&apos;re looking for, or pick one above.
+        </Text>
       ) : state.status === "loading" ? (
         <View testID="search-along-loading">
           {[0, 1, 2, 3].map((i) => (

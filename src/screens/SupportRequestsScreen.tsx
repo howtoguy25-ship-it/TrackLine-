@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Text } from "@/components/AppText";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { Button } from "@/components/ui/Button";
 import { colors, pressedOpacity, radius, spacing } from "@/theme/tokens";
 import { createHelpTicket, helpTicketThread, myHelpTickets, replyToHelpTicket, statusLabel, type TicketSummary } from "@/services/helpTickets";

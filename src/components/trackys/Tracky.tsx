@@ -118,5 +118,10 @@ export function Tracky({ mood, customization, size = 64, animated = true, reactO
   );
 
   if (!onPress && !reactOnTap) return body;
-  return <Pressable onPress={onTap}>{body}</Pressable>;
+  // Release gate §2 (accessibility): a name for VoiceOver; just a little reaction unless onPress.
+  return (
+    <Pressable onPress={onTap} accessibilityRole="button" accessibilityLabel={onPress ? "Tracky" : "Tracky, tap to make it react"}>
+      {body}
+    </Pressable>
+  );
 }

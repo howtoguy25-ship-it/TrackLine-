@@ -99,15 +99,24 @@ export function streetPillTopY(mapHeight: number, sheetVisible: number, scale = 
   return mapHeight - sheetVisible - FLOATING_GAP - STREET_PILL_HEIGHT * scale;
 }
 
-/** Where the home map puts the driver's arrow: directly above the pill. */
-export function homeArrowTargetY(mapHeight: number, sheetPeek: number, scale = 1): number {
-  return streetPillTopY(mapHeight, sheetPeek, scale) - ARROW_ABOVE_PILL * scale;
+/** Waze-match 4 §1: the arrow sits 75% down the screen, home and driving (NAV_ARROW_FRACTION). */
+export const DEFAULT_ARROW_FRACTION = 0.75;
+
+/**
+ * Where the home map puts the driver's arrow: 75% down the screen (`screenHeight`, defaulting to
+ * the map's), never lower than just above the street pill.
+ */
+export function homeArrowTargetY(mapHeight: number, sheetPeek: number, scale = 1, screenHeight = mapHeight): number {
+  return Math.min(DEFAULT_ARROW_FRACTION * screenHeight, streetPillTopY(mapHeight, sheetPeek, scale) - ARROW_ABOVE_PILL * scale);
 }
 
-/** The pill never reaches the report button: screen width - (report button width + 16) x 2.
+/** Waze-match 4 §5: the pill keeps 12pt clear of the Report button (it used to run right up to it). */
+export const STREET_PILL_CLEARANCE = 12;
+
+/** The pill never reaches the report button: screen width - (report button width + 16 + 12) x 2.
  *  (On big phones the buttons sit further in than 16pt; the real side margin is used then.) */
 export function streetPillMaxWidth(screenWidth: number, reportButtonWidth: number, sideMargin = 16): number {
-  return Math.max(0, screenWidth - (reportButtonWidth + Math.max(16, sideMargin)) * 2);
+  return Math.max(0, screenWidth - (reportButtonWidth + Math.max(16, sideMargin) + STREET_PILL_CLEARANCE) * 2);
 }
 
 /** Pill text: 22pt, shrinking to 16pt for a long name before it's cut with "...". */
@@ -126,7 +135,8 @@ export function arrowScreenY(mapHeight: number, padding: MapPadding): number {
  * number so this file stays import-free; __tests__/camera/lowCamera.test.ts checks it still
  * equals navZoomForSpeed(0) and that both views lean the same.
  */
-export const HOME_FOLLOW_ZOOM = 19;
+// Waze-match 4 §1: 19.5 -- navZoomForSpeed(0) at the 50° lean with the arrow at 75% (~430 m ahead).
+export const HOME_FOLLOW_ZOOM = 19.5;
 
 /**
  * Fix pass 8 §4: every heading-up camera move on the home map carries the arrow's position too.
@@ -332,7 +342,18 @@ export interface HomeFrame {
   width: number;
   height: number;
 }
-export type HomeControl = "menu" | "compass" | "audioPlayer" | "sound" | "report" | "recenter" | "streetPill";
+export type HomeControl = "menu" | "compass" | "audioPlayer" | "sound" | "report" | "recenter" | "streetPill" | "speedometer" | "speedLimit";
+
+/**
+ * Home: the speedometer gauge's bottom edge (from the screen bottom) -- one Report-height and a
+ * little more above the sheet edge, so the street pill on the Report baseline stays clear of it.
+ */
+export function homeSpeedometerBottom(sheetEdgeBottom: number, scale: number): number {
+  return sheetEdgeBottom + 58 * scale + 8;
+}
+
+/** The home gauge + sign (same geometry as driving: nav/navControlsLayout speedPairFrames). */
+export const HOME_GAUGE = { left: 16, size: 72, sign: 44 } as const;
 
 export function homeControlSizes(scale: number) {
   return { round: 56 * scale, recenter: 56 * scale, side: 16 * scale, gap: 8 * scale, column: FLOATING_GAP * scale };
@@ -357,6 +378,9 @@ export function homeControlFrames(o: {
   showSound: boolean;
   showRecenter: boolean;
   showStreetPill: boolean;
+  /** The live speedometer (moving, sheet at its peek) and its limit sign. */
+  showSpeedometer?: boolean;
+  showSpeedLimit?: boolean;
 }): Partial<Record<HomeControl, HomeFrame>> {
   const s = homeControlSizes(o.scale);
   const top = o.topInset + 8 * o.scale;
@@ -376,6 +400,13 @@ export function homeControlFrames(o: {
   if (o.showStreetPill) {
     const w = Math.min(streetPillMaxWidth(o.width, s.round, s.side), 260 * o.scale);
     f.streetPill = { x: (o.width - w) / 2, y: o.height - edge - STREET_PILL_HEIGHT * o.scale, width: w, height: STREET_PILL_HEIGHT * o.scale };
+  }
+  if (o.showSpeedometer) {
+    // Waze-match 4 §5: the 72 pt gauge, its 44 pt sign centred on the gauge's top-right corner.
+    const g = HOME_GAUGE;
+    const dialBottom = o.height - homeSpeedometerBottom(edge, o.scale);
+    f.speedometer = { x: g.left, y: dialBottom - g.size, width: g.size, height: g.size };
+    if (o.showSpeedLimit) f.speedLimit = { x: g.left + g.size - g.sign / 2, y: dialBottom - g.size - g.sign / 2, width: g.sign, height: g.sign };
   }
   return f;
 }

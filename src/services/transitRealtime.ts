@@ -1,5 +1,6 @@
 // Live/late for the transit rides on a trip (firebase/functions/index.js transitRealtime, which
 // asks Transport for NSW with the server's key). Never invents a delay: no answer = "Timetable".
+import { CALL_TIMEOUT_MS } from "@/services/callable";
 import type { Route } from "@/services/directions";
 import type { Realtime } from "@/travel/transitTimeline";
 
@@ -17,7 +18,7 @@ export async function fetchTransitRealtime(route: Route): Promise<{ configured: 
       from: { lat: l.departureLocation.latitude, lng: l.departureLocation.longitude },
       to: { lat: l.arrivalLocation.latitude, lng: l.arrivalLocation.longitude },
     }));
-    const r = (await httpsCallable(functions, "transitRealtime")({ rides })).data as { configured: boolean; realtime: ({ live: boolean; delayMinutes: number | null; stopsAhead?: { name: string }[] } | null)[] };
+    const r = (await httpsCallable(functions, "transitRealtime", { timeout: CALL_TIMEOUT_MS })({ rides })).data as { configured: boolean; realtime: ({ live: boolean; delayMinutes: number | null; stopsAhead?: { name: string }[] } | null)[] };
     return { configured: r.configured, realtime: (r.realtime ?? []).map((x) => (x ? { live: x.live, delayMinutes: x.delayMinutes, stopNames: x.stopsAhead?.map((s) => s.name) } : null)) };
   } catch {
     return { configured: false, realtime: [] };

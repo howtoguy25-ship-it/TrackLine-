@@ -105,6 +105,6 @@ describe("bubble text", () => {
   it("alternatives show the difference from the selected route", () => {
     expect(timeDifferenceText(13 * 60, 12 * 60)).toBe("+1 min");
     expect(timeDifferenceText(9 * 60, 12 * 60)).toBe("−3 min");
-    expect(timeDifferenceText(12 * 60 + 20, 12 * 60)).toBe("Same time");
+    expect(timeDifferenceText(12 * 60 + 20, 12 * 60)).toBe("Same"); // Waze-match 4 §4
   });
 });

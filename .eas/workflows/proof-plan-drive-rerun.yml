@@ -1,0 +1,14 @@
+# Re-run the Plan a drive proof on the simulator build of 2c24aae (the fix), no rebuild.
+name: Proof recording, Plan a drive times (re-run)
+
+jobs:
+  record:
+    name: Record the Plan a drive run
+    type: maestro
+    environment: production
+    params:
+      build_id: b18e8351-b8d2-4eb9-9c28-9b854c7d27f2
+      flow_path: ['.maestro/proof-plan-drive.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Plus'

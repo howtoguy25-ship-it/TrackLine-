@@ -1,0 +1,24 @@
+# Release screens: (re)launch on the home map at Greenacre NSW, text size from CSIZE.
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    stopApp: true
+    arguments:
+      "-UIPreferredContentSizeCategoryName": ${CSIZE}
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 15
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- waitForAnimationToEnd:
+    timeout: 5000

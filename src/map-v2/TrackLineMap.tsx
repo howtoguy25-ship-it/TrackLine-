@@ -456,7 +456,7 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
         // gestures, no follow (the fix pass 8 build, same steps, moved normally). Mapbox's own
         // limits already cover z3-z20; the app's camera calls clamp zoom (clampZoom) instead.
       />
-      {/* Australian suburb names with postcodes (official ABS data), zoom 11-15. */}
+      {/* Australian suburb names (official ABS data, no postcodes), zoom 11-15. */}
       <ShapeSource id="au-suburbs" shape={auSuburbFeatures()}>
         <SymbolLayer
           id={AU_SUBURB_LAYER_ID}
@@ -560,7 +560,7 @@ export function MapErrorBanner({ text }: { text: string }) {
       <View style={styles.banner} accessibilityRole="alert" testID="map-error-banner">
         <Text style={styles.bannerTitle}>{"Map can't load"}</Text>
         <Text style={styles.bannerText}>{text}</Text>
-        <Text style={styles.bannerHint}>Routes still work. Settings › About › Diagnostics shows the details.</Text>
+        <Text style={styles.bannerHint}>Routes still work. Close and reopen TrackLine to try loading the map again.</Text>
       </View>
     </View>
   );

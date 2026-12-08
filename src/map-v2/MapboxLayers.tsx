@@ -5,7 +5,8 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { RouteTimeBubble } from "@/components/RouteSelection";
 import { RoundaboutIcon } from "@/components/icons/RoundaboutIcon";
-import { markerAnchorFor, type BubbleSide } from "@/map/bubbleLayout";
+import { markerAnchorFor, type BlockerPoint, type BubbleSide } from "@/map/bubbleLayout";
+import type { TurnArrow } from "@/nav/turnArrow";
 import { RouteLine } from "@/map-v2/layers/RouteLine";
 import { loadMapbox } from "@/map-v2/mapbox";
 import { PinLayer } from "@/map-v2/layers/PinLayer";
@@ -45,6 +46,8 @@ export interface RouteSelectionDrawing {
   selectedLine: LatLng[] | null;
   trafficStretches: { coordinates: LatLng[]; speed: "SLOW" | "TRAFFIC_JAM" }[];
   bubbles: { index: number; coordinate: LatLng; timeText: string; tag: string | null; selected: boolean; key: string; side: BubbleSide; compact: boolean }[];
+  /** Waze-match 4 §4: the bubbles' footprints, so the map hides shields / labels under them. */
+  blockers?: BlockerPoint[];
   start: LatLng | null;
   destination: LatLng | null;
   onSelect: (index: number) => void;
@@ -71,6 +74,8 @@ interface Props {
   /** The full route being driven (for the faded travelled part) and what's left of it. */
   navRoute: LatLng[] | null;
   remaining: LatLng[];
+  /** Waze-match 4 §7: the white arrow on the road at the next turn (nav/turnArrow.ts). */
+  turnArrow?: TurnArrow | null;
   onRoutePress?: () => void;
   /** `roundabout`: our roundabout picture beside the street (fix pass 5 §6). */
   turnCallouts: { key: string; coordinate: LatLng; text: string; side?: CalloutSide; roundabout?: { exit: number | null; angle: number; drivingSide: "left" | "right" } | null }[];
@@ -88,6 +93,11 @@ interface Props {
   navAlternatives?: { key: string; line: LatLng[]; label: string; onPress: () => void }[];
   /** The destination while navigating. */
   arrival: LatLng | null;
+  /**
+   * Waze-match 4 §6: the place page's red pin, exactly on the address. A view marker like the
+   * route bubbles (the simulator proof showed the symbol-layer version never appeared).
+   */
+  placePin?: LatLng | null;
   pins: MapPin[];
   onPinPress: (pinId: string) => void;
   selectedComment: { coordinate: LatLng; text: string } | null;
@@ -105,6 +115,8 @@ interface Props {
 
 const FIXED_ICONS = [
   "blank",
+  "bubble-blocker",
+  "turn-arrow-head",
   // The brand & popular-place badges the base style draws (map/poiBadges.ts).
   ...BADGE_CATEGORIES.map(badgeIconName),
   "flag",
@@ -171,6 +183,7 @@ export function MapboxLayers(props: Props) {
           onPress={props.onRoutePress}
         />
       )}
+      {props.remaining.length > 1 && props.turnArrow ? <TurnArrowLayer arrow={props.turnArrow} /> : null}
       {props.remaining.length > 1 &&
         (props.navTraffic ?? []).map((t, i) =>
           t.coordinates.length > 1 ? (
@@ -313,9 +326,98 @@ export function MapboxLayers(props: Props) {
           </View>
         </MarkerPin>
       )}
+      {selection?.blockers?.length ? <BubbleBlockerLayer blockers={selection.blockers} /> : null}
+      {props.placePin ? (
+        <MarkerPin coordinate={props.placePin} anchor={{ x: 0.5, y: 0.5 }}>
+          <PlacePagePin />
+        </MarkerPin>
+      ) : null}
       {/* Fix pass 7 §4: no Tracky at your own position, ever. A spooky Tracky used to be drawn
           beside the arrow in ghost mode -- and ghost is the default visibility, so every new
           driver saw "their own Tracky" next to the arrow. Your visibility shows in the Menu. */}
+    </>
+  );
+}
+
+/**
+ * Waze-match 4 §4: invisible squares over each route bubble, on top of every label layer. Always
+ * drawn (icon-allow-overlap) but taking their space (no icon-ignore-placement), so Mapbox's own
+ * placement hides any shield, suburb or street label that would sit under a bubble.
+ */
+export const BUBBLE_BLOCKER_LAYER_ID = "route-bubble-blockers";
+export const BUBBLE_BLOCKER_STYLE = {
+  iconImage: "bubble-blocker",
+  iconSize: ["get", "size"],
+  iconOffset: ["get", "offset"],
+  iconAllowOverlap: true,
+  iconIgnorePlacement: false,
+  iconOpacity: 0,
+  iconPitchAlignment: "viewport",
+  iconRotationAlignment: "viewport",
+  symbolZOrder: "source",
+} as const;
+
+function BubbleBlockerLayer({ blockers }: { blockers: BlockerPoint[] }) {
+  const Mapbox = loadMapbox();
+  const shape = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: blockers.map((b, i) => ({
+        type: "Feature" as const,
+        id: i,
+        geometry: { type: "Point" as const, coordinates: [b.coordinate.longitude, b.coordinate.latitude] },
+        properties: { size: b.size, offset: b.offset },
+      })),
+    }),
+    [blockers]
+  );
+  if (!Mapbox) return null;
+  return (
+    <Mapbox.ShapeSource id="route-bubble-blockers-src" shape={shape as never}>
+      <Mapbox.SymbolLayer id={BUBBLE_BLOCKER_LAYER_ID} style={BUBBLE_BLOCKER_STYLE as never} />
+    </Mapbox.ShapeSource>
+  );
+}
+
+/** Waze-match 4 §6: our red pin, white centre, soft shadow; centred on the address point. */
+export function PlacePagePin() {
+  return (
+    <View style={styles.placePinBox} testID="place-page-pin" pointerEvents="none">
+      <View style={styles.placePin}>
+        <View style={styles.placePinDot} />
+      </View>
+    </View>
+  );
+}
+
+/** Waze-match 4 §7: the turn arrow -- a white shaft (dark edge) over the route, and its head. */
+export const TURN_ARROW_STYLE = { shaft: "#FFFFFF", edge: "#2A0F63", width: 7, edgeWidth: 10 } as const;
+export const TURN_ARROW_HEAD_STYLE = {
+  iconImage: "turn-arrow-head",
+  iconRotate: ["get", "bearing"],
+  iconRotationAlignment: "map",
+  iconPitchAlignment: "map",
+  iconAnchor: "bottom",
+  iconAllowOverlap: true,
+  iconIgnorePlacement: true,
+} as const;
+
+function TurnArrowLayer({ arrow }: { arrow: TurnArrow }) {
+  const Mapbox = loadMapbox();
+  const head = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: [{ type: "Feature" as const, id: 0, geometry: { type: "Point" as const, coordinates: [arrow.head.longitude, arrow.head.latitude] }, properties: { bearing: arrow.bearing } }],
+    }),
+    [arrow]
+  );
+  if (!Mapbox) return null;
+  return (
+    <>
+      <RouteLine id="turn-arrow" coordinates={arrow.shaft} color={TURN_ARROW_STYLE.shaft} width={TURN_ARROW_STYLE.width} casingColor={TURN_ARROW_STYLE.edge} casingWidth={TURN_ARROW_STYLE.edgeWidth} aboveLayerID="nav-route-line" />
+      <Mapbox.ShapeSource id="turn-arrow-head-src" shape={head as never}>
+        <Mapbox.SymbolLayer id="turn-arrow-head" style={TURN_ARROW_HEAD_STYLE as never} />
+      </Mapbox.ShapeSource>
     </>
   );
 }
@@ -328,6 +430,21 @@ function HidePoiLabels() {
 }
 
 const styles = StyleSheet.create({
+  // The box is symmetric around the pin, so the marker's centre is the pin's centre.
+  placePinBox: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
+  placePin: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#E5342B",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    // The app's one soft shadow (theme/tokens).
+    ...shadow.medium,
+  },
+  placePinDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FFFFFF" },
   turnCallout: {
     maxWidth: 160,
     paddingHorizontal: spacing.sm,

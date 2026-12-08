@@ -267,6 +267,16 @@ describe("moderation queue order + insights maths + user helpers", () => {
     expect(users.matchesFilter(row, { banned: true })).toBe(false);
     expect(users.matchesFilter(row, { minTrust: 2 })).toBe(false);
   });
+
+  test("account deletion covers every per-user collection in the rules", () => {
+    const fs = require("fs");
+    const rules = fs.readFileSync(require("path").join(__dirname, "../firestore.rules"), "utf8");
+    const perUser = [...rules.matchAll(/^    match \/([a-zA-Z]+)\/\{uid\}/gm)].map((m) => m[1]).filter((c) => c !== "staff");
+    const p = users.userDataPaths("U");
+    const covered = [...p.trees, ...p.docs].map((x) => x.split("/")[0]);
+    for (const c of perUser) expect([c, covered.includes(c)]).toEqual([c, true]);
+    expect(p.storagePrefixes).toEqual(["voiceRecordings/U/", "placePhotos/U/"]);
+  });
   test("merge keeps the target's own fields", () => {
     expect(users.mergeProfileFields({ settings: { a: 1 }, savedPlaces: { home: 1 }, email: "x" }, { settings: { b: 2 } })).toEqual({ savedPlaces: { home: 1 } });
   });
@@ -654,6 +664,32 @@ d("on the emulators", () => {
     expect((await db.doc(`pendingDeletions/${u.uid}`).get()).exists).toBe(false);
     await users.deleteUserNow(db, aauth, u.uid);
     expect(await code(aauth.getUser(u.uid))).toBe("auth/user-not-found");
+  });
+
+  test("deleting an account removes all of its data (release gate: App Store 5.1.1(v))", async () => {
+    const u = await aauth.createUser({ email: `purge${Date.now()}@test.trackline` });
+    const uid = u.uid;
+    const paths = users.userDataPaths(uid);
+    // One of everything, plus someone else's data that must survive.
+    await db.doc(`users/${uid}`).set({ savedPlaces: {} });
+    for (const sub of ["plannedDrives", "inbox", "vehicleChecks", "private", "reportReceipts"]) await db.doc(`users/${uid}/${sub}/x`).set({ a: 1 });
+    await db.doc(`deviceSessions/${uid}/devices/d1`).set({ a: 1 });
+    for (const p of paths.docs) await db.doc(p).set({ a: 1 });
+    for (const [col, field] of paths.queries) await db.collection(col).add({ [field]: uid, createdAt: new Date() });
+    const other = await db.collection("placeReports").add({ reportedBy: "someone-else" });
+    await db.doc("users/someone-else").set({ keep: true });
+
+    // What purgeDeletedUser runs when the app deletes the login (no Storage emulator here).
+    await aauth.deleteUser(uid);
+    await users.deleteUserNow(db, null, uid);
+
+    expect((await db.doc(`users/${uid}`).get()).exists).toBe(false);
+    for (const sub of ["plannedDrives", "inbox", "vehicleChecks", "private", "reportReceipts"]) expect((await db.collection(`users/${uid}/${sub}`).get()).size).toBe(0);
+    expect((await db.collection(`deviceSessions/${uid}/devices`).get()).size).toBe(0);
+    for (const p of paths.docs) expect((await db.doc(p).get()).exists).toBe(false);
+    for (const [col, field] of paths.queries) expect((await db.collection(col).where(field, "==", uid).get()).size).toBe(0);
+    expect((await other.get()).exists).toBe(true);
+    expect((await db.doc("users/someone-else").get()).exists).toBe(true);
   });
 
   test("a report ban stops new reports", async () => {

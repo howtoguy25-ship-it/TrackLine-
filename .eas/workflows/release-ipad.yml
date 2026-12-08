@@ -1,0 +1,79 @@
+# Release gate add-on A + §2 + §4: one simulator build, then iPads (portrait + landscape), the
+# phone text-fit flow on SE and Pro Max, and the recorded driving flow.
+# Run: npx eas-cli workflow:run .eas/workflows/release-ipad.yml
+name: Release screens (iPad, phones, drive)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  ipad_mini:
+    name: iPad mini
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/ipad-screens.yml']
+      device_identifier:
+        ios: 'iPad mini (A17 Pro)'
+
+  ipad_air:
+    name: iPad Air 11
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/ipad-screens.yml']
+      device_identifier:
+        ios: 'iPad Air 11-inch (M2)'
+
+  ipad_pro:
+    name: iPad Pro 13
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/ipad-screens.yml']
+      device_identifier:
+        ios: 'iPad Pro 13-inch (M4)'
+
+  se:
+    name: iPhone SE
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone SE (3rd generation)'
+
+  promax:
+    name: iPhone 16 Pro Max
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone 16 Pro Max'
+
+  record:
+    name: Record the core driving flow
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-drive.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16'

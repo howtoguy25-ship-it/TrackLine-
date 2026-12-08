@@ -1,0 +1,14 @@
+# Release gate §4: core driving flow, screen-recorded, on the release simulator build (commit 0518675).
+name: Release drive recording
+
+jobs:
+  record:
+    name: Record the core driving flow
+    type: maestro
+    environment: production
+    params:
+      build_id: 3ccc70a6-e4a5-4826-a338-496217ea30c0
+      flow_path: ['.maestro/release-drive.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16 Pro Max'

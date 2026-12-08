@@ -1,4 +1,5 @@
 import type { LatLng } from "@/utils/polyline";
+import { servicesFromOsmTags } from "@/services/placePageLogic";
 import { netFetch } from "@/services/netFetch";
 import { withTimeout } from "@/utils/withTimeout";
 import { haversineMeters, type NearbyPlace, type PlaceInfo } from "@/services/places";
@@ -421,5 +422,6 @@ export async function getOsmPlaceInfo(placeId: string): Promise<PlaceInfo> {
     photoUrls: [],
     photoAttributions: [],
     category,
+    services: servicesFromOsmTags(el.tags),
   };
 }

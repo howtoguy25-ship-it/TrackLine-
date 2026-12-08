@@ -1,4 +1,5 @@
-import { useFeature } from "@/remote/useAppConfig";
+import { featureOnNow, useAppConfig, useFeature } from "@/remote/useAppConfig";
+import { calloutStepIndices, showTurnArrow, turnArrowGeometry } from "@/nav/turnArrow";
 import { remoteGated } from "@/remote/appConfig";
 import { recordTripEnd } from "@/guest/savePrompt";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
@@ -41,7 +42,7 @@ import { approachTick } from "@/nav/navPipeline";
 import { INITIAL_REROUTE_TRIGGER, rerouteTrigger } from "@/nav/rerouteTrigger";
 import { useAudioPlayer } from "expo-audio";
 import { env } from "@/config/env";
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Chip, FloatingButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -57,7 +58,7 @@ import {
   Linking,
   Alert,
 } from "react-native";
-import { Text, TextInput } from "@/components/AppText";
+import { Text, TextBoost, TextInput } from "@/components/AppText";
 import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLineMap";
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { sendReport } from "@/reports/reportOutbox";
@@ -68,7 +69,7 @@ import { areaBounds, isAreaPlace, labelPoint, suburbFitPadding } from "@/map/sub
 import { locationGateState, SLOW_FIX_MS } from "@/location/locationGate";
 import { fetchSuburbArea } from "@/services/suburbBoundary";
 import type { AreaHighlight } from "@/map-v2/layers/AreaHighlightLayer";
-import { compassNextMode, homeDefaultPose, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
+import { compassNextMode, settingsForViewMode, VIEW_MODE_LABEL, viewBearing, viewModeOf, viewPitch, type ViewMode } from "@/map/viewMode";
 import { pausedLabel, spamCheck, type SpamReason } from "@/reports/spamCheck";
 import { markNoticeSeen, noteReportSent, noteSuspendedUntil, recentSentTimes, unseenNotice, useNow, useReportingStatus, type ReportingNotice } from "@/reports/reportingStatus";
 import { AppealSheet, ReportCheckCard, ReportingNoticeCard, ReportingPausedCard } from "@/components/ReportingCards";
@@ -112,6 +113,12 @@ import { MapToolsSheet } from "@/screens/MapToolsSheet";
 import { SoundSheet } from "@/screens/SoundSheet";
 import { VisibilitySheet } from "@/screens/VisibilitySheet";
 import { GhostModeExplainerModal, hasSeenGhostModeExplainer, markGhostModeExplainerSeen } from "@/components/GhostModeExplainerModal";
+import { SafetyNoticeModal, hasAcceptedSafetyNotice, markSafetyNoticeAccepted } from "@/components/SafetyNoticeModal";
+import { askIfMoving } from "@/safety/passengerCheck";
+import { startNavBackgroundLocation, stopNavBackgroundLocation } from "@/location/navBackgroundLocation";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { maybeShowAfterDrive, prepareInterstitial } from "@/services/interstitial";
+
 import { useAutoGhostMode, autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 import { RouteDirectionsSheet } from "@/screens/RouteDirectionsSheet";
 import { activeRowIndex, directionsRows } from "@/nav/directionsRows";
@@ -128,7 +135,8 @@ import { AlertStillHereCard } from "@/components/AlertStillHereCard";
 import { ExitLaneGuidance } from "@/components/ExitLaneGuidance";
 import { AlertBanner } from "@/components/AlertBanner";
 import { NearbyAlertToast, type NearbyAlertNotification } from "@/components/NearbyAlertToast";
-import { BannerAdBar, shouldShowBanner, useBannerHeight } from "@/components/BannerAdBar";
+import { BannerAdBar, useBannerHeight } from "@/components/BannerAdBar";
+import { adsConfigFrom, bannerAllowed } from "@/ads/adPolicy";
 import { AdsErrorBoundary } from "@/components/AdsErrorBoundary";
 import { AlertReportSheet, itemLabel } from "@/screens/AlertReportSheet";
 import { AlertDetailSheet } from "@/screens/AlertDetailSheet";
@@ -141,7 +149,7 @@ import { FuelStationsSheet, type FuelStationPin } from "@/screens/FuelStationsSh
 import { ParkingSheet } from "@/screens/ParkingSheet";
 import { NearbyPlacesSheet, type NearbyPin } from "@/components/places/NearbyPlacesSheet";
 import { WhereToSheet, whereToSnapFractions, type WhereToSheetRef } from "@/screens/WhereToSheet";
-import { PlacePage, PLACE_PAGE_SHEET_FRACTION } from "@/screens/PlacePage";
+import { PlacePage, PLACE_PAGE_SHEET_FRACTION, PLACE_PAGE_ZOOM } from "@/screens/PlacePage";
 import { threeSnapHeights } from "@/components/ThreeSnapBottomSheet";
 import { useLiveSpeed } from "@/hooks/useLiveSpeed";
 import { LiveSpeedometer } from "@/components/LiveSpeedometer";
@@ -250,7 +258,7 @@ import { type VehicleType, shouldShowVehiclePicker, vehicleForMode, vehicleMode,
 import { overlaysFor } from "@/map/previewOverlays";
 import { isRoundabout, roundaboutExitAngle, roundaboutGeometryFor } from "@/nav/roundabout";
 import { NAV_TOAST_MS, RECENTRE_MS, compassHighlighted, compassTapAction, compassToast, showRecentrePill } from "@/nav/offCentreHint";
-import { layoutRouteBubbles, timeDifferenceText } from "@/map/bubbleLayout";
+import { bubbleBlockers, layoutRouteBubbles, suburbLabelObstacles, timeDifferenceText } from "@/map/bubbleLayout";
 import { fetchTrackysAround, HEARTBEAT_MS, noteActive, shouldGreet, trackysPillText } from "@/services/trackysAround";
 import { done, enqueue, PILL_SHOW_MS, reportsPillText, type PillMessage } from "@/map/homePill";
 import { HomeInfoPill } from "@/components/HomeInfoPill";
@@ -263,6 +271,7 @@ import {
   countReportsAround,
   homeMapPadding,
   homeArrowTargetY,
+  homeSpeedometerBottom,
   roadFromRouteSteps,
   zoomFromLatitudeDelta,
   STATIONARY_AFTER_MS,
@@ -273,12 +282,12 @@ import { incidentsNear, type NearbyIncident, type TrafficIncident } from "@/serv
 import { departureSlots, eventsAlongRoute, predictLeaveTimes, type RoutePoint } from "@/travel/etaSheet";
 import { rememberRoutes, savedAgo, savedRoutesFor } from "@/nav/routeCache";
 import { downloadRouteArea } from "@/map-v2/offlineArea";
-import { PREVIEW_FIT_MS, drawnRouteIndices, previewEdgePadding, previewFitCamera, previewFitCoordinates, previewFitLines } from "@/nav/previewCamera";
+import { PREVIEW_FIT_MS, boundsOf, drawnRouteIndices, previewEdgePadding, previewFitCamera, previewFitCoordinates, previewFitLines } from "@/nav/previewCamera";
 import { routeAheadOf } from "@/map-v2/geo";
 import { NAV_START_MS, navCameraBearing, navFollowPadding, navFollowPose, navStartBearing, navZoomForSpeed, showManoeuvreCallout } from "@/nav/navCamera";
 import { AHEAD_BANNER_HEIGHT, REPORT_SIZE, SIDE_MARGIN, aheadRoom as aheadRoomFor, controlsBottom, exitCardPlacement, topBadgeLane } from "@/nav/navControlsLayout";
 import { chipRemainingM, featureChipText, shouldSpeakFeature } from "@/nav/roadFeatureAlerts";
-import { ARRIVAL_CARD_MS, HOME_RESET_MS, homeCameraAfterDrive, type ArrivalInfo, type EndReason } from "@/nav/endDrive";
+import { ARRIVAL_CARD_MS, HOME_RESET_MS, type ArrivalInfo, type EndReason } from "@/nav/endDrive";
 import { parseNavVoiceCommand } from "@/nav/voiceCommand";
 import { parseVoiceReport, type VoiceReport } from "@/nav/voiceReport";
 import { startWakeListener, type WakeIntent } from "@/services/wakePhrase";
@@ -381,6 +390,10 @@ import { HeadingHold, INITIAL_STILL, smoothAlong, stillLockStep, type AlongState
 import { alternativeExit, bucketFor, canAskNow, decideExit, exitAnswerPlan, exitLabel, exitQuestion as exitQuestionText, exitReroute, holdRerouteWhileLeaving, patternFor, privateRoadExit, routeExitGate, siteAt, siteGates, type ExitDoc, type Gate, type Site } from "@/nav/exitGates";
 import { answerExit, fetchSiteData, loadExitDocs, myLastAnswer } from "@/services/siteExits";
 import { ExitGateCard } from "@/components/ExitGateCard";
+
+const NAV_KEEP_AWAKE_TAG = "trackline-navigation";
+/** Driving mode: how much bigger the instruction bar and ETA bar text is. */
+export const LARGE_DRIVING_TEXT = 1.3;
 /** The route preview's start field while it follows the live GPS (Waze-match §1). */
 const YOUR_LOCATION_LABEL = "Your location";
 const NO_AVG_ZONES: ZoneOnRoute[] = [];
@@ -448,6 +461,9 @@ type PinTarget =
   | { kind: "liveCamera"; camera: LiveTrafficCamera }
   | { kind: "origin" }
   | { kind: "saved"; place: SavedPinPlace };
+
+/** Waze-match 4 §8: the Sound & voice setting's current value, shown in the trip sheet's settings. */
+const SOUND_VALUE: Record<"normal" | "lessChatty" | "onlyAlerts" | "off", string> = { normal: "On", lessChatty: "Fewer prompts", onlyAlerts: "Alerts only", off: "Off" };
 
 export function MapScreen() {
   const { location, permissionGranted, permissionDenied, canAskAgain, requestPermission: requestLocationPermission } = useLocation();
@@ -1124,26 +1140,24 @@ export function MapScreen() {
     void loadLastLocation().then((cached) => {
       if (cancelled || !cached || liveFixRef.current) return;
       // The whole default view (lean + heading + zoom), and the arrow told which way the map faces.
-      const pose = homeDefaultPose({ latitude: cached.latitude, longitude: cached.longitude }, followHeadingRef.current, viewModeRef.current);
-      if (camera.move("follow", pose, { duration: 0 })) mapBearing.set(pose.heading);
+      const pose = camera.default("launch", { duration: 0, over: { at: { latitude: cached.latitude, longitude: cached.longitude } } });
+      if (pose) mapBearing.set(pose.heading);
     });
     return () => {
       cancelled = true;
     };
-  }, [mapReady, camera, liveFixRef, viewModeRef, mapBearing]);
+  }, [mapReady, camera, liveFixRef, mapBearing]);
 
   // Fix pass 10 §1: back to the front (resume) while following: the default view again. Not while
   // driving (the chase camera owns it) and not if you'd moved the map (FREE).
   useEffect(() => {
     const sub = AppState.addEventListener("change", (st) => {
       if (st !== "active" || routeRef.current) return;
-      const at = calmLatLngRef.current;
-      if (!at) return;
-      const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
-      if (camera.move("follow", pose, { duration: 300 })) mapBearing.set(pose.heading);
+      const pose = camera.default("resume", { duration: 300 });
+      if (pose) mapBearing.set(pose.heading);
     });
     return () => sub.remove();
-  }, [camera, mapBearing, viewModeRef, calmLatLngRef, routeRef]);
+  }, [camera, mapBearing, routeRef]);
 
   // The real route origin -- a custom "From" place if one's been picked, otherwise the driver's
   // own live GPS fix (the only behavior before this existed). Only meaningful for the
@@ -1311,9 +1325,9 @@ export function MapScreen() {
     // Still: the locked point (same object fix after fix), so the camera centres once and stays.
     const at = calmLatLng;
     if (!at || route || !mapReady || placePage || pendingDestination) return;
-    const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
-    if (camera.move("follow", pose, { duration: 500 })) mapBearing.set(pose.heading);
-  }, [calmLatLng, route, mapReady, mapBearing, placePage, pendingDestination, camera, viewModeRef]);
+    const pose = camera.default("follow", { duration: 500, over: { at } });
+    if (pose) mapBearing.set(pose.heading);
+  }, [calmLatLng, route, mapReady, mapBearing, placePage, pendingDestination, camera]);
 
   // Real, explicit request -- a bottom-left Re-centre FAB on the idle (not-navigating) home map
   // that only appears once the driver has actually panned away, mirroring Waze's own behaviour:
@@ -1508,7 +1522,16 @@ export function MapScreen() {
   // the bottom safe area -- so the map view is that much shorter than the screen.
   // Hidden on the route-selection screen and during navigation (as asked), and on the place
   // page, whose own sheet and "View routes" button take the whole bottom of the screen.
-  const bannerShown = shouldShowBanner({ navigating: !!route, choosingRoute: !!pendingDestination, placePageOpen: !!placePage });
+  // Ads production setup (ads/adPolicy.ts): home map and place page; never navigating, previewing
+  // routes, placing a report or moving over 10 km/h; caps from the dashboard (tunables.ads).
+  const adsFeatureOn = useFeature("ads");
+  const appConfig = useAppConfig();
+  const adsCfg = useMemo(() => adsConfigFrom(appConfig.tunables?.ads), [appConfig.tunables]);
+  const adsConfigRef = useLatest(adsCfg);
+  const adSpeedKmh = location?.coords.speed != null && location.coords.speed >= 0 ? location.coords.speed * 3.6 : null;
+  const adsBase = { mode: env.ads.bannerMode, featureOn: adsFeatureOn, adFree: false, ghost: settings.visibility === "ghost", cfg: adsCfg, navigating: !!route, routePreview: !!pendingDestination && !placePage, placingReport: placingAlert, speedKmh: adSpeedKmh };
+  const bannerShown = bannerAllowed({ ...adsBase, screen: placePage ? "place" : isHomeIdle ? "home" : null });
+  const searchBannerShown = bannerAllowed({ ...adsBase, screen: "search" });
   const bannerHeight = useBannerHeight();
   const bannerAreaHeight = bannerShown ? bannerHeight + insets.bottom : 0;
   const mapAreaHeight = windowHeight - bannerAreaHeight;
@@ -1520,7 +1543,7 @@ export function MapScreen() {
   // Home: the sheet's peek height is padded off the bottom (keeping the arrow and the Google
   // logo clear of it) and the arrow sits at 62% of the screen -- see homeMapPadding.
   // The arrow sits directly above the street pill, which rides the sheet's peek edge.
-  const homePadding = homeMapPadding(mapAreaHeight, whereToHeights.peek, windowHeight, homeArrowTargetY(mapAreaHeight, whereToHeights.peek, scaleFor(windowWidth)));
+  const homePadding = homeMapPadding(mapAreaHeight, whereToHeights.peek, windowHeight, homeArrowTargetY(mapAreaHeight, whereToHeights.peek, scaleFor(windowWidth), windowHeight));
   // Live road view (nav/liveScene.ts): a panel above the ETA bar while navigating, toggle in
   // Settings › Vehicle & AI tools. The map's arrow moves up so it stays above the panel.
   const liveViewOn = liveViewShown(settings.liveRoadView, !!route, travelMode === "driving") && !detectionOpen;
@@ -1554,6 +1577,35 @@ export function MapScreen() {
   const currentSpeedKmh =
     location?.coords.speed != null && location.coords.speed >= 0 ? location.coords.speed * 3.6 : null;
   const currentSpeedKmhRef = useLatest(currentSpeedKmh);
+
+  // Turn-by-turn with the screen locked: background location only while a drive is on
+  // (location/navBackgroundLocation.ts), stopped when it ends or this screen goes away.
+  // The screen stays on while navigating (mounted phones and tablets on external power), and
+  // goes back to the phone's own auto-lock when the drive ends.
+  const driving = !!route;
+  // Driving mode (Settings > Navigation & voice): the instruction bar and ETA bar text 1.3x.
+  const drivingTextBoost = settings.largeDrivingMode ? LARGE_DRIVING_TEXT : 1;
+  // Ads: an interstitial is loaded as the drive starts, and may show once it ends -- only if the
+  // car is stopped, the drive was 5+ min, none in 45 min, not the first session (ads/adPolicy.ts).
+  const adsAfterDriveRef = useLatest({ personalised: settings.adsPersonalised, ghost: settings.visibility === "ghost" });
+  // Reads the values as they are when the drive ends (speed then, not at the start).
+  const showAdAfterDrive = useCallback(
+    (startedAtMs: number) =>
+      void maybeShowAfterDrive({ featureOn: featureOnNow("ads", null), ghost: adsAfterDriveRef.current.ghost, cfg: adsConfigRef.current, driveStartedAtMs: startedAtMs, speedKmh: currentSpeedKmhRef.current }),
+    [adsAfterDriveRef, adsConfigRef, currentSpeedKmhRef]
+  );
+  useEffect(() => {
+    if (!driving) return;
+    const startedAtMs = Date.now();
+    void startNavBackgroundLocation();
+    activateKeepAwakeAsync(NAV_KEEP_AWAKE_TAG).catch(() => {});
+    void prepareInterstitial(adsAfterDriveRef.current.personalised);
+    return () => {
+      void stopNavBackgroundLocation();
+      deactivateKeepAwake(NAV_KEEP_AWAKE_TAG).catch(() => {});
+      showAdAfterDrive(startedAtMs);
+    };
+  }, [driving, adsAfterDriveRef, showAdAfterDrive]);
 
   // Real, explicit request -- live speed + speed limit on the Home map view, not just during
   // navigation. Dedicated 1Hz GPS watch, EMA-smoothed, with a real haversine fallback and a
@@ -2251,19 +2303,11 @@ export function MapScreen() {
   const onRecenter = useCallback(() => {
     if (!currentLatLng) return;
     setAutoTiltResetKey((k) => k + 1);
-    // Recentre: the one way out of FREE (and out of the route overview while driving).
-    camera.recentre();
-    // Driving: NAV_FOLLOW re-applies the chase pose (chaseCamAppliedRef resets on the change).
-    if (route) return;
-    // Flies back to follow mode -- position, heading-up, street zoom and the default tilt --
-    // over 600ms; the re-centre button fades out as the state leaves FREE.
-    // Exactly the default view, in the driver's saved mode (fix pass 10 §1).
-    const at = calmLatLng ?? currentLatLng;
-    if (!at) return;
-    const pose = homeDefaultPose(at, followHeadingRef.current, viewModeRef.current);
-    camera.move("recentre", pose, { duration: 600 });
-    mapBearing.set(pose.heading);
-  }, [currentLatLng, calmLatLng, route, mapBearing, camera, viewModeRef]);
+    // Recentre: the one way out of FREE (and out of the route overview while driving), straight
+    // to THE default view (Waze-match 4 §1) -- home or driving, in the driver's saved mode.
+    const pose = camera.default("recentre");
+    if (pose) mapBearing.set(pose.heading);
+  }, [currentLatLng, mapBearing, camera]);
 
   // Tapping the route line pulls the camera back into a wider, still-tilted "overview" --
   // Apple/Google Maps' own convention when you tap the route during nav: not the tight
@@ -2362,8 +2406,24 @@ export function MapScreen() {
   // settings.visibility already defaults to "ghost" (see services/settings.ts) for every
   // install, so this is purely informational and shown once ever -- see
   // GhostModeExplainerModal.tsx's own comment for the exact gating.
+  // The driving-safety notice (release gate §6) comes first, once; the explainer follows it.
   const [ghostExplainerVisible, setGhostExplainerVisible] = useState(false);
+  const [safetyNoticeVisible, setSafetyNoticeVisible] = useState(false);
+  // The first-run vehicle picker waits until the safety notice is accepted (one dialog at a time).
+  const [safetyNoticeDone, setSafetyNoticeDone] = useState(false);
   useEffect(() => {
+    Promise.all([hasAcceptedSafetyNotice(), hasSeenGhostModeExplainer()]).then(([accepted, seen]) => {
+      if (!accepted) setSafetyNoticeVisible(true);
+      else {
+        setSafetyNoticeDone(true);
+        if (!seen) setGhostExplainerVisible(true);
+      }
+    });
+  }, []);
+  const acceptSafetyNotice = useCallback(() => {
+    setSafetyNoticeVisible(false);
+    setSafetyNoticeDone(true);
+    markSafetyNoticeAccepted();
     hasSeenGhostModeExplainer().then((seen) => {
       if (!seen) setGhostExplainerVisible(true);
     });
@@ -2945,6 +3005,20 @@ export function MapScreen() {
   // inside the onDetection callback, which is why refs (updated every render, not causing a
   // re-run) are enough here -- there's no need for the effect itself to see fresh values.
   const currentLatLngRef = useLatest(currentLatLng);
+  // Waze-match 4 §1: where THE default view is, read when it's applied (CameraController.default).
+  const windowHeightRef = useLatest(windowHeight);
+  useLayoutEffect(() => {
+    camera.setDefaultContext(() => {
+      const driving = camera.isNavigating;
+      return {
+        at: driving ? currentLatLngRef.current : (calmLatLngRef.current ?? currentLatLngRef.current),
+        heading: driving ? navBearingRef.current : followHeadingRef.current,
+        viewMode: viewModeRef.current,
+        speedKmh: driving ? currentSpeedKmhRef.current : 0,
+        screenHeight: windowHeightRef.current,
+      };
+    });
+  }, [camera, currentLatLngRef, calmLatLngRef, navBearingRef, viewModeRef, currentSpeedKmhRef, windowHeightRef]);
   const userRef = useLatest(user);
   const autoShareDetectionsRef = useLatest(settings.autoShareDetections);
   // Trip history (trips/tripLog.ts, gap 17): a navigated trip is measured from the real GPS fixes
@@ -3883,7 +3957,8 @@ export function MapScreen() {
     const place = placePage;
     const req = ++placeAreaReqRef.current;
     if (!isAreaPlace(place.types)) {
-      camera.move("focus", { center: place.location, zoom: 16, heading: 0, pitch: 0 }, { duration: 500 });
+      // Waze-match 4 §6: zoomed right in on the exact address (z18), flat, north up.
+      camera.move("focus", { center: place.location, zoom: PLACE_PAGE_ZOOM, heading: 0, pitch: 0 }, { duration: 500 });
       return;
     }
     // A suburb: its official boundary, fitted once (never re-fitted as you pan).
@@ -3909,14 +3984,10 @@ export function MapScreen() {
     setPlacePage(null);
     setPlaceArea(null);
     placeAreaReqRef.current++;
-    // Closing the place page is Recentre: back to following you.
-    camera.recentre();
-    if (currentLatLng) {
-      const pose = homeDefaultPose(calmLatLng ?? currentLatLng, followHeadingRef.current, viewModeRef.current);
-      camera.move("recentre", pose, { duration: 600 });
-      mapBearing.set(pose.heading);
-    }
-  }, [currentLatLng, calmLatLng, camera, viewModeRef, mapBearing]);
+    // Closing the place page is Recentre: back to following you, in the default view.
+    const pose = camera.default("sheetClose");
+    if (pose) mapBearing.set(pose.heading);
+  }, [camera, mapBearing]);
 
   const onDestinationSelected = useCallback(
     (place: PlaceDetails) => {
@@ -4054,6 +4125,8 @@ export function MapScreen() {
   const [addingStopDuringNav, setAddingStopDuringNav] = useState(false);
   // Search along route (the bar's Search button) and the Routes button's alternatives.
   const [searchAlongOpen, setSearchAlongOpen] = useState(false);
+  // Waze-match 4 §8: the category the trip sheet's Add a stop opened it on (null = type a search).
+  const [searchAlongCategory, setSearchAlongCategory] = useState<AlongCategory | null>("fuel");
   // Fix pass 8 §1: the along-route results as pins on the map; a tapped pin highlights its row.
   const [alongPins, setAlongPins] = useState<{ category: AlongCategory | null; results: AlongResult[] }>({ category: null, results: [] });
   const [alongHighlight, setAlongHighlight] = useState<string | null>(null);
@@ -4127,7 +4200,7 @@ export function MapScreen() {
     setStopPreviewRoute(null);
     setStopPreviewPlace(null);
     // Back to the drive: following again (the preview fit had left the camera FREE).
-    camera.recentre();
+    camera.default("sheetClose");
   }, [stopPreviewRoute, stopPreviewPlace, camera]);
 
   // The "back" button, per explicit request -- discards the preview and returns to using
@@ -4135,7 +4208,7 @@ export function MapScreen() {
   const cancelStopPreview = useCallback(() => {
     setStopPreviewRoute(null);
     setStopPreviewPlace(null);
-    camera.recentre();
+    camera.default("sheetClose");
   }, [camera]);
 
   // Periodic real traffic check while navigating -- every 90s. The actual trigger is scoped
@@ -4615,8 +4688,9 @@ export function MapScreen() {
           roadBearing: navStartBearing(chosen.polyline, currentLatLng),
           heading,
         });
-        camera.move("transition", navFollowPose(currentLatLng, startBearing, currentSpeedKmhRef.current, isFlatViewStyle, windowHeight), { duration: NAV_START_MS });
-        mapBearing.set(startBearing);
+        // Waze-match 4 §1: the same default view as every other path, facing the road.
+        const pose = camera.default("goNow", { duration: NAV_START_MS, over: { at: currentLatLng, heading: startBearing, viewMode: isFlatViewStyle && viewModeRef.current === "headingUp3d" ? "overhead2d" : viewModeRef.current } });
+        mapBearing.set(pose?.heading ?? startBearing);
       }
       setRouteChoices(null);
       setAutoGoRunning(false);
@@ -4643,7 +4717,7 @@ export function MapScreen() {
           .catch((err) => console.warn("[nav] Mapbox route unavailable, staying on the picked route", err));
       }
     },
-    [currentLatLng, heading, travelMode, settings.defaultMapViewStyle, settings.keepNorthUp, settings.routeAvoid, announcePhrase, currentSpeedKmhRef, stopWaypointsLiveRef, camera, mapBearing, windowHeight, checkSiteExits]
+    [currentLatLng, heading, travelMode, settings.defaultMapViewStyle, settings.keepNorthUp, settings.routeAvoid, announcePhrase, stopWaypointsLiveRef, camera, mapBearing, checkSiteExits, viewModeRef]
   );
 
   // Development builds: Settings › Developer › test drives start a recorded motorway drive here
@@ -4759,7 +4833,7 @@ export function MapScreen() {
     setTripDetails({ open: true, realtime: [], note: null });
     if (!r?.transitSummary) return;
     fetchTransitRealtime(r).then(({ configured, realtime }) =>
-      setTripDetails((t) => ({ ...t, realtime, note: configured ? null : "Times are the timetable: live times need the Transport for NSW key on the server." }))
+      setTripDetails((t) => ({ ...t, realtime, note: configured ? null : "Times are from the timetable." }))
     );
   }, [selectionRoutes, selectionIndex]);
 
@@ -4783,14 +4857,18 @@ export function MapScreen() {
       const text = diff ?? selectionRows[d.index]?.timeText ?? "";
       return { line: d.line, text, compactText: diff ?? text };
     });
+    const fitPoints = previewFitCoordinates(fitLines, routeOriginLatLng, pendingDestination?.location ?? null);
+    const fb = boundsOf(fitPoints);
     const obstacles = [
       ...(pendingDestination ? [{ at: pendingDestination.location, box: { x0: -11, x1: 33, y0: -50, y1: 2 } }] : []),
       ...(routeOriginLatLng ? [{ at: routeOriginLatLng, box: { x0: -22, x1: 22, y0: -22, y1: 22 } }] : []),
+      // Waze-match 4 §4: the suburb labels' own boxes (no postcode, one or two lines).
+      ...(fb ? suburbLabelObstacles({ minLat: fb.south, maxLat: fb.north, minLng: fb.west, maxLng: fb.east }) : []),
     ];
     return layoutRouteBubbles(
       routes,
       selectedPos,
-      previewFitCoordinates(fitLines, routeOriginLatLng, pendingDestination?.location ?? null),
+      fitPoints,
       { width: windowWidth, height: windowHeight },
       withPanelPadding(previewEdgePadding(routeTopCardBottom, routeSheetHeight, windowHeight), screenLayoutNow),
       obstacles
@@ -5115,15 +5193,18 @@ export function MapScreen() {
       live = false;
     };
   }, [reporting]);
-  const openAlertTypePicker = useCallback(() => {
+  const openAlertTypePicker = useCallback(async () => {
     // Suspended: the report button explains when reporting is back, with Appeal.
     if (reportingRef.current.suspendedUntilMs > Date.now()) {
       setPausedCardOpen(true);
       return;
     }
+    // Moving: reporting is for passengers (safety/passengerCheck.ts).
+    if (!(await askIfMoving(currentSpeedKmhRef.current))) return;
     gridOpenedAtRef.current = Date.now();
     reportSheetRef.current?.expand();
-  }, [reportingRef]);
+  }, [reportingRef, currentSpeedKmhRef]);
+  const canTypeWhileMoving = useCallback(() => askIfMoving(currentSpeedKmhRef.current), [currentSpeedKmhRef]);
 
   // The new "..." options sheet's own rows (see NavOptionsSheet) -- each just closes that
   // sheet first, then hands off to the exact same handler the old actions row used, no new
@@ -6072,6 +6153,14 @@ export function MapScreen() {
     () => (route ? route.steps.slice(activeStepIndex).reduce((sum, s) => sum + s.distanceMeters, 0) : 0),
     [route, activeStepIndex]
   );
+  // Waze-match 4 §8: the trip sheet's progress line -- how far along the route you are (the live
+  // match on the route; the step count before the first match), and how far is left.
+  const routeTotalMeters = useMemo(() => (route ? route.steps.reduce((sum, s) => sum + s.distanceMeters, 0) : 0), [route]);
+  const tripProgressNow = useMemo(() => {
+    if (!route || routeTotalMeters <= 0) return null;
+    const travelledM = navMatch?.onRoute ? Math.min(routeTotalMeters, navMatch.along) : Math.max(0, routeTotalMeters - remainingDistanceMeters);
+    return { travelledM, remainingM: Math.max(0, routeTotalMeters - travelledM) };
+  }, [route, routeTotalMeters, navMatch, remainingDistanceMeters]);
   // Real, live-traffic-synced figure whenever one's landed for this route (see the live-ETA
   // refresh effect above) -- the step-sum fallback only ever reflects the ORIGINAL plan's
   // per-step durations, so without this override, the headline ETA would just count down a
@@ -6195,12 +6284,11 @@ export function MapScreen() {
       const here = currentLatLngRef.current;
       if (here) {
         // Picking a view is asking to see the drive: following again, in that view.
-        camera.recentre();
-        const pose = navFollowPose(here, next === "northUp" || settings.keepNorthUp ? 0 : navBearingRef.current, currentSpeedKmhRef.current, flat, windowHeight);
-        if (camera.move("navFollow", pose, { duration: RECENTRE_MS })) mapBearing.set(pose.heading);
+        const pose = camera.default("viewChange", { duration: RECENTRE_MS, over: { at: here, heading: settings.keepNorthUp ? 0 : navBearingRef.current, viewMode: flat && mode === "headingUp3d" ? "overhead2d" : mode } });
+        if (pose) mapBearing.set(pose.heading);
       }
     },
-    [settings.keepNorthUp, setViewMode, currentLatLngRef, currentSpeedKmhRef, mapBearing, camera, navBearingRef, windowHeight]
+    [settings.keepNorthUp, setViewMode, currentLatLngRef, mapBearing, camera, navBearingRef]
   );
   const nextNavView: Record<NavView, NavView> = { "3d": "2d", "2d": "northUp", northUp: "3d" };
   // Fix pass 9 §9: the turns still to come, for the nav sheet's Directions section.
@@ -6391,13 +6479,10 @@ export function MapScreen() {
       const place = navDestinationPlaceRef.current;
       if (place && place.placeId) addSearchHistoryEntry(place).catch(() => {});
       setPlanDriveFor(null);
-      const pose = homeCameraAfterDrive(currentLatLngRef.current, followHeadingRef.current, viewModeRef.current);
-      if (pose) {
-        camera.move("transition", pose, { duration: HOME_RESET_MS });
-        mapBearing.set(pose.heading);
-      } else {
-        homeSnapPendingRef.current = true;
-      }
+      // The live fix, not the steady point from before the drive (homeCameraAfterDrive's rule).
+      const pose = camera.default("endNav", { duration: HOME_RESET_MS, over: { at: currentLatLngRef.current } });
+      if (pose) mapBearing.set(pose.heading);
+      else homeSnapPendingRef.current = true;
       setRoute(null);
       setActiveStepIndex(0);
       setStops([]);
@@ -6429,9 +6514,9 @@ export function MapScreen() {
   useEffect(() => {
     if (!homeSnapPendingRef.current || !currentLatLng || route) return;
     homeSnapPendingRef.current = false;
-    const pose = homeCameraAfterDrive(currentLatLng, followHeadingRef.current, viewModeRef.current);
-    if (pose && camera.move("follow", pose, { duration: 0 })) mapBearing.set(pose.heading);
-  }, [currentLatLng, route, viewModeRef, camera, mapBearing]);
+    const pose = camera.default("endNav", { duration: 0, over: { at: currentLatLng } });
+    if (pose) mapBearing.set(pose.heading);
+  }, [currentLatLng, route, camera, mapBearing]);
 
   // "You've arrived": the destination, the time, Rate drive / Park here / Done. Ends the drive
   // after ARRIVAL_CARD_MS or on Done (any button ends it too, after doing its job).
@@ -6807,10 +6892,7 @@ export function MapScreen() {
         add({ id: `livecam:${camera.id}`, coordinate: { latitude: camera.lat, longitude: camera.lng }, icon: "live-camera", priority: 12 }, { kind: "liveCamera", camera });
       }
     }
-    // A suburb is shown as its area (AreaHighlightLayer), never as a dot in its middle.
-    if (placePage && !route && !pendingDestination && !isAreaPlace(placePage.types)) {
-      add({ id: `place-page:${placePage.placeId}`, coordinate: placePage.location, icon: "place-page", priority: 60 });
-    }
+    // The place page's pin is a view marker now (placePagePin below), not a symbol icon.
     if (!route && !pendingDestination) {
       for (const sp of savedPinPlaces(savedPlaces, parkingSpot)) {
         add({ id: `saved:${sp.kind}:${sp.placeId}`, coordinate: sp.location, icon: savedPinIcon(sp), anchor: "bottom", priority: 40 }, { kind: "saved", place: sp });
@@ -6839,7 +6921,7 @@ export function MapScreen() {
     hotelViewportClusters,
     nearbyTrafficIncidents,
     liveCameras,
-    placePage,
+   
     route,
     pendingDestination,
     originOverride,
@@ -6923,28 +7005,39 @@ export function MapScreen() {
   }, [previewFit, drawnSelection, inRouteSelection, mapReady, routeTopCardBottom, routeSheetHeight, windowWidth, windowHeight]);
 
   const mapboxNavRoute = useMemo(() => (route ? detailedRoutePolyline(route) : null), [route]);
-  // The purple street callout: only at the NEXT manoeuvre, and hidden once it's close enough
-  // to sit on top of the arrow (the top bar already names the street then).
+  // The purple street callouts (Waze-match 4 §7): the next turns, up to three, each at its own
+  // corner. The nearest one hides once it's close enough to sit on top of the arrow (the top bar
+  // already names the street then).
   const calloutVisible = showManoeuvreCallout(metersToManoeuvre);
   const mapboxTurnCallouts = useMemo(
     () =>
-      route && !addingStopDuringNav && !stopPreviewRoute && calloutVisible && activeStepIndex < route.steps.length - 1
-        ? [route.steps[activeStepIndex]].map((step) => ({
-            key: `turn-${activeStepIndex}`,
-            coordinate: step.endLocation,
-            text: step.targetStreetName ?? step.instruction,
-            side: calloutSide(step.maneuver, step.drivingSide ?? "left"),
-            roundabout: isRoundabout(step.maneuver)
-              ? (() => {
-                  const exit = extractRoundaboutExitNumber(step.instruction) ?? null;
-                  const drivingSide = step.drivingSide ?? "left";
-                  return { exit, drivingSide, angle: roundaboutExitAngle({ exit, drivingSide, ...roundaboutGeometryFor(route.steps, activeStepIndex) }) };
-                })()
-              : null,
-          }))
+      route && !addingStopDuringNav && !stopPreviewRoute
+        ? calloutStepIndices(activeStepIndex, route.steps.length, calloutVisible).map((i) => {
+            const step = route.steps[i];
+            return {
+              key: `turn-${i}`,
+              coordinate: step.endLocation,
+              text: step.targetStreetName ?? step.instruction,
+              side: calloutSide(step.maneuver, step.drivingSide ?? "left"),
+              roundabout: isRoundabout(step.maneuver)
+                ? (() => {
+                    const exit = extractRoundaboutExitNumber(step.instruction) ?? null;
+                    const drivingSide = step.drivingSide ?? "left";
+                    return { exit, drivingSide, angle: roundaboutExitAngle({ exit, drivingSide, ...roundaboutGeometryFor(route.steps, i) }) };
+                  })()
+                : null,
+            };
+          })
         : [],
     [route, addingStopDuringNav, stopPreviewRoute, activeStepIndex, calloutVisible]
   );
+  // Waze-match 4 §7: the white arrow on the road at the next turn.
+  const turnArrow = useMemo(() => {
+    if (!route || addingStopDuringNav || stopPreviewRoute) return null;
+    const step = route.steps[activeStepIndex];
+    if (!step || !showTurnArrow(metersToManoeuvre, activeStepIndex >= route.steps.length - 1)) return null;
+    return turnArrowGeometry(remainingPolyline, step.endLocation);
+  }, [route, addingStopDuringNav, stopPreviewRoute, activeStepIndex, metersToManoeuvre, remainingPolyline]);
   const mapboxSelection = useMemo(
     () =>
       inRouteSelection
@@ -6953,6 +7046,7 @@ export function MapScreen() {
             selectedIndex: selectionIndex,
             selectedLine: selectedSelectionLine,
             trafficStretches: selectedTrafficStretches,
+            blockers: selectionBubbles.flatMap((b) => (b ? bubbleBlockers(b.anchor, b.box) : [])),
             bubbles: drawnSelection.flatMap(({ index }, pos) => {
               const b = selectionBubbles[pos];
               const row = selectionRows[index];
@@ -7101,6 +7195,9 @@ export function MapScreen() {
                 : []
             }
             remaining={route ? remainingPolyline : []}
+            turnArrow={turnArrow}
+            // A suburb is shown as its area (AreaHighlightLayer), never as a dot in its middle.
+            placePin={placePage && !route && !pendingDestination && !isAreaPlace(placePage.types) ? placePage.location : null}
             onRoutePress={enterOverviewMode}
             turnCallouts={mapboxTurnCallouts}
             nextTurn={route && activeStep ? activeStep.endLocation : null}
@@ -7217,7 +7314,7 @@ export function MapScreen() {
           bottom={
             route
               ? controlsBottom(insets.bottom, bottomBarHeight)
-              : whereToHeights.peek + 12 + 58 * uiScale + 8
+              : homeSpeedometerBottom(whereToHeights.peek + 12, uiScale)
           }
         />
         </Reanimated.View>
@@ -7299,12 +7396,25 @@ export function MapScreen() {
         // Parking on top of it (see onFindRestaurants/onFindHotels/onFindPetrol/onFindParking's
         // own whereToSheetRef.collapse() calls above).
         <MapSurface>
+          {/* Hidden (still mounted, so "Back" can reopen search through its ref) while a place
+              page is open: since the place page sits above the ad banner, the sheet's peek
+              showed through under it (release simulator run). */}
+          <View style={StyleSheet.absoluteFill} pointerEvents={placePage ? "none" : "box-none"} testID="where-to-layer">
+          <View style={[StyleSheet.absoluteFill, placePage ? { opacity: 0 } : null]} pointerEvents="box-none">
           <WhereToSheet
             ref={whereToSheetRef}
             biasLocation={routeOriginLatLng ?? undefined}
             onDestinationSelected={onDestinationSelected}
             onFindNearestStation={onFindNearestStation}
             findingNearestStation={findingNearestStation}
+            canType={canTypeWhileMoving}
+            searchBanner={
+              searchBannerShown ? (
+                <AdsErrorBoundary>
+                  <BannerAdBar />
+                </AdsErrorBoundary>
+              ) : null
+            }
             onFindRestaurants={onFindRestaurants}
             onFindHotels={onFindHotels}
             onFindPetrol={onFindPetrol}
@@ -7314,6 +7424,8 @@ export function MapScreen() {
             onSheetChange={setWhereToSheetIndex}
             onPlaceChosen={onPlaceChosen}
           />
+          </View>
+          </View>
         </MapSurface>
       )}
 
@@ -7322,6 +7434,7 @@ export function MapScreen() {
           <PlacePage
             place={placePage}
             origin={currentLatLng}
+            bottomInset={bannerAreaHeight}
             onBack={() => {
               closePlacePage();
               whereToSheetRef.current?.openSearch();
@@ -7454,6 +7567,7 @@ export function MapScreen() {
       )}
 
       {route && (
+        <TextBoost factor={drivingTextBoost}>
         <NavigationInstructionCard
           step={activeStep}
           roadName={navRoadName}
@@ -7480,6 +7594,7 @@ export function MapScreen() {
           lanes={laneStripLanes}
           metersToManoeuvre={metersToManoeuvre}
         />
+        </TextBoost>
       )}
 
       {/* Waze/Google-Maps-style bottom trip bar -- ETA/arrival/distance + road name, Add Stop,
@@ -7487,6 +7602,7 @@ export function MapScreen() {
           Hidden while the add-stop search or its green preview is up (both render their own
           bottom bar/confirm bar in this same screen region) to avoid stacking two bars. */}
       {route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && (
+        <TextBoost factor={drivingTextBoost}>
         <NavBottomBar
           etaText={formatDurationText(remainingDurationSeconds)}
           arrivalClockText={arrivalClockText}
@@ -7494,7 +7610,10 @@ export function MapScreen() {
           roadName={navRoadName}
           themeKey={settings.navCardTheme}
           hasStop={!!stopWaypoints}
-          onAddStop={() => setSearchAlongOpen(true)}
+          onAddStop={() => {
+            setSearchAlongCategory("fuel");
+            setSearchAlongOpen(true);
+          }}
           onRemoveStop={removeStopDuringNav}
           onOptions={() => navOptionsSheetRef.current?.expand()}
           onLongPressEnd={() =>
@@ -7506,6 +7625,7 @@ export function MapScreen() {
           onHeightChange={setBottomBarHeight}
           onOverview={showNavRoutes}
         />
+        </TextBoost>
       )}
 
       {/* Every floating control while driving, at the frames nav/navControlsLayout.ts computes
@@ -7528,6 +7648,7 @@ export function MapScreen() {
           toast={navToast}
           showAudioPlayer={settings.showAudioPlayer}
           onAudioPlayer={openAudioPlayer}
+          onShareDrive={shareEta}
           soundOff={settings.spokenDirections === "off"}
           onSound={() => soundSheetRef.current?.expand()}
           onVoice={listenForNavCommand}
@@ -7680,6 +7801,7 @@ export function MapScreen() {
 
       {route && searchAlongOpen && (
         <SearchAlongRouteSheet
+          initialCategory={searchAlongCategory}
           route={remainingPolyline}
           origin={currentLatLng}
           remainingSeconds={remainingDurationSeconds}
@@ -8333,8 +8455,16 @@ export function MapScreen() {
         onReportAlert={onNavOptionsReportAlert}
         onAddStop={() => {
           navOptionsSheetRef.current?.close();
+          setSearchAlongCategory(null);
           setSearchAlongOpen(true);
         }}
+        onAddStopCategory={(category) => {
+          navOptionsSheetRef.current?.close();
+          setSearchAlongCategory(category);
+          setSearchAlongOpen(true);
+        }}
+        progress={tripProgressNow}
+        soundValue={SOUND_VALUE[settings.spokenDirections]}
         onShareDrive={onNavOptionsShareEta}
         onSoundVoice={() => {
           navOptionsSheetRef.current?.close();
@@ -8385,6 +8515,8 @@ export function MapScreen() {
           navigation.navigate("Settings", { category: "privacy" });
         }}
       />
+
+      <SafetyNoticeModal visible={safetyNoticeVisible} onAccept={acceptSafetyNotice} />
 
       <GhostModeExplainerModal
         visible={ghostExplainerVisible}
@@ -8626,7 +8758,7 @@ export function MapScreen() {
         />
       )}
       {/* Waze-match §3: "What's your ride?" once, after the location question, over the map. */}
-      {shouldShowVehiclePicker({ settingsLoaded, chosen: settings.vehicleChosen, locationAnswered: permissionGranted || permissionDenied }) && (
+      {safetyNoticeDone && shouldShowVehiclePicker({ settingsLoaded, chosen: settings.vehicleChosen, locationAnswered: permissionGranted || permissionDenied }) && (
         <VehiclePickerScreen onDone={(v) => void updateSettings(vehiclePatch(settings, v))} />
       )}
     </View>

@@ -2,7 +2,7 @@
   "version": 8,
   "name": "TrackLine Satellite Streets",
   "metadata": {
-    "trackline:styleVersion": 11
+    "trackline:styleVersion": 12
   },
   "sources": {
     "composite": {
@@ -218,11 +218,11 @@
             "zoom"
           ],
           9,
-          2,
+          2.06,
           14,
-          3.5,
+          3.75,
           18,
-          6.75
+          7.25
         ],
         "line-opacity": 0
       }
@@ -262,11 +262,11 @@
             "zoom"
           ],
           9,
-          2.13,
+          2.19,
           14,
-          4,
+          4.25,
           18,
-          8
+          8.5
         ],
         "line-opacity": 0.4
       }
@@ -527,11 +527,11 @@
             "zoom"
           ],
           9,
-          0.5,
+          0.56,
           14,
-          2,
+          2.25,
           18,
-          5.25
+          5.75
         ],
         "line-opacity": 0.5
       }
@@ -571,11 +571,11 @@
             "zoom"
           ],
           9,
-          0.63,
+          0.69,
           14,
-          2.5,
+          2.75,
           18,
-          6.5
+          7
         ],
         "line-opacity": 0.7
       }
@@ -703,7 +703,7 @@
           ]
         ],
         "text-font": [
-          "DIN Pro Bold",
+          "DIN Pro Medium",
           "Arial Unicode MS Bold"
         ],
         "text-size": [
@@ -715,15 +715,19 @@
             "zoom"
           ],
           9,
-          12,
+          11.5,
+          11,
+          12.5,
           13,
-          15.5,
+          15,
           16,
-          17
+          16.5
         ],
         "text-transform": "none",
         "text-letter-spacing": 0.02,
-        "text-max-width": 8,
+        "text-max-width": 10,
+        "text-line-height": 1.1,
+        "text-padding": 6,
         "symbol-sort-key": [
           "get",
           "symbolrank"
@@ -732,7 +736,7 @@
       "paint": {
         "text-color": "#FFFFFF",
         "text-halo-color": "#1F2125",
-        "text-halo-width": 2
+        "text-halo-width": 1.8
       }
     },
     {
@@ -779,7 +783,7 @@
           ]
         ],
         "text-font": [
-          "DIN Pro Bold",
+          "DIN Pro Medium",
           "Arial Unicode MS Bold"
         ],
         "text-size": [
@@ -791,15 +795,19 @@
             "zoom"
           ],
           9,
-          12,
+          11.5,
+          11,
+          12.5,
           13,
-          15.5,
+          15,
           16,
-          17
+          16.5
         ],
         "text-transform": "none",
         "text-letter-spacing": 0.02,
-        "text-max-width": 8,
+        "text-max-width": 10,
+        "text-line-height": 1.1,
+        "text-padding": 6,
         "symbol-sort-key": [
           "get",
           "symbolrank"
@@ -808,7 +816,7 @@
       "paint": {
         "text-color": "#FFFFFF",
         "text-halo-color": "#1F2125",
-        "text-halo-width": 2
+        "text-halo-width": 1.8
       }
     },
     {
@@ -1208,8 +1216,8 @@
           ]
         ],
         "text-font": [
-          "DIN Pro Medium",
-          "Arial Unicode MS Regular"
+          "DIN Pro Bold",
+          "Arial Unicode MS Bold"
         ],
         "text-size": [
           "interpolate",

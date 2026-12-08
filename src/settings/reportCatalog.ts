@@ -275,6 +275,18 @@ export const COMMUNITY_ITEM: Record<AlertType, ReportItemId> = {
 };
 
 /** A Live Traffic NSW incident -> the list item it belongs to (by TfNSW's own kind/category). */
+const BROKEN_LIGHTS = /\b(traffic )?(lights?|signals?)\b.*\b(black(ed)?[ -]?out|out of order|not working|fault\w*|flashing|off)\b|\b(black(ed)?[ -]?out|faulty)\b.*\b(lights?|signals?)\b/;
+
+/**
+ * Should a broken traffic light (a driver's report, or an official blacked-out / faulty signal)
+ * warn? Yes unless the driver switched traffic-light alerts off themselves: "Alert me" for traffic
+ * lights is off by default only so mapped signals don't chime at every intersection.
+ */
+export function brokenLightAlerts(settings: Pick<AppSettings, "reportPrefs"> & Partial<AppSettings>): boolean {
+  if (settings.reportAlertsOff) return false;
+  return settings.reportPrefs?.trafficLights?.alert !== false;
+}
+
 export function liveTrafficItem(incident: Pick<TrafficIncident, "kind" | "category" | "headline">): ReportItemId {
   const text = `${incident.category} ${incident.headline}`.toLowerCase();
   if (incident.kind === "roadwork") return "roadwork";
@@ -284,6 +296,9 @@ export function liveTrafficItem(incident: Pick<TrafficIncident, "kind" | "catego
   if (/\bclos(ed|ure)/.test(text)) return "closures";
   if (/\bcrash|collision|accident/.test(text)) return "crash";
   if (/\bbreakdown|broken down/.test(text)) return "carOnShoulder";
+  // Add-on B: "Traffic lights blacked out" / "signals faulty" are broken lights, not a jam (the
+  // word "traffic" used to file them as heavy traffic, which never warns).
+  if (BROKEN_LIGHTS.test(text)) return "trafficLights";
   if (/\btraffic\b|congestion/.test(text)) return "traffic";
   return "otherHazards";
 }

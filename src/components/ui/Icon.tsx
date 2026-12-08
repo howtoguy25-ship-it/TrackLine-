@@ -51,6 +51,7 @@ import CornerUpRightIcon from "lucide-react-native/icons/corner-up-right";
 import CpuIcon from "lucide-react-native/icons/cpu";
 import DollarSignIcon from "lucide-react-native/icons/dollar-sign";
 import DropletsIcon from "lucide-react-native/icons/droplets";
+import AccessibilityIcon from "lucide-react-native/icons/accessibility";
 import EarthIcon from "lucide-react-native/icons/earth";
 import EllipsisIcon from "lucide-react-native/icons/ellipsis";
 import EllipsisVerticalIcon from "lucide-react-native/icons/ellipsis-vertical";
@@ -296,6 +297,8 @@ const ICONS = {
   "walk": FootprintsIcon,
   "warning": TriangleAlertIcon,
   "water": DropletsIcon,
+  // Waze-match 4 §6: the place page's "Wheelchair access" service.
+  "accessibility": AccessibilityIcon,
 } satisfies Record<string, LucideIcon>;
 
 type BaseIconName = keyof typeof ICONS;

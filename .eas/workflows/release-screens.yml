@@ -1,0 +1,56 @@
+# Release gate §2: text-fit screenshots on SE, iPhone 16, Pro Max and iPad, in light, dark and
+# the largest Dynamic Type. One simulator build, the same flow on each device.
+# Run: npx eas-cli workflow:run .eas/workflows/release-screens.yml
+name: Release screens (text fit)
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  se:
+    name: iPhone SE
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone SE (3rd generation)'
+
+  iphone:
+    name: iPhone 16
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone 16'
+
+  promax:
+    name: iPhone 16 Pro Max
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone 16 Pro Max'
+
+  ipad:
+    name: iPad
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPad Pro 13-inch (M4)'

@@ -52,3 +52,40 @@ export async function registerForPushNotifications(uid: string): Promise<void> {
     console.warn("[pushNotifications] registration failed", err);
   }
 }
+
+/**
+ * Release gate add-on B: where tapping a notification goes. A dashboard message carries its
+ * button's trackline:// link (messages.js); a planned-drive reminder opens Plan a drive. Pure.
+ */
+export function notificationLink(data: unknown): string | null {
+  const d = (data ?? {}) as { deepLink?: unknown; kind?: unknown };
+  if (typeof d.deepLink === "string" && d.deepLink.startsWith("trackline://")) return d.deepLink;
+  if (d.kind === "plannedDrive") return "trackline://plan";
+  if (d.kind === "inbox") return "trackline://inbox";
+  return null;
+}
+
+/**
+ * Taps on notifications open the right screen -- while the app is running, and when the tap is
+ * what launched it (the navigator may not be ready yet, so it waits up to 10 s). Returns the
+ * unsubscribe for the running-app listener.
+ */
+export function installNotificationTapRouting(open: (link: string) => void, isReady: () => boolean): () => void {
+  const go = (data: unknown) => {
+    const link = notificationLink(data);
+    if (!link) return;
+    let tries = 0;
+    const attempt = () => {
+      if (isReady()) open(link);
+      else if (tries++ < 33) setTimeout(attempt, 300);
+    };
+    attempt();
+  };
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data));
+  Notifications.getLastNotificationResponseAsync()
+    .then((r) => {
+      if (r) go(r.notification.request.content.data);
+    })
+    .catch(() => {});
+  return () => sub.remove();
+}

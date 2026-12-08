@@ -1,0 +1,131 @@
+# Release gate §4: the core driving flow, screen-recorded, on the release simulator build. First
+# launch (safety notice), report picker, search, place page, routes, start, trip sheet, a stop
+# along the route (real Google results), end. Real data only; nothing is reported or saved.
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Drive safely"
+    timeout: 60000
+- takeScreenshot: drive-01-safety-notice
+- tapOn: "I understand"
+- repeat:
+    while:
+      notVisible: "Where to\\?.*"
+    times: 15
+    commands:
+      - runFlow: dismiss.yml
+      - waitForAnimationToEnd:
+          timeout: 3000
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- extendedWaitUntil:
+    notVisible: "Finding your real location.*"
+    timeout: 60000
+- runFlow: dismiss.yml
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: drive-02-home
+
+# Report picker (stopped, so no passenger question); closed without reporting.
+- tapOn:
+    id: "report-button"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: drive-03-report-picker
+- tapOn: "Close"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# Search -> place -> routes -> drive
+- tapOn: "Where to\\?.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: "Westfield Parramatta"
+- extendedWaitUntil:
+    visible: "Westfield Parramatta.*"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- hideKeyboard
+- takeScreenshot: drive-04-search
+- runFlow:
+    when:
+      notVisible: "View routes"
+    commands:
+      - tapOn:
+          text: "Westfield Parramatta.*"
+          index: 1
+- extendedWaitUntil:
+    visible: "View routes"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: drive-05-place
+- tapOn: "View routes"
+- extendedWaitUntil:
+    visible: "Go now"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: drive-06-routes
+- tapOn: "Go now"
+- extendedWaitUntil:
+    visible:
+      id: "nav-eta"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: drive-07-driving
+
+# Trip sheet -> add a fuel stop along the route (real results), close.
+- tapOn:
+    id: "nav-eta"
+- extendedWaitUntil:
+    visible:
+      id: "eta-sheet-progress"
+    timeout: 10000
+- takeScreenshot: drive-08-trip-sheet
+- tapOn:
+    id: "eta-sheet-add-fuel"
+- extendedWaitUntil:
+    visible:
+      id: "search-along-route"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: drive-09-fuel-along-route
+- tapOn:
+    id: "search-along-close"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# End the drive.
+- tapOn:
+    id: "nav-eta"
+- scrollUntilVisible:
+    element:
+      id: "eta-sheet-stop"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "eta-sheet-stop"
+- runFlow:
+    when:
+      visible: "End"
+    commands:
+      - tapOn: "End"
+- extendedWaitUntil:
+    visible: "Where to\\?.*"
+    timeout: 20000
+- takeScreenshot: drive-10-ended

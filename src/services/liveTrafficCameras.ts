@@ -1,3 +1,4 @@
+import { netFetch } from "@/services/netFetch";
 // Real NSW live traffic camera data, sourced from a public mirror of Transport for NSW's
 // official "Live Traffic Cameras" open dataset (opendata.transport.nsw.gov.au). The official
 // TfNSW Open Data Hub endpoint requires a free developer account + API key to query directly;
@@ -44,7 +45,7 @@ export async function fetchLiveTrafficCameras(): Promise<LiveTrafficCamera[]> {
   if (cachedCameras) return cachedCameras;
   if (inFlight) return inFlight;
 
-  inFlight = fetch(`${CAMERAS_API_URL}?dataset=live-traffic-cameras&rows=300`)
+  inFlight = netFetch("cameras", `${CAMERAS_API_URL}?dataset=live-traffic-cameras&rows=300`)
     .then((response) => {
       if (!response.ok) {
         throw new Error(`Live traffic camera API returned ${response.status}`);

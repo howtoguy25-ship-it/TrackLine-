@@ -32,8 +32,9 @@ export const ROAD_WIDTHS: Record<RoadClass, { z14: number; z18: number }> = {
   // edge (~11 px), a street ~5 px.
   motorway: { z14: 8, z18: 16 },
   trunk: { z14: 7, z18: 15 },
-  primary: { z14: 5, z18: 13 },
-  secondary: { z14: 4, z18: 10.5 },
+  // Waze-match 4 §2: arterials a little wider than before (5 / 13 and 4 / 10.5).
+  primary: { z14: 5.5, z18: 14 },
+  secondary: { z14: 4.5, z18: 11.5 },
   tertiary: { z14: 3.25, z18: 8.5 },
   residential: { z14: 2.5, z18: 7.5 },
   service: { z14: 1.5, z18: 5 },
@@ -61,6 +62,8 @@ export const SERVICE_LINE_MIN_ZOOM = 14;
 /** Footpaths, cycleways, steps and pedestrian streets: thin dashes from the app's zoom 17. */
 export const PATH_LINE_MIN_ZOOM = 16;
 export const PATH_CLASSES = ["path", "pedestrian"];
+/** Waze-match 4 §2: motorway lane dashes from the app's zoom 16 (Mapbox 15). */
+export const MOTORWAY_LANE_MIN_ZOOM = 15;
 export const lineMinZoom = (cls: RoadClass) => (cls === "motorway" ? MOTORWAY_LINE_MIN_ZOOM : cls === "service" ? SERVICE_LINE_MIN_ZOOM : ROAD_LINE_MIN_ZOOM);
 /** px between repeated labels of one road. */
 export const LABEL_SPACING_PX = 250;
@@ -111,7 +114,7 @@ export const LABEL_FONT = ["DIN Pro Medium", "Arial Unicode MS Regular"];
 export const LABEL_FONT_BOLD = ["DIN Pro Bold", "Arial Unicode MS Bold"];
 
 /** Bumped whenever the style's rules change (shown in Settings > About). */
-export const STYLE_VERSION = 11;
+export const STYLE_VERSION = 12;
 
 /**
  * Clean satellite (map styles add-on §2): imagery a little less saturated and contrasty with a
@@ -130,23 +133,33 @@ export const SATELLITE_GROUND = "#3B4249";
 export const SATELLITE_CASED: RoadClass[] = ["motorway", "trunk", "primary"];
 export const SATELLITE_ROAD_OPACITY = { main: 0.7, other: 0.5, casing: 0.4 } as const;
 
-/** Australian suburb names with postcodes (ABS data) are drawn from this zoom up to 16. */
+/** Australian suburb names (ABS data, no postcodes) are drawn from this zoom up to 16. */
 export const AU_SUBURB_MIN_ZOOM = 11;
 export const AU_SUBURB_LAYER_ID = "au-suburb-labels";
 
-/** The Australian suburb layer's look: the same as every other suburb label. */
+/** Waze-match 4 §3: suburb names in semi-bold (DIN Pro Medium), lighter than the bold streets. */
+export const SUBURB_FONT = ["DIN Pro Medium", "Arial Unicode MS Bold"];
+/** Slightly smaller than before (14 / 18 / 20 on the ABS layer). */
+export const SUBURB_TEXT_SIZE = ["interpolate", ["linear"], ["zoom"], 9, 11.5, 11, 12.5, 13, 15, 16, 16.5];
+
+/**
+ * The Australian suburb layer's look: the same as every other suburb label. Waze-match 4 §3: the
+ * name only ("Punchbowl", never "Punchbowl 2196"), mixed case, semi-bold, softer blue-grey, white
+ * halo, at most two lines (the text is pre-wrapped by mapSuburbName, so no other wrapping).
+ */
 export function auSuburbLabelStyle(palette: StylePalette) {
   return {
-    textField: ["case", ["has", "postcode"], ["concat", ["get", "name"], " ", ["get", "postcode"]], ["get", "name"]],
-    // Mixed case, semi-bold (map polish §1): "Punchbowl 2196", not "PUNCHBOWL 2196".
-    textFont: LABEL_FONT_BOLD,
-    textSize: ["interpolate", ["linear"], ["zoom"], 11, 14, 13, 18, 16, 20],
+    textField: ["get", "name"],
+    textFont: SUBURB_FONT,
+    textSize: SUBURB_TEXT_SIZE,
     textTransform: "none" as const,
     textLetterSpacing: 0.02,
-    textMaxWidth: 9,
+    textMaxWidth: 40,
+    textLineHeight: 1.1,
+    textPadding: 6,
     textColor: palette.suburbLabel,
     textHaloColor: palette.labelHalo,
-    textHaloWidth: 2,
+    textHaloWidth: 1.8,
     textAllowOverlap: false,
   };
 }
@@ -304,8 +317,9 @@ export interface StylePalette {
   /** Local streets: white with a medium-grey edge (fix pass 10 §2). */
   road: string;
   roadCasing: string;
-  /** Arterials (primary / secondary): grey-blue. */
+  /** Arterials (primary / secondary): near-white, with a darker grey edge than local streets. */
   arterial: string;
+  arterialCasing: string;
   /** Footpaths and cycleways. */
   path: string;
   /**
@@ -314,6 +328,8 @@ export interface StylePalette {
    */
   motorway: string;
   motorwayCasing: string;
+  /** Waze-match 4 §2: thin dashed lane lines on motorways at street level. */
+  motorwayLane: string;
   /** Trunk roads / highways: the quieter slate main-road colour. */
   trunk: string;
   suburbLabel: string;
@@ -338,23 +354,26 @@ export const LIGHT_PALETTE: StylePalette = {
   // with crisp white edges, slate main roads, fresh mint parks and a clear sky-blue water.
   // Fix pass 10 §2: a light grey ground, white streets with a medium-grey edge, grey-blue
   // arterials, soft green parks and clear blue water.
-  land: "#EEF0F3",
-  park: "#CFEBD5",
-  water: "#A3D2F3",
+  // Waze-match 4 §2: a little darker and richer -- a grey ground, white local streets with a
+  // light grey edge, near-white arterials (wider) with a darker grey edge, grey-blue motorways
+  // with lane dashes close in, fresher green parks and a clear blue water. Clean, not heavy.
+  land: "#ECEEF1",
+  park: "#BFEFC6",
+  water: "#9FD3F2",
   // Very light, flat buildings so the roads read first.
-  building: "#E4E7EC",
+  building: "#E2E5EA",
   road: "#FFFFFF",
-  roadCasing: "#AEB6C2",
-  arterial: "#C6D2E2",
+  roadCasing: "#C9CDD3",
+  arterial: "#FAFBFC",
+  arterialCasing: "#A2A9B3",
   path: "#B9C1CC",
-  // Motorways: a soft warm amber with a deeper edge (fix pass 7 §3: softer than the first,
-  // brighter orange); highways keep the slate.
-  // Fix pass 10 §2: a touch deeper on the greyer ground, so it still reads (contrast rules).
-  motorway: "#E6B866",
-  motorwayCasing: "#C99A48",
-  trunk: "#A7B4C6",
-  suburbLabel: "#4A6886",
-  streetLabel: "#323A45",
+  motorway: "#9FB1C9",
+  motorwayCasing: "#7A8DA8",
+  motorwayLane: "#E8EEF6",
+  trunk: "#B2C0D2",
+  // Suburbs: a softer blue-grey (§3).
+  suburbLabel: "#5A7A94",
+  streetLabel: "#2F3640",
   labelHalo: "#FFFFFF",
   shieldText: "#FFD400",
   ...ROUTE_LIGHT,
@@ -363,20 +382,23 @@ export const LIGHT_PALETTE: StylePalette = {
 export const DARK_PALETTE: StylePalette = {
   name: "TrackLine Dark",
   // Dark slate background, readable navy-grey roads, bright labels: clear, not murky.
-  land: "#18202B",
-  park: "#1B3127",
+  // Waze-match 4 §2, matched for night: the same structure -- local streets with a dark edge,
+  // arterials lighter and wider with a darker edge, grey-blue motorways with faint lane dashes.
+  land: "#171E28",
+  park: "#1C3528",
   // Clearly water on the dark ground (it was #12304F: 1.18:1, too close to the land).
-  water: "#1F4E80",
-  building: "#232B39",
-  road: "#414F67",
-  roadCasing: "#0F141D",
-  arterial: "#5A6E90",
+  water: "#1E4C7C",
+  building: "#222A37",
+  road: "#3F4C62",
+  roadCasing: "#0E131B",
+  arterial: "#56657D",
+  arterialCasing: "#0A0E14",
   path: "#3A4559",
-  // A muted amber on dark ground: clearly a motorway, not glaring at night.
-  motorway: "#A88A5C",
-  motorwayCasing: "#7A6340",
-  trunk: "#5A6B8B",
-  suburbLabel: "#A9C6DC",
+  motorway: "#6D86A8",
+  motorwayCasing: "#4A6286",
+  motorwayLane: "#9AAAC2",
+  trunk: "#53637E",
+  suburbLabel: "#9FB8CC",
   streetLabel: "#EEF1F4",
   labelHalo: "#14171B",
   shieldText: "#FFD400",
@@ -396,8 +418,10 @@ export const SATELLITE_LABEL_PALETTE: StylePalette = {
   path: "#F2F4F7",
   motorway: "#FFBE45",
   motorwayCasing: "#1F2125",
+  motorwayLane: "#FFFFFF",
   trunk: "#FFE9A8",
   roadCasing: "#1F2125",
+  arterialCasing: "#1F2125",
   ...ROUTE_SATELLITE,
 };
 
@@ -458,8 +482,8 @@ const LABEL_SIZES: Record<RoadClass, [number, number]> = {
   residential: [11, 14.5],
   service: [10, 12.5],
 };
-/** Main roads' names in bold. */
-const BOLD_LABEL_CLASSES: RoadClass[] = ["motorway", "trunk", "primary", "secondary", "tertiary"];
+/** Waze-match 4 §2: every street name bold (dark grey, white halo) -- service lanes stay regular. */
+const BOLD_LABEL_CLASSES: RoadClass[] = ["motorway", "trunk", "primary", "secondary", "tertiary", "residential"];
 
 /** The street-name layer for one road class. */
 export function roadLabelLayer(cls: RoadClass, palette: StylePalette, text: unknown = LOCAL_NAME): Json {
@@ -615,7 +639,7 @@ export function buildStyle(input: StylePalette, options: BuildOptions = {}): Jso
       filter: roadFilter(cls),
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": cls === "motorway" ? p.motorwayCasing : p.roadCasing,
+        "line-color": cls === "motorway" || cls === "trunk" ? p.motorwayCasing : cls === "primary" || cls === "secondary" ? p.arterialCasing : p.roadCasing,
         "line-width": options.satellite ? roadWidthExpression(cls, roadScale * 0.5, 1.5) : roadWidthExpression(cls, roadScale, 2),
         "line-opacity": options.satellite ? (SATELLITE_CASED.includes(cls) ? SATELLITE_ROAD_OPACITY.casing : 0) : 1,
       },
@@ -638,21 +662,43 @@ export function buildStyle(input: StylePalette, options: BuildOptions = {}): Jso
     });
   }
 
+  // Waze-match 4 §2: motorway lane lines -- thin dashes down the carriageway from the app's
+  // zoom 16 (Mapbox 15), where the road is wide enough for them to read as lanes.
+  if (!options.satellite) {
+    layers.push({
+      id: "road-motorway-lanes",
+      type: "line",
+      source: "composite",
+      "source-layer": "road",
+      minzoom: MOTORWAY_LANE_MIN_ZOOM,
+      filter: ["==", ["get", "class"], "motorway"],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: {
+        "line-color": p.motorwayLane,
+        "line-width": ["interpolate", ["linear"], ["zoom"], MOTORWAY_LANE_MIN_ZOOM, 0.6, 18, 1.4],
+        "line-dasharray": [3, 3],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], MOTORWAY_LANE_MIN_ZOOM, 0, MOTORWAY_LANE_MIN_ZOOM + 0.5, 0.9],
+      },
+    });
+  }
+
   // Labels: suburbs, then street names (most important first), then shields on top.
   // Suburb and town names. Below zoom 11 (and outside Australia at every zoom) they're Mapbox's
-  // own. From zoom 11 in Australia they come from the official ABS suburb list instead, with the
-  // postcode ("PUNCHBOWL 2196") -- TrackLineMap draws that layer (AU_SUBURB_LAYER_ID). No other
-  // country has an official source wired, so no postcode is shown anywhere else.
+  // own. From zoom 11 in Australia they come from the official ABS suburb list instead --
+  // TrackLineMap draws that layer (AU_SUBURB_LAYER_ID). Waze-match 4 §3: no postcodes anywhere;
+  // mixed case, semi-bold, softer blue-grey, slightly smaller, white halo, two lines at most.
   const suburbLayout = {
     "text-field": labelText(options.labels?.mode, options.labels?.field ?? null),
-    "text-font": LABEL_FONT_BOLD,
-    "text-size": ["interpolate", ["linear"], ["zoom"], 9, 12, 13, 15.5, 16, 17],
+    "text-font": SUBURB_FONT,
+    "text-size": SUBURB_TEXT_SIZE,
     "text-transform": "none",
     "text-letter-spacing": 0.02,
-    "text-max-width": 8,
+    "text-max-width": 10,
+    "text-line-height": 1.1,
+    "text-padding": 6,
     "symbol-sort-key": ["get", "symbolrank"],
   };
-  const suburbPaint = { "text-color": p.suburbLabel, "text-halo-color": p.labelHalo, "text-halo-width": 2 };
+  const suburbPaint = { "text-color": p.suburbLabel, "text-halo-color": p.labelHalo, "text-halo-width": 1.8 };
   const settlement = ["match", ["get", "class"], ["settlement", "settlement_subdivision"], true, false];
   layers.push({
     id: "suburb-labels",
@@ -782,14 +828,17 @@ function mix(a: string, b: string, t: number): string {
 
 export type ThemeKey = "normal" | "purpleBlue" | "blueGrey" | "greenYellow" | "blue" | "light" | "dark";
 
+/** The colour themes keep their amber motorways (Waze-match 4 §2 changed TrackLine Light / Dark only). */
+const THEME_AMBER_MOTORWAY = { motorway: "#E6B866", motorwayCasing: "#C99A48", motorwayLane: "#FFF4DD", arterialCasing: "#FFFFFF" } as const;
+
 export const THEME_PALETTES: Record<ThemeKey, StylePalette> = {
   normal: LIGHT_PALETTE,
   light: LIGHT_PALETTE,
   dark: DARK_PALETTE,
-  purpleBlue: { ...LIGHT_PALETTE, name: "Purple & Blue", land: "#F4F2FA", road: "#D8D3EC", trunk: "#C7BCEB", water: "#9FC6F2", suburbLabel: "#7563A8" , arterial: "#D8D3EC", roadCasing: "#FFFFFF"},
-  blueGrey: { ...LIGHT_PALETTE, name: "Blue & Grey", land: "#EEF1F4", road: "#C9D2DC", trunk: "#B3C3D6", motorway: "#E4B96C", motorwayCasing: "#CA9B4A", water: "#8FB7E3", suburbLabel: "#5C7690" , arterial: "#C9D2DC", roadCasing: "#FFFFFF"},
-  greenYellow: { ...LIGHT_PALETTE, name: "Green & Yellow", land: "#F4F6EC", park: "#BFE6A8", road: "#DAD5A6", trunk: "#E0BC45", motorway: "#E2A35A", motorwayCasing: "#C2853C", water: "#A6D2E8", suburbLabel: "#4E6B33" , arterial: "#DAD5A6", roadCasing: "#FFFFFF"},
-  blue: { ...LIGHT_PALETTE, name: "Blue", land: "#EEF5FB", road: "#C5DCF0", trunk: "#9CC4EA", water: "#7FB6EC", suburbLabel: "#3E6E9A" , arterial: "#C5DCF0", roadCasing: "#FFFFFF"},
+  purpleBlue: { ...LIGHT_PALETTE, name: "Purple & Blue", land: "#F4F2FA", road: "#D8D3EC", trunk: "#C7BCEB", water: "#9FC6F2", suburbLabel: "#7563A8" , arterial: "#D8D3EC", roadCasing: "#FFFFFF", ...THEME_AMBER_MOTORWAY},
+  blueGrey: { ...LIGHT_PALETTE, name: "Blue & Grey", land: "#EEF1F4", road: "#C9D2DC", trunk: "#B3C3D6", motorway: "#E4B96C", motorwayCasing: "#CA9B4A", water: "#8FB7E3", suburbLabel: "#5C7690" , arterial: "#C9D2DC", roadCasing: "#FFFFFF", arterialCasing: "#FFFFFF", motorwayLane: "#FFF4DD"},
+  greenYellow: { ...LIGHT_PALETTE, name: "Green & Yellow", land: "#F4F6EC", park: "#BFE6A8", road: "#DAD5A6", trunk: "#E0BC45", motorway: "#E2A35A", motorwayCasing: "#C2853C", water: "#A6D2E8", suburbLabel: "#4E6B33" , arterial: "#DAD5A6", roadCasing: "#FFFFFF", arterialCasing: "#FFFFFF", motorwayLane: "#FFF4DD"},
+  blue: { ...LIGHT_PALETTE, name: "Blue", land: "#EEF5FB", road: "#C5DCF0", trunk: "#9CC4EA", water: "#7FB6EC", suburbLabel: "#3E6E9A" , arterial: "#C5DCF0", roadCasing: "#FFFFFF", ...THEME_AMBER_MOTORWAY},
 };
 
 export const ROAD_SCALES: Record<"thin" | "normal" | "bold" | "extraBold", number> = {

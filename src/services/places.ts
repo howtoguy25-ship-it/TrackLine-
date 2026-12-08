@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import type { PlaceServices } from "@/services/placePageLogic";
 import { netFetch } from "@/services/netFetch";
 import type { LatLng } from "@/utils/polyline";
 import { Sentry } from "@/services/sentry";
@@ -127,6 +128,8 @@ export interface PlaceInfo extends PlaceDetails {
   // get filtered out first. undefined for a plain address/non-business place, or if every real
   // type Google returned was one of those generic ones -- never a guessed category.
   category?: string;
+  /** Waze-match 4 §6: what Google says the place offers (takeout, dine-in, delivery, wheelchair entrance). */
+  services?: PlaceServices;
 }
 
 // Shared across PlaceInfoSheet/RestaurantsSheet/HotelsSheet -- Google's own real 0-4 price_level
@@ -244,12 +247,22 @@ function placePhotosWithCredit(photos: any[] | undefined): { photoUrls: string[]
   return { photoUrls, photoAttributions };
 }
 
+/** Google's own yes / no answers (absent = Google doesn't know: left out, never guessed). */
+export function googleServices(result: { takeout?: boolean; dine_in?: boolean; delivery?: boolean; wheelchair_accessible_entrance?: boolean }): PlaceServices | undefined {
+  const out: PlaceServices = {};
+  if (typeof result.takeout === "boolean") out.takeaway = result.takeout;
+  if (typeof result.dine_in === "boolean") out.dineIn = result.dine_in;
+  if (typeof result.delivery === "boolean") out.delivery = result.delivery;
+  if (typeof result.wheelchair_accessible_entrance === "boolean") out.wheelchair = result.wheelchair_accessible_entrance;
+  return Object.keys(out).length ? out : undefined;
+}
+
 export async function getPlaceInfo(placeId: string): Promise<PlaceInfo> {
   const params = new URLSearchParams({
     place_id: placeId,
     key: env.googlePlacesApiKey,
     fields:
-      "place_id,name,formatted_address,geometry,rating,user_ratings_total,opening_hours,formatted_phone_number,website,reviews,photos,price_level,types",
+      "place_id,name,formatted_address,geometry,rating,user_ratings_total,opening_hours,formatted_phone_number,website,reviews,photos,price_level,types,takeout,dine_in,delivery,wheelchair_accessible_entrance",
   });
 
   const res = await netFetch("places", 
@@ -290,6 +303,7 @@ export async function getPlaceInfo(placeId: string): Promise<PlaceInfo> {
     ...placePhotosWithCredit(result.photos),
     priceLevel: result.price_level,
     category: primaryCategoryLabel(result.types),
+    services: googleServices(result),
   };
 }
 

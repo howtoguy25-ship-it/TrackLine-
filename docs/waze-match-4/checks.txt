@@ -1,0 +1,117 @@
+$ npx tsc --noEmit -p .
+exit 0
+
+$ npx eslint src __tests__ jest.setup.js --max-warnings 0
+exit 0
+
+$ npx jest __tests__/wazeMatch4 --verbose
+PASS __tests__/wazeMatch4/suburbLabels.test.ts
+    ✓ not one of the 15,000+ Australian suburb labels carries a postcode (or any 4-digit number) (854 ms)
+    ✓ the label layer draws the name only; real examples (5 ms)
+    ✓ every suburb fits on one or two lines; long names break evenly (462 ms)
+    ✓ Mapbox's own suburb labels (outside Australia / zoomed out) wrap at 10 ems (3 ms)
+    ✓ mixed case, semi-bold, softer blue-grey, white halo -- on both suburb layers and the ABS layer (4 ms)
+    ✓ slightly smaller than before (was 14 / 18 / 20 pt at z11 / 13 / 16)
+PASS __tests__/wazeMatch4/tripSheet.test.tsx
+    ✓ gear · arrival + "9 min • 3.4 km" · routes (73 ms)
+    ✓ the gear shows the drive's settings with their current values: sound & voice, map view, avoid, dashcam, report (115 ms)
+    ✓ "To Street Food Bazaar, 22 Garema Cct, Kingsgrove" small and grey, then "Via ..." bold (49 ms)
+    ✓ you and each real event at their places along the whole trip (2 ms)
+    ✓ drawn: start arrow -> pin, you moving along it, the events on it (63 ms)
+    ✓ "No events on route" when there are none (42 ms)
+    ✓ round gradient icons for Parking, Fuel, Food, Hotels, Coffee, EV + Search; each searches along the route (53 ms)
+    ✓ "Send ETA" row, then [Stop] red and [Continue] blue at the bottom (47 ms)
+    ✓ never covers the instruction bar: the full height stops 120 pt under it (1 ms)
+    ✓ opens on the tapped category; opened on Search it prompts (never a spinner with nothing asked) (54 ms)
+PASS __tests__/wazeMatch4/routeBubbles.test.tsx
+    ✓ alternatives: a compact white pill, 14-15 pt bold with ~8 pt padding, "+1 min" / "Same" (4 ms)
+    ✓ selected: purple, two lines "9 min" / "Best" at 16 pt; a small tail (15 ms)
+    ✓ label boxes are the real labels: no postcode, one or two lines
+    ✓ one route, selected 0: Sydney suburb labels are on screen, and no bubble covers one, the flag, the dot, a line or another bubble (18 ms)
+    ✓ one route, selected 0: Sydney suburb labels are on screen, and no bubble covers one, the flag, the dot, a line or another bubble (8 ms)
+    ✓ three routes, selected 0: Sydney suburb labels are on screen, and no bubble covers one, the flag, the dot, a line or another bubble (137 ms)
+    ✓ three routes, selected 2: Sydney suburb labels are on screen, and no bubble covers one, the flag, the dot, a line or another bubble (115 ms)
+    ✓ crowded: an alternative with no room has no bubble (its line stays); the selected one always shows (100 ms)
+    ✓ it slides along the route: with its first spot blocked it lands elsewhere on its own line (66 ms)
+    ✓ the footprint squares cover the bubble body exactly, in Mapbox icon units (1 ms)
+    ✓ the layer always draws (allow overlap) but takes its space (no ignore-placement), invisibly
+PASS __tests__/wazeMatch4/placePage.test.tsx
+    ✓ zoom 18, flat, north up, in the top 40% (3 ms)
+    ✓ name, distance pill, address; Save / Share / More; Photos with Add photo; Onsite services; hours and rating; View routes (52 ms)
+    ✓ order: tiles, Photos, Onsite services, then hours and rating (33 ms)
+    ✓ nothing known: no services section at all (never guessed) (33 ms)
+    ✓ Google: takeout / dine_in / delivery / wheelchair_accessible_entrance; absent fields stay unknown
+    ✓ OpenStreetMap tags
+    ✓ chips in a fixed order; Parking only for a car park at the place itself
+PASS __tests__/wazeMatch4/cameraDefault.test.ts
+    ✓ home, after launch: heading-up, 50°, 400-600 m ahead (1 ms)
+    ✓ home, after resume: heading-up, 50°, 400-600 m ahead (1 ms)
+    ✓ home, after follow: heading-up, 50°, 400-600 m ahead
+    ✓ home, after recentre: heading-up, 50°, 400-600 m ahead (1 ms)
+    ✓ home, after sheetClose: heading-up, 50°, 400-600 m ahead
+    ✓ home, after endNav: heading-up, 50°, 400-600 m ahead (1 ms)
+    ✓ driving at 0 km/h (Go now / Re-centre / view change): 50°, speed-based 360-660 m ahead (1 ms)
+    ✓ driving at 30 km/h (Go now / Re-centre / view change): 50°, speed-based 360-660 m ahead
+    ✓ driving at 60 km/h (Go now / Re-centre / view change): 50°, speed-based 360-660 m ahead (1 ms)
+    ✓ driving at 90 km/h (Go now / Re-centre / view change): 50°, speed-based 360-660 m ahead (1 ms)
+    ✓ driving at 110 km/h (Go now / Re-centre / view change): 50°, speed-based 360-660 m ahead (4 ms)
+    ✓ faster driving shows more road ahead (400 → 500 → 600 m bands)
+    ✓ home and driving (stopped) are the same camera
+    ✓ Re-centre / sheet close / end of drive leave FREE; launch / resume / follow never undo a pan (1 ms)
+    ✓ the driver's saved view mode is kept: north-up faces north flat, overhead 2D is flat
+    ✓ no fix: nothing moves (and the caller waits for one)
+    ✓ driving: the padding puts the arrow at exactly 75% of the screen on every phone (1 ms)
+    ✓ home: 75%, or just above the street pill where 75% would sit on it
+    ✓ launch
+    ✓ resume (1 ms)
+    ✓ follow
+    ✓ goNow
+    ✓ recentre
+    ✓ sheetClose
+    ✓ endNav (1 ms)
+    ✓ viewChange
+    ✓ no hand-built default pose is left
+PASS __tests__/wazeMatch4/speedometer.test.tsx
+    ✓ 72 pt, a tick every 5 km/h around 270°, a longer one every 20 (2 ms)
+    ✓ the arc fills with the speed: teal, amber near the limit, red past the threshold (6 ms)
+    ✓ renders at 40 km/h in a 60 zone: the teal arc, the number, km/h (106 ms)
+    ✓ renders at 58 km/h in a 60 zone: the amber arc, the number, km/h (12 ms)
+    ✓ renders at 70 km/h in a 60 zone: the red arc, the number, km/h (17 ms)
+    ✓ 44 pt, its centre on the gauge's top-right corner: ~7 pt of overlap (8 ms)
+    ✓ driving, 320 x 568 (2 ms)
+    ✓ driving, 375 x 667 (3 ms)
+    ✓ driving, 390 x 844
+    ✓ driving, 430 x 932 (1 ms)
+    ✓ home (moving, sheet at its peek), 320 x 568 (1 ms)
+    ✓ home (moving, sheet at its peek), 375 x 667
+    ✓ home (moving, sheet at its peek), 390 x 844 (1 ms)
+    ✓ home (moving, sheet at its peek), 430 x 932 (1 ms)
+PASS __tests__/wazeMatch4/mapColours.test.ts
+    ✓ ground, parks, water (3 ms)
+    ✓ local roads white with a #C9CDD3 edge (3 ms)
+    ✓ arterials slightly wider than local roads, with a darker grey edge (8 ms)
+    ✓ motorways grey-blue, with dashed lane lines from z16 (Mapbox 15) (1 ms)
+    ✓ labels bold dark grey with a white halo (1 ms)
+    ✓ arterials lighter than local streets; motorway its own colour with lane dashes
+    ✓ both pass every contrast rule (roads, labels, water, route) (1 ms)
+    ✓ trackline-light.json
+    ✓ trackline-dark.json
+PASS __tests__/wazeMatch4/navScreen.test.tsx
+    ✓ big manoeuvre, distance, cyan street; a small "then" at the RIGHT inside the bar when the next turn is close (25 ms)
+    ✓ no "then" when the next turn is far (4 ms)
+    ✓ lanes: a row of arrows inside the bar -- valid white, the others grey (from lane guidance data) (11 ms)
+    ✓ the shaft runs into the turn and out of it; the head points the way you go (1 ms)
+    ✓ shown close to the turn only, never for the arrival or right under the arrow
+    ✓ purple callouts for the next 2-3 turns (never the arrival) (1 ms)
+    ✓ wired on the map (2 ms)
+    ✓ 320 pt: share above sound in the right column, report bottom-right; nothing overlaps (1 ms)
+    ✓ 375 pt: share above sound in the right column, report bottom-right; nothing overlaps (1 ms)
+    ✓ 390 pt: share above sound in the right column, report bottom-right; nothing overlaps (4 ms)
+    ✓ 430 pt: share above sound in the right column, report bottom-right; nothing overlaps
+    ✓ bottom bar: search, arrival time with "9 min • 3.4 km", routes (35 ms)
+Test Suites: 8 passed, 8 total
+Tests:       96 passed, 96 total
+
+$ npx jest
+Test Suites: 170 passed, 170 total
+Tests:       2080 passed, 2080 total

@@ -3,7 +3,7 @@
 import React from "react";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { dayChoices, groupDrives, hourChoices, leaveTimeForArrival, timeSlots, type PlannedDrive } from "@/travel/plannedDrives";
+import { PLAN_ORIGIN_MOVE_M, dayChoices, groupDrives, hourChoices, leaveTimeForArrival, nextPlanningOrigin, timeSlots, type PlannedDrive } from "@/travel/plannedDrives";
 
 jest.mock("@react-navigation/native", () => ({
   ...(jest.requireActual("@react-navigation/native") as object),
@@ -11,8 +11,10 @@ jest.mock("@react-navigation/native", () => ({
   useRoute: () => ({ params: mockParams.current }),
 }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+// Mutable, so a test can move the phone the way real GPS drifts while the screen is open.
+const mockLoc: { current: { coords: { latitude: number; longitude: number } } | null } = { current: { coords: { latitude: -33.8, longitude: 151.2 } } };
 jest.mock("@/context/LocationContext", () => ({
-  useLocation: () => ({ location: { coords: { latitude: -33.8, longitude: 151.2 } } }),
+  useLocation: () => ({ location: mockLoc.current }),
 }));
 const mockAuth: { user: { uid: string } | null; loading: boolean } = { user: { uid: "u1" }, loading: false };
 const mockEnsureSignedIn = jest.fn<() => Promise<unknown>>(() => Promise.resolve({ uid: "guest" }));
@@ -125,6 +127,7 @@ describe("Plan a drive screen", () => {
     mockStore.loadError = null;
     mockDirections.mockReset();
     mockSync.mockClear();
+    mockLoc.current = { coords: { latitude: -33.8, longitude: 151.2 } };
   });
 
   it("no drives: Arrive on time, connect calendar, Plan a drive", async () => {
@@ -201,6 +204,41 @@ describe("Plan a drive screen", () => {
     await act(async () => fireEvent.press(screen.getByTestId("plan-save")));
     expect(mockStore.saved).toHaveLength(1);
     expect(mockStore.saved[0]).toMatchObject({ mode: "leave", durationSeconds: 1800, to: { name: "Office" } });
+  });
+
+  it("phone test 2 Dec: the times stay once loaded while GPS drifts or drops out; only a real move re-asks", async () => {
+    // Root cause: the list was keyed on the live GPS fix, so every small GPS update threw away
+    // the loaded times (back to grey bars) and cancelled the requests still in flight.
+    mockParams.current = { initialDestination: { placeId: "p3", name: "40 Bazentin St", address: "", location: { latitude: -33.87, longitude: 151.21 } } };
+    mockDirections.mockResolvedValue({ durationSeconds: 700, durationInTrafficSeconds: 780 });
+    const r = await render(<PlanADriveScreen />);
+    await waitFor(() => expect(screen.getAllByText(/^Leave .* · 13 mins$/).length).toBeGreaterThan(0));
+    const shown = screen.getAllByText(/^Leave .* · 13 mins$/).length;
+    const asked = mockDirections.mock.calls.length;
+    // GPS drift (about 10 m, then 60 m), and a moment with no fix at all.
+    for (const loc of [{ latitude: -33.8001, longitude: 151.2 }, { latitude: -33.8005, longitude: 151.2003 }, null]) {
+      mockLoc.current = loc ? { coords: loc } : null;
+      await act(async () => r.rerender(<PlanADriveScreen />));
+      expect(screen.getAllByText(/^Leave .* · 13 mins$/)).toHaveLength(shown);
+    }
+    expect(screen.queryByText(/Turn on location/)).toBeNull();
+    expect(mockDirections.mock.calls.length).toBe(asked);
+    // A real move (about 5 km): asked again from the new place.
+    mockLoc.current = { coords: { latitude: -33.845, longitude: 151.2 } };
+    await act(async () => r.rerender(<PlanADriveScreen />));
+    await waitFor(() => expect(mockDirections.mock.calls.length).toBeGreaterThan(asked));
+    expect(mockDirections.mock.calls[mockDirections.mock.calls.length - 1][0]).toEqual({ latitude: -33.845, longitude: 151.2 });
+    await waitFor(() => expect(screen.getAllByText(/^Leave .* · 13 mins$/)).toHaveLength(shown));
+  });
+
+  it("the planning origin only moves on a real move", () => {
+    const a = { latitude: -33.8, longitude: 151.2 };
+    const first = nextPlanningOrigin(null, a);
+    expect(first).toEqual({ name: "Current location", lat: -33.8, lng: 151.2 });
+    expect(nextPlanningOrigin(first, { latitude: -33.8005, longitude: 151.2 })).toBe(first); // ~55 m: same object
+    expect(nextPlanningOrigin(first, null)).toBe(first);
+    const moved = nextPlanningOrigin(first, { latitude: -33.8 - (PLAN_ORIGIN_MOVE_M * 1.2) / 111_000, longitude: 151.2 });
+    expect(moved).not.toBe(first);
   });
 
   it("a failed prediction says why and can't be picked", async () => {
