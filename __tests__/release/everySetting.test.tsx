@@ -38,7 +38,6 @@ import { formatDistance } from "@/utils/navFormat";
 import { notificationPrefs, featureFlags } from "@/services/targeting";
 import { remoteGated } from "@/remote/appConfig";
 import { homeControlFrames } from "@/map/homeMapLogic";
-import { navControlFrames } from "@/nav/navControlsLayout";
 
 const D = DEFAULT_SETTINGS;
 const S = (patch: Partial<AppSettings>): AppSettings => ({ ...D, ...patch });
@@ -51,8 +50,6 @@ const police = { id: "a1", type: "police" as const, item: "police", lat: -33.9, 
 const incident = { id: "i1", kind: "crash" as const, category: "crash", headline: "Crash", lat: -33.9, lng: 151.1 };
 const homeFrames = (patch: { showCompass?: boolean; showAudioPlayer?: boolean }) =>
   homeControlFrames({ width: 390, height: 844, topInset: 47, scale: 1, sheetVisibleHeight: 120, bottomInset: 34, showCompass: true, showAudioPlayer: false, showSound: true, showRecenter: true, showStreetPill: false, ...patch } as never);
-const navFrames = (patch: Record<string, unknown>) =>
-  navControlFrames({ width: 390, height: 844, safeTop: 47, safeBottom: 34, topBarHeight: 120, bottomBarHeight: 80, showRecenter: false, showSpeedLimit: true, ...patch } as never);
 
 export const EFFECTS: Record<Exclude<keyof AppSettings, "settingsVersion">, Entry> = {
   // ---- Alerts & community ----
