@@ -1,4 +1,5 @@
 import { useFeature } from "@/remote/useAppConfig";
+import { useFloatingColumnStyle } from "@/layout/LayoutContext";
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLatest } from "@/hooks/useLatest";
 import { Button, Chip } from "@/components/ui/Button";
@@ -49,7 +50,7 @@ import { driveShareMessage } from "@/services/driveLink";
 import { useSettings } from "@/context/SettingsContext";
 import { startVoiceSearch, VOICE_SEARCH_MESSAGES, type VoiceSearchSession } from "@/services/voiceSearch";
 import type { LatLng } from "@/utils/polyline";
-import { colors, radius, spacing, pressedOpacity } from "@/theme/tokens";
+import { colors, radius, spacing, pressedOpacity, shadow } from "@/theme/tokens";
 import {
   getContactsPermissionStatus,
   requestContactsAccess,
@@ -145,6 +146,8 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
   ref
 ) {
   const insets = useSafeAreaInsets();
+  // iPad / wide windows: search is a floating column on the left, the map visible beside it.
+  const floatingColumn = useFloatingColumnStyle();
   const { height: windowHeightForSnaps } = useWindowDimensions();
   const snapFractions = whereToSnapFractions(windowHeightForSnaps, insets.top, bottomInset ?? 0);
   const { user } = useAuth();
@@ -729,7 +732,7 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
         is an invisible full-screen layer that swallows every tap (with its autoFocus field
         raising the keyboard). The native animation always ends with the screen in place. */}
     <Modal visible={searchOpen} transparent animationType="slide" onRequestClose={resetSearch} statusBarTranslucent>
-      <View style={[styles.searchScreen, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={[styles.searchScreen, floatingColumn ? [floatingColumn, { paddingTop: spacing.sm }, shadow.high] : { paddingTop: insets.top + spacing.sm }]}>
         {picking && (
           <View style={styles.pickingBanner}>
             <Text style={styles.pickingBannerText}>{pickingLabel}</Text>

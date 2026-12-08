@@ -896,6 +896,13 @@ export function SettingsScreen() {
             testID={`vehicle-type-${o.key}`}
           />
         ))}
+        <SettingsRow
+          icon="view-dashboard"
+          meaning="routes"
+          title="Large driving mode"
+          subtitle="Bigger directions and arrival time while driving, for tablets and screens mounted further away"
+          toggle={{ value: settings.largeDrivingMode, onValueChange: (v: boolean) => updateSettings({ largeDrivingMode: v }), testID: "large-driving-mode-switch" }}
+        />
       </Section>
       <Section title="Voice guidance" visible={shouldShow("Voice guidance")}>
         <SettingsRow

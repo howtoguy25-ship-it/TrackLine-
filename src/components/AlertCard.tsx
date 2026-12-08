@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTopBannerExtent } from "@/layout/LayoutContext";
 import { Pressable, StyleSheet } from "react-native";
 import Animated, { FadeOut, SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { View } from "@/components/ui/Surface";
@@ -53,6 +54,8 @@ const SWIPE_UP_PX = 30;
 
 export function AlertCard(props: Props) {
   const { card, incident, distanceText, place, now, thanked, compact, top, scale, onThanks, onOpenDetails, onDismiss } = props;
+  // iPad / wide windows: top-left over the map, the instruction bar's width.
+  const extent = useTopBannerExtent();
 
   // Eight seconds without a touch closes it; every touch restarts the clock.
   const [lastTouch, setLastTouch] = useState(0);
@@ -85,7 +88,7 @@ export function AlertCard(props: Props) {
     <Animated.View
       entering={SlideInUp.duration(SLIDE_MS)}
       exiting={compact ? FadeOut.duration(200) : SlideOutUp.duration(200)}
-      style={[styles.wrap, { top, paddingHorizontal: s(12) }]}
+      style={[styles.wrap, { top, paddingHorizontal: s(12) }, extent && { left: extent.left - s(12), width: extent.width + 2 * s(12), right: undefined }]}
       pointerEvents="box-none"
       testID={compact ? "alert-card-compact" : "alert-card"}
     >

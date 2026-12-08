@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSheetPanelStyle } from "@/layout/LayoutContext";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { StyleSheet, ScrollView, Image, Alert, Linking, Share, useWindowDimensions } from "react-native";
 import { Pressable, View } from "@/components/ui/Surface";
@@ -77,6 +78,8 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
   const insets = useSafeAreaInsets();
   const { height, width } = useWindowDimensions();
   const k = scaleFor(width);
+  // iPad / wide windows: the floating card or the left panel, never a stretched phone sheet.
+  const panel = useSheetPanelStyle();
   const { user } = useAuth();
   const { settings } = useSettings();
 
@@ -209,7 +212,7 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
         style={[styles.round, { top: insets.top + spacing.sm, right: spacing.lg }]}
       />
 
-      <View style={[styles.sheet, { height: sheetHeight }]}>
+      <View style={[styles.sheet, { height: sheetHeight, left: panel.marginLeft, right: panel.marginRight }]}>
         <View style={styles.grabber} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: footerHeight + spacing.lg }}>
           <Text style={[styles.name, { fontSize: 30 * k }]} numberOfLines={3}>

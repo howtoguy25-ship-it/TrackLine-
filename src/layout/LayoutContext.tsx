@@ -27,3 +27,23 @@ export function useSheetPanelStyle(): { marginLeft: number; marginRight: number 
   const l = useContext(LayoutContext);
   return l ? sheetMargins(l) : { marginLeft: 0, marginRight: 0 };
 }
+
+/**
+ * A full-height floating column on the left for screens that cover the map on a phone (the
+ * search screen): the side panel's width in the panel layout, up to 560 pt with the card layout,
+ * so the map stays visible beside it. Null on a phone (the screen stays full screen).
+ */
+export function useFloatingColumnStyle(): { position: "absolute"; left: number; width: number; top: number; bottom: number; borderRadius: number; overflow: "hidden" } | null {
+  const l = useContext(LayoutContext);
+  const insets = useSafeAreaInsets();
+  if (!l || l.panel.side === "bottom") return null;
+  const width = l.panel.side === "left" ? l.panel.width : Math.min(l.instructionBar.width, l.width - 2 * l.panel.left);
+  return { position: "absolute", left: l.panel.left, width, top: insets.top + 8, bottom: insets.bottom + 8, borderRadius: 18, overflow: "hidden" };
+}
+
+/** Banners over the map (alert card, ahead banner): the instruction bar's extent off a phone. */
+export function useTopBannerExtent(): { left: number; width: number } | null {
+  const l = useContext(LayoutContext);
+  if (!l || l.panel.side === "bottom") return null;
+  return { left: l.instructionBar.left, width: l.instructionBar.width };
+}

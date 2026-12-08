@@ -137,7 +137,7 @@ describe("search along route", () => {
     // MapScreen mounts it only while open, and hides the bar only while it's open.
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     expect(src).toMatch(/\{route && searchAlongOpen && \(\n\s*<SearchAlongRouteSheet/);
-    expect(src).toMatch(/route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && \(\n\s*<NavBottomBar/);
+    expect(src).toMatch(/route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && \(\n\s*(<TextBoost[^>]*>\s*)?<NavBottomBar/);
   });
 
   it("a failed search says why and retries; it never hangs", async () => {

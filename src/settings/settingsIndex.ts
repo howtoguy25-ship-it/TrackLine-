@@ -55,6 +55,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { title: "Show Trackys", category: "mapInfo", keywords: ["other drivers", "friends on map"] },
   { title: "Traffic flow", category: "mapInfo", keywords: ["traffic colours", "congestion"] },
   // Navigation & voice
+  { title: "Large driving mode", category: "navigationVoice", keywords: ["tablet", "ipad", "bigger", "mounted", "truck", "bus"] },
   { title: "Voice on by default", category: "navigationVoice", keywords: ["voice guidance", "speech"] },
   { title: "Current voice", category: "navigationVoice", keywords: ["voice", "record voice", "language voice"] },
   { title: "Normal", category: "navigationVoice", keywords: ["spoken directions", "less chatty", "only alerts", "quiet"] },

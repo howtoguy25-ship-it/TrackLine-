@@ -94,7 +94,7 @@ export function NavigationInstructionCard({
   // Landscape phones, tablets, desktop: a narrower card at the top-left, above the panel
   // (fix pass 7 §3); full width on a phone.
   const layout = useScreenLayout();
-  const side = layout.panel.side === "left";
+  const side = layout.panel.side !== "bottom";
   if (!step) return null;
   const roundaboutExit =
     step.maneuver === "roundabout-left" || step.maneuver === "roundabout-right" ? extractRoundaboutExitNumber(step.instruction) : undefined;

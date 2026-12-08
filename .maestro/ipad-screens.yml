@@ -1,0 +1,29 @@
+# Release gate add-on A: the main screens on an iPad, portrait then landscape (layout by window
+# width: card 600-1000 pt, side panel above). Run per iPad by .eas/workflows/release-ipad.yml.
+appId: com.trackline.navigate
+---
+- setOrientation: PORTRAIT
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    file: rs-appearance.yml
+    env:
+      MODE: light
+      CSIZE: UICTContentSizeCategoryL
+- runFlow:
+    file: rs-pass.yml
+    env:
+      PASS: portrait
+      CSIZE: UICTContentSizeCategoryL
+- setOrientation: LANDSCAPE_LEFT
+- runFlow:
+    file: rs-pass.yml
+    env:
+      PASS: landscape
+      CSIZE: UICTContentSizeCategoryL
+- setOrientation: PORTRAIT

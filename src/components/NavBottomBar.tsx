@@ -53,7 +53,7 @@ export function NavBottomBar({
   const insets = useSafeAreaInsets();
   // Landscape phones, tablets, desktop: the bar sits under the left panel's width (fix pass 7 §3).
   const layout = useScreenLayout();
-  const side = layout.panel.side === "left";
+  const side = layout.panel.side !== "bottom";
   const theme = NAV_CARD_THEMES[themeKey];
   const bg = theme.bottomBarBackground ?? theme.background;
   const roundBg = theme.actionBg;

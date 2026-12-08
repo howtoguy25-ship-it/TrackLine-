@@ -1,4 +1,5 @@
 import { Dimensions, Platform } from "react-native";
+import { readable } from "@/layout/ReadableScreen";
 import { RUBIK } from "@/theme/typography";
 import { colors } from "@/theme/tokens";
 import React from "react";
@@ -217,63 +218,63 @@ export function RootNavigator() {
         <Stack.Screen name="Map" component={MapScreen} options={{ title: "Map", orientation: screenOrientation("Map", IS_TABLET) }} />
         <Stack.Screen
           name="Settings"
-          component={SettingsScreen}
+          component={readable(SettingsScreen)}
           options={({ route }) => ({
             headerShown: true,
             title: route.params?.category ? SETTINGS_CATEGORY_LABELS[route.params.category] : "Settings",
           })}
         />
-        <Stack.Screen name="SettingsCategories" component={SettingsCategoriesScreen} options={{ title: "Settings" }} />
+        <Stack.Screen name="SettingsCategories" component={readable(SettingsCategoriesScreen)} options={{ title: "Settings" }} />
         <Stack.Screen
           name="SignIn"
-          component={SignInScreen}
+          component={readable(SignInScreen)}
           options={{ headerShown: true, title: "Sign in" }}
         />
         <Stack.Screen
           name="MainMenu"
-          component={MainMenuScreen}
+          component={readable(MainMenuScreen)}
           // An ordinary screen, not a modal: every row opens another screen, and on iOS a
           // screen opened from a modal is drawn underneath it (see navigation/modalStack.ts).
           options={{ animation: "slide_from_left", title: "Menu" }}
         />
-        <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: "Inbox" }} />
-        <Stack.Screen name="PlanADrive" component={PlanADriveScreen} options={{ title: "Plan a drive" }} />
-        <Stack.Screen name="Help" component={HelpScreen} options={{ title: "Help" }} />
-        <Stack.Screen name="AccountRecovery" component={AccountRecoveryScreen} options={{ headerShown: true, title: "Account help" }} />
-        <Stack.Screen name="SupportRequests" component={SupportRequestsScreen} options={{ headerShown: true, title: "Contact support" }} />
-        <Stack.Screen name="PhoneSignIn" component={PhoneSignInScreen} options={{ headerShown: true, title: "Phone number" }} />
-        <Stack.Screen name="Licenses" component={LicensesScreen} options={{ title: "Licences" }} />
-        <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} options={{ headerShown: true, title: "Diagnostics" }} />
-        <Stack.Screen name="OfflineMaps" component={OfflineMapsScreen} options={{ headerShown: true, title: "Offline maps" }} />
-        <Stack.Screen name="Points" component={PointsScreen} options={{ headerShown: true, title: "Points & badges" }} />
-        <Stack.Screen name="TripHistory" component={TripHistoryScreen} options={{ headerShown: true, title: "Trip history" }} />
-        <Stack.Screen name="MyReports" component={MyReportsScreen} options={{ headerShown: true, title: "My reports" }} />
-        <Stack.Screen name="SettingsChoice" component={SettingsChoiceScreen} options={{ headerShown: true, title: "Settings" }} />
+        <Stack.Screen name="Inbox" component={readable(InboxScreen)} options={{ title: "Inbox" }} />
+        <Stack.Screen name="PlanADrive" component={readable(PlanADriveScreen)} options={{ title: "Plan a drive" }} />
+        <Stack.Screen name="Help" component={readable(HelpScreen)} options={{ title: "Help" }} />
+        <Stack.Screen name="AccountRecovery" component={readable(AccountRecoveryScreen)} options={{ headerShown: true, title: "Account help" }} />
+        <Stack.Screen name="SupportRequests" component={readable(SupportRequestsScreen)} options={{ headerShown: true, title: "Contact support" }} />
+        <Stack.Screen name="PhoneSignIn" component={readable(PhoneSignInScreen)} options={{ headerShown: true, title: "Phone number" }} />
+        <Stack.Screen name="Licenses" component={readable(LicensesScreen)} options={{ title: "Licences" }} />
+        <Stack.Screen name="Diagnostics" component={readable(DiagnosticsScreen)} options={{ headerShown: true, title: "Diagnostics" }} />
+        <Stack.Screen name="OfflineMaps" component={readable(OfflineMapsScreen)} options={{ headerShown: true, title: "Offline maps" }} />
+        <Stack.Screen name="Points" component={readable(PointsScreen)} options={{ headerShown: true, title: "Points & badges" }} />
+        <Stack.Screen name="TripHistory" component={readable(TripHistoryScreen)} options={{ headerShown: true, title: "Trip history" }} />
+        <Stack.Screen name="MyReports" component={readable(MyReportsScreen)} options={{ headerShown: true, title: "My reports" }} />
+        <Stack.Screen name="SettingsChoice" component={readable(SettingsChoiceScreen)} options={{ headerShown: true, title: "Settings" }} />
         {/* Development builds only (a JS bundle served by Metro: __DEV__). */}
-        {__DEV__ ? <Stack.Screen name="SmokeTest" component={SmokeTestScreen} options={{ headerShown: true, title: "Smoke test" }} /> : null}
-        <Stack.Screen name="TrackyProfile" component={TrackyProfileScreen} options={{ title: "Your Tracky" }} />
-        <Stack.Screen name="TrackyCustomizer" component={TrackyCustomizerScreen} options={{ title: "Make your Tracky" }} />
+        {__DEV__ ? <Stack.Screen name="SmokeTest" component={readable(SmokeTestScreen)} options={{ headerShown: true, title: "Smoke test" }} /> : null}
+        <Stack.Screen name="TrackyProfile" component={readable(TrackyProfileScreen)} options={{ title: "Your Tracky" }} />
+        <Stack.Screen name="TrackyCustomizer" component={readable(TrackyCustomizerScreen)} options={{ title: "Make your Tracky" }} />
         <Stack.Screen
           name="VehicleHistory"
-          component={VehicleHistoryScreen}
+          component={readable(VehicleHistoryScreen)}
           options={{ headerShown: true, title: "Vehicle history" }}
         />
-        <Stack.Screen name="ReportsSettings" component={ReportsSettingsScreen} options={{ headerShown: true, title: "Reports" }} />
-        <Stack.Screen name="ReportItemSettings" component={ReportItemSettingsScreen} options={{ headerShown: true, title: "Report" }} />
-        <Stack.Screen name="Moderation" component={ModerationScreen} options={{ headerShown: true, title: "Moderation queue" }} />
+        <Stack.Screen name="ReportsSettings" component={readable(ReportsSettingsScreen)} options={{ headerShown: true, title: "Reports" }} />
+        <Stack.Screen name="ReportItemSettings" component={readable(ReportItemSettingsScreen)} options={{ headerShown: true, title: "Report" }} />
+        <Stack.Screen name="Moderation" component={readable(ModerationScreen)} options={{ headerShown: true, title: "Moderation queue" }} />
         <Stack.Screen
           name="VehicleCheck"
-          component={VehicleCheckScreen}
+          component={readable(VehicleCheckScreen)}
           options={{ headerShown: true, title: "Vehicle check", presentation: MODAL_SCREENS.VehicleCheck as "modal" }}
         />
         <Stack.Screen
           name="RevCheck"
-          component={RevCheckScreen}
+          component={readable(RevCheckScreen)}
           options={{ headerShown: true, title: "REV check", presentation: MODAL_SCREENS.RevCheck as "modal" }}
         />
         <Stack.Screen
           name="OwnerDashboard"
-          component={OwnerDashboardScreen}
+          component={readable(OwnerDashboardScreen)}
           options={{ headerShown: true, title: "Owner dashboard" }}
         />
         <Stack.Screen
@@ -283,12 +284,12 @@ export function RootNavigator() {
         />
         <Stack.Screen
           name="VoicePicker"
-          component={VoicePickerScreen}
+          component={readable(VoicePickerScreen)}
           options={{ headerShown: true, title: "Current voice" }}
         />
         <Stack.Screen
           name="RecordVoice"
-          component={RecordVoiceScreen}
+          component={readable(RecordVoiceScreen)}
           options={{ headerShown: true, title: "Record your own voice" }}
         />
         <Stack.Screen

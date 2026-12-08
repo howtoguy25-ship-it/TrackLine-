@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useTopBannerExtent } from "@/layout/LayoutContext";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { Text } from "@/components/AppText";
@@ -57,6 +58,9 @@ interface Props {
 
 export function AheadBanner(p: Props) {
   const { state } = p;
+  // iPad / wide windows: top-left over the map, the instruction bar's width.
+  const extent = useTopBannerExtent();
+  const extentStyle = extent ? { left: extent.left, width: extent.width, right: undefined } : null;
   const shown = useSharedValue(0);
   const pulse = useSharedValue(1);
   const height = useRef(0);
@@ -110,7 +114,7 @@ export function AheadBanner(p: Props) {
   return (
     <Animated.View
       pointerEvents={state.phase === "leaving" ? "none" : "box-none"}
-      style={[styles.wrap, { top: p.top + CONTROL_GAP }, cardStyle]}
+      style={[styles.wrap, { top: p.top + CONTROL_GAP }, extentStyle, cardStyle]}
       onLayout={(e) => {
         height.current = e.nativeEvent.layout.height;
         p.onHeight(e.nativeEvent.layout.height);
@@ -215,8 +219,9 @@ const styles = StyleSheet.create({
  */
 export function FasterRouteBanner(p: { top: number; savesMin: number; detail: string | null; scheme: "light" | "dark"; onSwitch: () => void; onKeep: () => void; onHeight?: (h: number) => void }) {
   const surface = SURFACES[p.scheme];
+  const extent = useTopBannerExtent();
   return (
-    <View style={[styles.wrap, { top: p.top + CONTROL_GAP }]} onLayout={(e) => p.onHeight?.(e.nativeEvent.layout.height)} testID="faster-route-banner">
+    <View style={[styles.wrap, { top: p.top + CONTROL_GAP }, extent && { left: extent.left, width: extent.width, right: undefined }]} onLayout={(e) => p.onHeight?.(e.nativeEvent.layout.height)} testID="faster-route-banner">
       <View style={[styles.card, { backgroundColor: surface.raised }]} accessibilityLabel={`Faster route, saves ${p.savesMin} minutes. ${p.detail ?? ""}`}>
         <View style={[styles.stripe, { backgroundColor: BLUE }]} />
         <View style={styles.row}>

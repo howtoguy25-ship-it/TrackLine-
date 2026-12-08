@@ -58,7 +58,7 @@ import {
   Linking,
   Alert,
 } from "react-native";
-import { Text, TextInput } from "@/components/AppText";
+import { Text, TextBoost, TextInput } from "@/components/AppText";
 import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLineMap";
 import { MAP_ROAD_NAME_EVERY_MS } from "@/map/roadNameFromMap";
 import { sendReport } from "@/reports/reportOutbox";
@@ -116,6 +116,8 @@ import { GhostModeExplainerModal, hasSeenGhostModeExplainer, markGhostModeExplai
 import { SafetyNoticeModal, hasAcceptedSafetyNotice, markSafetyNoticeAccepted } from "@/components/SafetyNoticeModal";
 import { askIfMoving } from "@/safety/passengerCheck";
 import { startNavBackgroundLocation, stopNavBackgroundLocation } from "@/location/navBackgroundLocation";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+
 import { useAutoGhostMode, autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 import { RouteDirectionsSheet } from "@/screens/RouteDirectionsSheet";
 import { activeRowIndex, directionsRows } from "@/nav/directionsRows";
@@ -386,6 +388,10 @@ import { HeadingHold, INITIAL_STILL, smoothAlong, stillLockStep, type AlongState
 import { alternativeExit, bucketFor, canAskNow, decideExit, exitAnswerPlan, exitLabel, exitQuestion as exitQuestionText, exitReroute, holdRerouteWhileLeaving, patternFor, privateRoadExit, routeExitGate, siteAt, siteGates, type ExitDoc, type Gate, type Site } from "@/nav/exitGates";
 import { answerExit, fetchSiteData, loadExitDocs, myLastAnswer } from "@/services/siteExits";
 import { ExitGateCard } from "@/components/ExitGateCard";
+
+const NAV_KEEP_AWAKE_TAG = "trackline-navigation";
+/** Driving mode: how much bigger the instruction bar and ETA bar text is. */
+export const LARGE_DRIVING_TEXT = 1.3;
 /** The route preview's start field while it follows the live GPS (Waze-match §1). */
 const YOUR_LOCATION_LABEL = "Your location";
 const NO_AVG_ZONES: ZoneOnRoute[] = [];
@@ -545,12 +551,18 @@ export function MapScreen() {
   }, [route]);
   // Turn-by-turn with the screen locked: background location only while a drive is on
   // (location/navBackgroundLocation.ts), stopped when it ends or this screen goes away.
+  // The screen stays on while navigating (mounted phones and tablets on external power), and
+  // goes back to the phone's own auto-lock when the drive ends.
   const driving = !!route;
+  // Driving mode (Settings > Navigation & voice): the instruction bar and ETA bar text 1.3x.
+  const drivingTextBoost = settings.largeDrivingMode ? LARGE_DRIVING_TEXT : 1;
   useEffect(() => {
     if (!driving) return;
     void startNavBackgroundLocation();
+    activateKeepAwakeAsync(NAV_KEEP_AWAKE_TAG).catch(() => {});
     return () => {
       void stopNavBackgroundLocation();
+      deactivateKeepAwake(NAV_KEEP_AWAKE_TAG).catch(() => {});
     };
   }, [driving]);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
@@ -7510,6 +7522,7 @@ export function MapScreen() {
       )}
 
       {route && (
+        <TextBoost factor={drivingTextBoost}>
         <NavigationInstructionCard
           step={activeStep}
           roadName={navRoadName}
@@ -7536,6 +7549,7 @@ export function MapScreen() {
           lanes={laneStripLanes}
           metersToManoeuvre={metersToManoeuvre}
         />
+        </TextBoost>
       )}
 
       {/* Waze/Google-Maps-style bottom trip bar -- ETA/arrival/distance + road name, Add Stop,
@@ -7543,6 +7557,7 @@ export function MapScreen() {
           Hidden while the add-stop search or its green preview is up (both render their own
           bottom bar/confirm bar in this same screen region) to avoid stacking two bars. */}
       {route && !addingStopDuringNav && !stopPreviewRoute && !searchAlongOpen && (
+        <TextBoost factor={drivingTextBoost}>
         <NavBottomBar
           etaText={formatDurationText(remainingDurationSeconds)}
           arrivalClockText={arrivalClockText}
@@ -7565,6 +7580,7 @@ export function MapScreen() {
           onHeightChange={setBottomBarHeight}
           onOverview={showNavRoutes}
         />
+        </TextBoost>
       )}
 
       {/* Every floating control while driving, at the frames nav/navControlsLayout.ts computes

@@ -45,10 +45,25 @@ export function TextScaleCap({ max, children }: { max: number; children: React.R
   return <TextScaleContext.Provider value={max}>{children}</TextScaleContext.Provider>;
 }
 
+// Add-on A, Driving mode: the driving screen's text drawn this much bigger (tablets and phones
+// mounted further from the driver). 1 = normal.
+const TextBoostContext = React.createContext<number>(1);
+export function TextBoost({ factor, children }: { factor: number; children: React.ReactNode }) {
+  return <TextBoostContext.Provider value={factor}>{children}</TextBoostContext.Provider>;
+}
+function withBoost<T extends TextStyle>(style: StyleProp<T>, boost: number): StyleProp<T> {
+  if (boost === 1) return style;
+  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  const extra: TextStyle = { fontSize: (flat.fontSize ?? 14) * boost };
+  if (typeof flat.lineHeight === "number") extra.lineHeight = flat.lineHeight * boost;
+  return [style, extra as T];
+}
+
 export const Text = React.forwardRef<RNText, TextProps>(function Text({ style, maxFontSizeMultiplier, ...rest }, ref) {
   const dark = React.useContext(SurfaceSchemeContext) === "dark";
   const cap = React.useContext(TextScaleContext);
-  return <RNText ref={ref} {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier ?? cap} style={withScheme(withRubik(style), dark)} />;
+  const boost = React.useContext(TextBoostContext);
+  return <RNText ref={ref} {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier ?? cap} style={withBoost(withScheme(withRubik(style), dark), boost)} />;
 });
 // Lets `Text` keep working as a TYPE too (useRef<Text>), exactly as the React Native export does.
 // eslint-disable-next-line @typescript-eslint/no-redeclare
