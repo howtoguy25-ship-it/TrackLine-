@@ -1,12 +1,40 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View, type ViewStyle } from "react-native";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
-import { Text, TextInput } from "@/components/AppText";
+import {
+  LIST_TEXT_SCALE,
+  Text,
+  TextInput,
+  TextScaleCap,
+} from "@/components/AppText";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { SETTINGS_ICON, BLUE, WHITE, type SettingsIconMeaning } from "@/theme/colors";
+import {
+  SETTINGS_ICON,
+  BLUE,
+  WHITE,
+  type SettingsIconMeaning,
+} from "@/theme/colors";
 import { RUBIK } from "@/theme/typography";
-import { useSettingsColours, useSettingsScheme, type SettingsColours } from "@/components/settings/settingsScheme";
+import {
+  useSettingsColours,
+  useSettingsScheme,
+  type SettingsColours,
+} from "@/components/settings/settingsScheme";
 
 // The one look for every settings page (Waze-style): grouped white cards on a grey page (dark:
 // #1C1D20 on #0E0F11), rows with a coloured icon tile, a title and a grey line saying what the
@@ -26,7 +54,10 @@ interface PageContext {
   highlight: string | null;
   scrollToRow: (rowRef: React.RefObject<View | null>) => void;
 }
-const SettingsPageContext = createContext<PageContext>({ highlight: null, scrollToRow: () => {} });
+const SettingsPageContext = createContext<PageContext>({
+  highlight: null,
+  scrollToRow: () => {},
+});
 
 // ---- Page ---------------------------------------------------------------------------------------
 
@@ -58,36 +89,52 @@ export function SettingsPage({
       const row = rowRef.current;
       const content = contentRef.current;
       if (!row || !content) return;
-      row.measureLayout(content, (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 96), animated: true }), () => {});
+      row.measureLayout(
+        content,
+        (_x, y) =>
+          scrollRef.current?.scrollTo({
+            y: Math.max(0, y - 96),
+            animated: true,
+          }),
+        () => {},
+      );
     },
   };
   const body = (
     <View ref={contentRef} collapsable={false}>
-      <Text style={[styles.largeTitle, { color: c.text }]} accessibilityRole="header">
+      <Text
+        style={[styles.largeTitle, { color: c.text }]}
+        accessibilityRole="header"
+      >
         {title}
       </Text>
       {children}
     </View>
   );
   return (
-    <SettingsPageContext.Provider value={ctx}>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      {scroll ? (
-        <ScrollView
-          ref={scrollRef}
-          style={{ flex: 1, backgroundColor: c.page }}
-          contentContainerStyle={styles.pageContent}
-          keyboardShouldPersistTaps="handled"
-          testID={testID}
-        >
-          {body}
-        </ScrollView>
-      ) : (
-        <View style={[{ flex: 1, backgroundColor: c.page }, styles.pageContent]} testID={testID}>
-          {body}
-        </View>
-      )}
-    </SettingsPageContext.Provider>
+    <TextScaleCap max={LIST_TEXT_SCALE}>
+      <SettingsPageContext.Provider value={ctx}>
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        {scroll ? (
+          <ScrollView
+            ref={scrollRef}
+            style={{ flex: 1, backgroundColor: c.page }}
+            contentContainerStyle={styles.pageContent}
+            keyboardShouldPersistTaps="handled"
+            testID={testID}
+          >
+            {body}
+          </ScrollView>
+        ) : (
+          <View
+            style={[{ flex: 1, backgroundColor: c.page }, styles.pageContent]}
+            testID={testID}
+          >
+            {body}
+          </View>
+        )}
+      </SettingsPageContext.Provider>
+    </TextScaleCap>
   );
 }
 
@@ -146,11 +193,15 @@ export function SettingsSection({
   testID?: string;
 }) {
   const c = useSettingsColours();
-  const items = React.Children.toArray(children).filter((x) => React.isValidElement(x)) as React.ReactElement<{ icon?: unknown; leading?: unknown }>[];
+  const items = React.Children.toArray(children).filter((x) =>
+    React.isValidElement(x),
+  ) as React.ReactElement<{ icon?: unknown; leading?: unknown }>[];
   if (!items.length) return null;
   return (
     <View style={styles.section} testID={testID}>
-      {title ? <Text style={[styles.sectionTitle, { color: c.subtext }]}>{title}</Text> : null}
+      {title ? (
+        <Text style={[styles.sectionTitle, { color: c.subtext }]}>{title}</Text>
+      ) : null}
       <View style={[styles.card, { backgroundColor: c.card }]}>
         {items.map((child, i) => (
           <View key={child.key ?? i}>
@@ -159,7 +210,13 @@ export function SettingsSection({
               <View
                 style={[
                   styles.separator,
-                  { backgroundColor: c.separator, marginLeft: child.props.icon || child.props.leading ? SEPARATOR_INSET_WITH_ICON : PAD },
+                  {
+                    backgroundColor: c.separator,
+                    marginLeft:
+                      child.props.icon || child.props.leading
+                        ? SEPARATOR_INSET_WITH_ICON
+                        : PAD,
+                  },
                 ]}
               />
             ) : null}
@@ -167,7 +224,11 @@ export function SettingsSection({
         ))}
       </View>
       {footer ? (
-        typeof footer === "string" ? <Text style={[styles.footer, { color: c.subtext }]}>{footer}</Text> : footer
+        typeof footer === "string" ? (
+          <Text style={[styles.footer, { color: c.subtext }]}>{footer}</Text>
+        ) : (
+          footer
+        )
       ) : null}
     </View>
   );
@@ -184,7 +245,12 @@ export interface SettingsRowProps {
   value?: string | null;
   onPress?: () => void;
   /** A switch on the right; tapping anywhere on the row flips it. */
-  toggle?: { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; testID?: string };
+  toggle?: {
+    value: boolean;
+    onValueChange: (v: boolean) => void;
+    disabled?: boolean;
+    testID?: string;
+  };
   /** A single-choice option: a ✓ on the right when selected. */
   selected?: boolean;
   destructive?: boolean;
@@ -200,7 +266,12 @@ export interface SettingsRowProps {
 }
 
 /** The words VoiceOver / TalkBack read for a row: title, current value, state. */
-export function rowAccessibilityLabel(p: Pick<SettingsRowProps, "title" | "value" | "toggle" | "selected" | "subtitle">): string {
+export function rowAccessibilityLabel(
+  p: Pick<
+    SettingsRowProps,
+    "title" | "value" | "toggle" | "selected" | "subtitle"
+  >,
+): string {
   const parts = [p.title];
   if (p.value) parts.push(p.value);
   if (p.toggle) parts.push(p.toggle.value ? "on" : "off");
@@ -210,7 +281,22 @@ export function rowAccessibilityLabel(p: Pick<SettingsRowProps, "title" | "value
 }
 
 export function SettingsRow(props: SettingsRowProps) {
-  const { title, subtitle, icon, meaning = "map", value, onPress, toggle, selected, destructive, disabled, testID, children, right, leading } = props;
+  const {
+    title,
+    subtitle,
+    icon,
+    meaning = "map",
+    value,
+    onPress,
+    toggle,
+    selected,
+    destructive,
+    disabled,
+    testID,
+    children,
+    right,
+    leading,
+  } = props;
   const c = useSettingsColours();
   const page = useContext(SettingsPageContext);
   const rowRef = useRef<View>(null);
@@ -231,9 +317,17 @@ export function SettingsRow(props: SettingsRowProps) {
     };
   }, [isHit, page]);
 
-  const press = toggle ? () => !toggle.disabled && toggle.onValueChange(!toggle.value) : onPress;
+  const press = toggle
+    ? () => !toggle.disabled && toggle.onValueChange(!toggle.value)
+    : onPress;
   const tile = icon ? SETTINGS_ICON[meaning] : null;
-  const role = toggle ? "switch" : selected !== undefined ? "radio" : press ? "button" : undefined;
+  const role = toggle
+    ? "switch"
+    : selected !== undefined
+      ? "radio"
+      : press
+        ? "button"
+        : undefined;
   const content = (
     <>
       <View style={styles.rowLine}>
@@ -244,12 +338,26 @@ export function SettingsRow(props: SettingsRowProps) {
           </View>
         ) : null}
         <View style={styles.rowText}>
-          <Text style={[styles.rowTitle, { color: destructive ? c.danger : c.text }]}>{title}</Text>
-          {subtitle ? <Text style={[styles.rowSubtitle, { color: c.subtext }]}>{subtitle}</Text> : null}
+          <Text
+            style={[
+              styles.rowTitle,
+              { color: destructive ? c.danger : c.text },
+            ]}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={[styles.rowSubtitle, { color: c.subtext }]}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
         {right}
         {value ? (
-          <Text style={[styles.rowValue, { color: c.subtext }]} numberOfLines={1}>
+          <Text
+            style={[styles.rowValue, { color: c.subtext }]}
+            numberOfLines={1}
+          >
             {value}
           </Text>
         ) : null}
@@ -265,18 +373,41 @@ export function SettingsRow(props: SettingsRowProps) {
           />
         ) : null}
         {selected !== undefined ? (
-          <View style={styles.tickSlot}>{selected ? <Icon name="checkmark" size={22} color={c.tick} /> : null}</View>
+          <View style={styles.tickSlot}>
+            {selected ? (
+              <Icon name="checkmark" size={22} color={c.tick} />
+            ) : null}
+          </View>
         ) : null}
-        {onPress && !toggle && selected === undefined ? <Icon name="chevron-forward" size={18} color={c.subtext} /> : null}
+        {onPress && !toggle && selected === undefined ? (
+          <Icon name="chevron-forward" size={18} color={c.subtext} />
+        ) : null}
       </View>
-      {children ? <View style={[styles.rowExtra, tile || leading ? { marginLeft: ICON_TILE + ICON_GAP } : null]}>{children}</View> : null}
+      {children ? (
+        <View
+          style={[
+            styles.rowExtra,
+            tile || leading ? { marginLeft: ICON_TILE + ICON_GAP } : null,
+          ]}
+        >
+          {children}
+        </View>
+      ) : null}
     </>
   );
-  const rowStyle = [styles.row, flash ? { backgroundColor: c.highlight } : null, disabled ? { opacity: 0.45 } : null];
+  const rowStyle = [
+    styles.row,
+    flash ? { backgroundColor: c.highlight } : null,
+    disabled ? { opacity: 0.45 } : null,
+  ];
   const a11y = {
     accessibilityRole: role,
     accessibilityLabel: rowAccessibilityLabel(props),
-    accessibilityState: toggle ? { checked: toggle.value, disabled: !!(toggle.disabled || disabled) } : selected !== undefined ? { selected, disabled: !!disabled } : { disabled: !!disabled },
+    accessibilityState: toggle
+      ? { checked: toggle.value, disabled: !!(toggle.disabled || disabled) }
+      : selected !== undefined
+        ? { selected, disabled: !!disabled }
+        : { disabled: !!disabled },
   } as const;
   if (!press || disabled) {
     return (
@@ -286,7 +417,16 @@ export function SettingsRow(props: SettingsRowProps) {
     );
   }
   return (
-    <Pressable ref={rowRef} onPress={press} style={({ pressed }) => [...rowStyle, pressed ? { backgroundColor: c.highlight } : null]} testID={testID} {...a11y}>
+    <Pressable
+      ref={rowRef}
+      onPress={press}
+      style={({ pressed }) => [
+        ...rowStyle,
+        pressed ? { backgroundColor: c.highlight } : null,
+      ]}
+      testID={testID}
+      {...a11y}
+    >
       {content}
     </Pressable>
   );
@@ -313,19 +453,48 @@ export function SettingsActionRow({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
-      style={({ pressed }) => [styles.row, styles.actionRow, pressed ? { backgroundColor: c.highlight } : null, disabled || loading ? { opacity: 0.45 } : null]}
+      style={({ pressed }) => [
+        styles.row,
+        styles.actionRow,
+        pressed ? { backgroundColor: c.highlight } : null,
+        disabled || loading ? { opacity: 0.45 } : null,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={title}
       testID={testID}
     >
-      <Text style={[styles.actionText, { color: destructive ? c.danger : c.tick }]}>{loading ? `${title}…` : title}</Text>
+      <Text
+        style={[styles.actionText, { color: destructive ? c.danger : c.tick }]}
+      >
+        {loading ? `${title}…` : title}
+      </Text>
     </Pressable>
   );
 }
 
 /** A note inside a card (status text, a warning) laid out like a row. */
-export function SettingsNoteRow({ text, icon, meaning, onPress, testID }: { text: string; icon?: IconName; meaning?: SettingsIconMeaning; onPress?: () => void; testID?: string }) {
-  return <SettingsRow title={text} icon={icon} meaning={meaning} onPress={onPress} testID={testID} />;
+export function SettingsNoteRow({
+  text,
+  icon,
+  meaning,
+  onPress,
+  testID,
+}: {
+  text: string;
+  icon?: IconName;
+  meaning?: SettingsIconMeaning;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  return (
+    <SettingsRow
+      title={text}
+      icon={icon}
+      meaning={meaning}
+      onPress={onPress}
+      testID={testID}
+    />
+  );
 }
 
 // ---- Choice list --------------------------------------------------------------------------------
@@ -401,36 +570,60 @@ export function SettingsPicker<K extends string>({
   const tileWidth: ViewStyle["width"] = columns === 3 ? "31%" : "48%";
   return (
     <View style={styles.section}>
-      {title ? <Text style={[styles.sectionTitle, { color: c.subtext }]}>{title}</Text> : null}
-      <View style={[styles.card, styles.pickerCard, { backgroundColor: c.card }]}>
+      {title ? (
+        <Text style={[styles.sectionTitle, { color: c.subtext }]}>{title}</Text>
+      ) : null}
+      <View
+        style={[styles.card, styles.pickerCard, { backgroundColor: c.card }]}
+      >
         {items.map((item) => {
           const isSel = item.key === selected;
           return (
             <Pressable
               key={item.key}
               onPress={() => onSelect(item.key)}
-              style={({ pressed }) => [styles.pickerTile, { width: tileWidth }, pressed ? { opacity: 0.7 } : null]}
+              style={({ pressed }) => [
+                styles.pickerTile,
+                { width: tileWidth },
+                pressed ? { opacity: 0.7 } : null,
+              ]}
               accessibilityRole="radio"
               accessibilityState={{ selected: isSel }}
               accessibilityLabel={`${item.label}${isSel ? ", selected" : ""}`}
               testID={testIDPrefix ? `${testIDPrefix}-${item.key}` : undefined}
             >
-              <View style={[styles.pickerPreview, { height: previewHeight, borderColor: isSel ? c.tick : c.separator, borderWidth: isSel ? 2 : 1 }]}>
+              <View
+                style={[
+                  styles.pickerPreview,
+                  {
+                    height: previewHeight,
+                    borderColor: isSel ? c.tick : c.separator,
+                    borderWidth: isSel ? 2 : 1,
+                  },
+                ]}
+              >
                 {item.preview}
                 {isSel ? (
-                  <View style={[styles.pickerBadge, { backgroundColor: c.tick }]}>
+                  <View
+                    style={[styles.pickerBadge, { backgroundColor: c.tick }]}
+                  >
                     <Icon name="checkmark" size={13} color={WHITE} />
                   </View>
                 ) : null}
               </View>
-              <Text style={[styles.pickerLabel, { color: isSel ? c.tick : c.text }]} numberOfLines={2}>
+              <Text
+                style={[styles.pickerLabel, { color: isSel ? c.tick : c.text }]}
+                numberOfLines={2}
+              >
                 {item.label}
               </Text>
             </Pressable>
           );
         })}
       </View>
-      {footer ? <Text style={[styles.footer, { color: c.subtext }]}>{footer}</Text> : null}
+      {footer ? (
+        <Text style={[styles.footer, { color: c.subtext }]}>{footer}</Text>
+      ) : null}
     </View>
   );
 }
@@ -443,7 +636,11 @@ export function SettingsInput(props: React.ComponentProps<typeof TextInput>) {
     <TextInput
       placeholderTextColor={c.subtext}
       {...props}
-      style={[styles.input, { backgroundColor: c.input, color: c.text }, props.style]}
+      style={[
+        styles.input,
+        { backgroundColor: c.input, color: c.text },
+        props.style,
+      ]}
     />
   );
 }
@@ -454,16 +651,42 @@ export function useColours(): SettingsColours {
 
 const styles = StyleSheet.create({
   pageContent: { paddingHorizontal: PAD, paddingBottom: 48 },
-  largeTitle: { fontSize: 28, fontWeight: "700", marginTop: 4, marginBottom: 4 },
+  largeTitle: {
+    fontSize: 28,
+    fontWeight: "700",
+    marginTop: 4,
+    marginBottom: 4,
+  },
   section: { marginTop: 24 },
-  sectionTitle: { fontSize: 13, fontWeight: "600", marginBottom: 8, marginLeft: PAD },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    marginBottom: 8,
+    marginLeft: PAD,
+  },
   card: { borderRadius: 16, overflow: "hidden" },
   footer: { fontSize: 13, lineHeight: 18, marginTop: 8, marginHorizontal: PAD },
   separator: { height: StyleSheet.hairlineWidth > 0.5 ? 1 : 1 },
-  row: { minHeight: ROW_MIN_HEIGHT, paddingHorizontal: PAD, paddingVertical: 10, justifyContent: "center" },
+  row: {
+    minHeight: ROW_MIN_HEIGHT,
+    paddingHorizontal: PAD,
+    paddingVertical: 10,
+    justifyContent: "center",
+  },
   rowLine: { flexDirection: "row", alignItems: "center", gap: ICON_GAP },
-  leading: { width: ICON_TILE, height: ICON_TILE, alignItems: "center", justifyContent: "center" },
-  iconTile: { width: ICON_TILE, height: ICON_TILE, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  leading: {
+    width: ICON_TILE,
+    height: ICON_TILE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconTile: {
+    width: ICON_TILE,
+    height: ICON_TILE,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 17, fontWeight: "600" },
   rowSubtitle: { fontSize: 14, fontWeight: "400", lineHeight: 19 },
@@ -472,10 +695,31 @@ const styles = StyleSheet.create({
   tickSlot: { width: 24, alignItems: "flex-end" },
   actionRow: { alignItems: "center" },
   actionText: { fontSize: 17, fontWeight: "600" },
-  pickerCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", padding: 12, rowGap: 14 },
+  pickerCard: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    padding: 12,
+    rowGap: 14,
+  },
   pickerTile: { minHeight: 44 },
   pickerPreview: { borderRadius: 14, overflow: "hidden" },
-  pickerBadge: { position: "absolute", top: 6, right: 6, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  pickerBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   pickerLabel: { fontSize: 15, fontWeight: "600", marginTop: 6 },
-  input: { minHeight: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 15, marginTop: 8 },
+  input: {
+    minHeight: 44,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    marginTop: 8,
+  },
 });

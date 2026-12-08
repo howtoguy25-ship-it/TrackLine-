@@ -10,10 +10,18 @@ appId: com.trackline.navigate
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: ${PASS}-02-menu
+- scrollUntilVisible:
+    element: "Settings"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Settings"
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: ${PASS}-03-settings
+- scrollUntilVisible:
+    element:
+      id: "settings-group-mapDisplay"
+    direction: DOWN
 - tapOn:
     id: "settings-group-mapDisplay"
 - waitForAnimationToEnd:
@@ -24,6 +32,12 @@ appId: com.trackline.navigate
 - runFlow:
     file: rs-launch.yml
 - tapOn: "Menu.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element: "Settings"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Settings"
 - scrollUntilVisible:
     element:
@@ -61,9 +75,13 @@ appId: com.trackline.navigate
       - tapOn: "Continue"
 - hideKeyboard
 - takeScreenshot: ${PASS}-07-search
-- tapOn:
-    text: "Bunnings.*"
-    index: 1
+- runFlow:
+    when:
+      notVisible: "View routes"
+    commands:
+      - tapOn:
+          text: "Bunnings.*"
+          index: 1
 - extendedWaitUntil:
     visible: "View routes"
     timeout: 20000

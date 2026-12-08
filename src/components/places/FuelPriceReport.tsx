@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
-import { Text } from "@/components/AppText";
+import { StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { Button, Chip } from "@/components/ui/Button";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { parsePriceInput, reportAnswerText, reportFuelPrice } from "@/places/driverFuelPrices";

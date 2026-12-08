@@ -126,7 +126,7 @@ describe("the sheet", () => {
     expect(ROW_HEIGHT).toBe(72);
     expect(StyleSheet.flatten(screen.getByTestId("search-along-row-p0").props.style)).toMatchObject({ height: 72 });
     // One compact pill (the family's Chip, 36pt) in go-blue, not stacked full-size buttons.
-    expect(StyleSheet.flatten(screen.getByTestId("search-along-add-p0").props.style)).toMatchObject({ height: CHIP_HEIGHT });
+    expect(StyleSheet.flatten(screen.getByTestId("search-along-add-p0").props.style)).toMatchObject({ minHeight: CHIP_HEIGHT });
     expect(screen.queryByTestId("search-along-go-p0")).toBeNull(); // no stacked buttons on the row
     expect(screen.getByText("14 km")).toBeTruthy();
     expect(onResults).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ placeId: "p0" })]), "fuel");

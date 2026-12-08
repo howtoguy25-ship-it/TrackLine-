@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Text } from "@/components/AppText";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { sendReport } from "@/reports/reportOutbox";
 import { sentMessage } from "@/reports/outbox";
 import { Button } from "@/components/ui/Button";

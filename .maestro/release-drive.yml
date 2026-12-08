@@ -59,9 +59,13 @@ appId: com.trackline.navigate
       - tapOn: "Continue"
 - hideKeyboard
 - takeScreenshot: drive-04-search
-- tapOn:
-    text: "Westfield Parramatta.*"
-    index: 1
+- runFlow:
+    when:
+      notVisible: "View routes"
+    commands:
+      - tapOn:
+          text: "Westfield Parramatta.*"
+          index: 1
 - extendedWaitUntil:
     visible: "View routes"
     timeout: 20000

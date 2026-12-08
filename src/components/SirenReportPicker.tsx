@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleSheet, TextInput, View } from "react-native";
-import { Text } from "@/components/AppText";
+import { StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { Chip } from "@/components/ui/Button";
 import { colors, spacing } from "@/theme/tokens";
 import { TITLE_MAX, VEHICLE_LABEL, WHAT_LABEL, titleProblem, type SirenDraft, type SirenVehicle, type SirenWhat } from "@/nav/sirenRadar";

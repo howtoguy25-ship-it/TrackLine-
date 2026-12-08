@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Text } from "@/components/AppText";
+import { Text, TextInput } from "@/components/AppText";
 import { Button } from "@/components/ui/Button";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { confirmPhoneCode, sendPhoneCode } from "@/account/phoneAuth";
