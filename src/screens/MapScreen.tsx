@@ -2409,14 +2409,20 @@ export function MapScreen() {
   // The driving-safety notice (release gate §6) comes first, once; the explainer follows it.
   const [ghostExplainerVisible, setGhostExplainerVisible] = useState(false);
   const [safetyNoticeVisible, setSafetyNoticeVisible] = useState(false);
+  // The first-run vehicle picker waits until the safety notice is accepted (one dialog at a time).
+  const [safetyNoticeDone, setSafetyNoticeDone] = useState(false);
   useEffect(() => {
     Promise.all([hasAcceptedSafetyNotice(), hasSeenGhostModeExplainer()]).then(([accepted, seen]) => {
       if (!accepted) setSafetyNoticeVisible(true);
-      else if (!seen) setGhostExplainerVisible(true);
+      else {
+        setSafetyNoticeDone(true);
+        if (!seen) setGhostExplainerVisible(true);
+      }
     });
   }, []);
   const acceptSafetyNotice = useCallback(() => {
     setSafetyNoticeVisible(false);
+    setSafetyNoticeDone(true);
     markSafetyNoticeAccepted();
     hasSeenGhostModeExplainer().then((seen) => {
       if (!seen) setGhostExplainerVisible(true);
@@ -7390,6 +7396,11 @@ export function MapScreen() {
         // Parking on top of it (see onFindRestaurants/onFindHotels/onFindPetrol/onFindParking's
         // own whereToSheetRef.collapse() calls above).
         <MapSurface>
+          {/* Hidden (still mounted, so "Back" can reopen search through its ref) while a place
+              page is open: since the place page sits above the ad banner, the sheet's peek
+              showed through under it (release simulator run). */}
+          <View style={StyleSheet.absoluteFill} pointerEvents={placePage ? "none" : "box-none"} testID="where-to-layer">
+          <View style={[StyleSheet.absoluteFill, placePage ? { opacity: 0 } : null]} pointerEvents="box-none">
           <WhereToSheet
             ref={whereToSheetRef}
             biasLocation={routeOriginLatLng ?? undefined}
@@ -7413,6 +7424,8 @@ export function MapScreen() {
             onSheetChange={setWhereToSheetIndex}
             onPlaceChosen={onPlaceChosen}
           />
+          </View>
+          </View>
         </MapSurface>
       )}
 
@@ -8745,7 +8758,7 @@ export function MapScreen() {
         />
       )}
       {/* Waze-match §3: "What's your ride?" once, after the location question, over the map. */}
-      {shouldShowVehiclePicker({ settingsLoaded, chosen: settings.vehicleChosen, locationAnswered: permissionGranted || permissionDenied }) && (
+      {safetyNoticeDone && shouldShowVehiclePicker({ settingsLoaded, chosen: settings.vehicleChosen, locationAnswered: permissionGranted || permissionDenied }) && (
         <VehiclePickerScreen onDone={(v) => void updateSettings(vehiclePatch(settings, v))} />
       )}
     </View>

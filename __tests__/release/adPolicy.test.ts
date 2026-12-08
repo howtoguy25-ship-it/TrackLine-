@@ -36,6 +36,15 @@ describe("banner: only home, search, place page -- never in the car's way", () =
   });
 });
 
+describe("place page with a banner", () => {
+  it("the home sheet underneath is hidden (not unmounted) while a place page is open", () => {
+    const map = readFileSync("src/screens/MapScreen.tsx", "utf8");
+    expect(map).toMatch(/pointerEvents=\{placePage \? "none" : "box-none"\} testID="where-to-layer"/);
+    expect(map).toMatch(/placePage \? \{ opacity: 0 \} : null\]\} pointerEvents="box-none">\s*<WhereToSheet/);
+    expect(map).toMatch(/<PlacePage[\s\S]{0,120}bottomInset=\{bannerAreaHeight\}/);
+  });
+});
+
 describe("interstitial: after a drive, stopped, capped", () => {
   it("a 20 min drive, stopped, 3rd session, none shown before: yes", () => {
     expect(interstitialAllowed(inter)).toBe(true);

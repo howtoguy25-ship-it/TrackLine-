@@ -83,3 +83,11 @@ describe("background location wording", () => {
     expect(plist).toMatch(/while you navigate/);
   });
 });
+
+describe("first launch: one dialog at a time", () => {
+  it("the vehicle picker waits for the safety notice to be accepted", () => {
+    const map = require("fs").readFileSync("src/screens/MapScreen.tsx", "utf8") as string;
+    expect(map).toMatch(/\{safetyNoticeDone && shouldShowVehiclePicker\(/);
+    expect(map).toMatch(/const acceptSafetyNotice = useCallback\(\(\) => \{\s*setSafetyNoticeVisible\(false\);\s*setSafetyNoticeDone\(true\);/);
+  });
+});
