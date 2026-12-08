@@ -8,7 +8,8 @@
 // free at https://register.abr.gov.au if you don't have one yet (you'll first need to
 // decide sole trader vs. company, which affects tax/liability -- worth a quick read on
 // https://business.gov.au/planning/business-structures-and-types before registering).
+// Same as the web app (web/src/config/business.ts) and the server (firebase/functions/admin).
 export const BUSINESS_INFO = {
-  businessName: "",
-  abn: "",
+  businessName: "TrackLine Maps",
+  abn: "32 866 987 843",
 };
