@@ -1,0 +1,67 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.3.0",
+    "release": {
+      "automaticRelease": true
+    },
+    "info": {
+      "en-US": {
+        "title": "TrackLine: Drive & Road Alerts",
+        "subtitle": "Live traffic routes and alerts",
+        "keywords": [
+          "gps",
+          "traffic",
+          "speed camera",
+          "school zone",
+          "sat nav",
+          "route",
+          "driving",
+          "road alerts",
+          "speedometer",
+          "parking",
+          "australia"
+        ],
+        "promoText": "Live traffic routes, school zones and speed cameras across Australia, on a driving screen made for the road. Private by default: other drivers only see you if you choose.",
+        "description": "TrackLine gets you there with live-traffic routes and clear turn-by-turn directions, and warns you about what's ahead: speed cameras, red-light cameras, school zones, police, crashes and hazards reported by other drivers.\n\nROUTES THAT KNOW THE TRAFFIC\n• Up to three routes with live drive times and tolls, the quickest marked\n• Turn-by-turn voice guidance with lane guidance and motorway signs\n• Leave later: see how long the drive takes at different times, and plan a drive for later\n• Add a stop along your route: fuel, food, coffee, parking, hotels or EV charging\n\nKNOW WHAT'S AHEAD\n• Speed limit and your speed, with an optional warning chime\n• Fixed speed cameras, red-light cameras and traffic lights from OpenStreetMap\n• Official NSW school zones, active only on school days and times\n• Alerts from other drivers: police, crashes, hazards, traffic and road closures\n• NSW live traffic cameras: tap one to see its latest picture\n\nPRIVATE BY DEFAULT\n• Ghost mode is on from the start: other drivers can't see you\n• Report anonymously; choose later whether others can see your Tracky on the map\n• Delete your account and everything stored with it, any time, from Settings\n\nMADE FOR DRIVING\n• A big, simple driving screen in light or dark\n• Search by voice, without typing\n• Remember where you parked\n• Offline maps for the area around you\n\nDRIVE SAFELY TrackLine is a driving aid. Always obey road rules, signs and police directions. Set your route before you go, use voice, or let a passenger report. Typing and reporting while the car is moving ask whether you're a passenger first.\n\nMap data © Mapbox © OpenStreetMap contributors. Routes and places by Google. NSW school zones and traffic cameras: Transport for NSW (CC BY 4.0).",
+        "releaseNotes": "A clearer driving screen and map, a speed gauge with the limit beside it, smaller route time labels, add-a-stop tiles on the trip sheet, and a safety check for typing while moving.",
+        "privacyPolicyUrl": "https://fleettrack-9f894.web.app/privacy.html",
+        "supportUrl": "https://fleettrack-9f894.web.app/support.html"
+      }
+    },
+    "advisory": {
+      "ageRatingOverride": "NONE",
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "kidsAgeBand": null,
+      "koreaAgeRatingOverride": "NONE",
+      "lootBox": false,
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "unrestrictedWebAccess": false,
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "advertising": false,
+      "ageAssurance": false,
+      "ageRatingOverrideV2": "NONE",
+      "developerAgeRatingInfoUrl": null,
+      "gunsOrOtherWeapons": "NONE",
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": true
+    },
+    "copyright": "2026 TrackLine Maps",
+    "categories": [
+      "NAVIGATION",
+      "TRAVEL"
+    ]
+  }
+}
