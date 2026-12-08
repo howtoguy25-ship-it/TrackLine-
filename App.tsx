@@ -29,6 +29,8 @@ import { setRubikReady } from "@/theme/typography";
 import { TouchDebugRoot } from "@/debug/TouchDebugRoot";
 import * as SplashScreen from "expo-splash-screen";
 import { env } from "@/config/env";
+import { installNotificationTapRouting } from "@/services/pushNotifications";
+import { navigationRef, openDeepLink } from "@/navigation/deepLinks";
 // Defines the background navigation location task at load, as expo-task-manager requires.
 import "@/location/navBackgroundLocation";
 
@@ -103,6 +105,8 @@ function App() {
 
   // Fix pass 9 §1: reports saved while offline are sent as soon as there's a connection.
   useEffect(() => startReportOutbox(), []);
+  // Tapping a notification opens its screen (Inbox, Plan a drive, a message's link).
+  useEffect(() => installNotificationTapRouting(openDeepLink, () => navigationRef.isReady()), []);
 
   // Real, confirmed gap: expo-updates' own default behavior only ever fetches a newly
   // published OTA update in the background on a cold launch -- it does NOT apply it to the

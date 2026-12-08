@@ -5,7 +5,7 @@ import type { AppSettings } from "@/services/settings";
 import type { AlertDoc } from "@/types/alert";
 import type { TrafficIncident } from "@/services/trafficNswModel";
 import { OSM_FEATURE_KINDS, type OsmTrafficData } from "@/services/osmTrafficData";
-import { alertsWhileDriving, itemOfAlert, liveTrafficItem } from "@/settings/reportCatalog";
+import { alertsWhileDriving, brokenLightAlerts, itemOfAlert, liveTrafficItem } from "@/settings/reportCatalog";
 import { mergedOsmPoints, mergedReports } from "@/map/reportPins";
 import type { ApproachFeature } from "@/alerts/approachAlerts";
 
@@ -40,12 +40,15 @@ export function collectApproachFeatures(settings: Settings, src: FeatureSources)
     // A low-trust reporter's report isn't announced until another driver confirms it.
     if (a.needsConfirmation) continue;
     const item = itemOfAlert(a);
-    if (!item || !alertsWhileDriving(settings, item)) continue;
+    // A driver reporting a traffic light means it's broken: warn by default (brokenLightAlerts).
+    const wanted = item === "trafficLights" ? brokenLightAlerts(settings) : !!item && alertsWhileDriving(settings, item);
+    if (!item || !wanted) continue;
     out.push({ key: `alert:${a.id}`, item, lat: a.lat, lng: a.lng });
   }
   for (const i of src.incidents) {
     const item = liveTrafficItem(i);
-    if (!alertsWhileDriving(settings, item)) continue;
+    const wanted = item === "trafficLights" ? brokenLightAlerts(settings) : alertsWhileDriving(settings, item);
+    if (!wanted) continue;
     out.push({ key: `ltn:${i.id}`, item, lat: i.lat, lng: i.lng });
   }
   return out;
