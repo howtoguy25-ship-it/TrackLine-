@@ -101,4 +101,12 @@ differ; nothing here is slow enough to flag.
 
 ## Build
 
-_Filled in when the TestFlight build completes._
+| | |
+|---|---|
+| Version | **1.3.0 (build 239)** |
+| Commit | **`5d98c34`** on `main` (Merge PR #2) |
+| EAS build | `345c5fe4-1756-4556-8629-b741401c01ab` — finished 8 Dec 2026, 9:48 pm UTC |
+| TestFlight | Uploaded to App Store Connect (EAS submission `ae76ddc0…`, status FINISHED, no error). TestFlight only. |
+| App Store review | **Not submitted.** |
+
+Settings › About on this build shows `v1.3.0 (239) · 5d98c34`.
