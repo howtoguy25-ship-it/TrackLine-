@@ -169,8 +169,9 @@ export function Button({
       ) : (
         <>
           {icon && <Icon name={icon} size={iconOnly || stacked ? 24 : 20} color={fg} filled={filledIcon} />}
+          {/* The label shrinks a little before it would cut off (side-by-side buttons, largest text). */}
           {label && (
-            <Text style={[styles.label, { color: fg, fontSize: labelSize(variant, size) }]} numberOfLines={1}>
+            <Text style={[styles.label, { color: fg, fontSize: labelSize(variant, size) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {label}
             </Text>
           )}
