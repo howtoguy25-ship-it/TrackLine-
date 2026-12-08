@@ -340,7 +340,7 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
         </ScrollView>
       </View>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.sm }]}>
+      <View style={[styles.footer, { paddingBottom: (bottomInset > 0 ? 0 : insets.bottom) + spacing.sm, left: panel.marginLeft, right: panel.marginRight, bottom: bottomInset }]}>
         <Button variant="primary" size="large" fullWidth label="View routes" onPress={() => onViewRoutes(place)} />
       </View>
 

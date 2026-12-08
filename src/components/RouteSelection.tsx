@@ -112,9 +112,12 @@ export function RouteSelectionTopCard({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const k = scaleFor(width);
+  // iPad / wide windows: over the card / side panel, not stretched across the map.
+  const topPanel = useSheetPanelStyle();
+  const wide = topPanel.marginLeft > 0 || topPanel.marginRight > 0;
   return (
     <View
-      style={[styles.topWrap, { top: insets.top + 8 * k, left: 12 * k, right: 12 * k }]}
+      style={[styles.topWrap, { top: insets.top + 8 * k, left: wide ? topPanel.marginLeft : 12 * k, right: wide ? topPanel.marginRight : 12 * k }]}
       pointerEvents="box-none"
       onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
     >

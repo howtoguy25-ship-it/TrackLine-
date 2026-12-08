@@ -113,8 +113,11 @@ describe("tablet layout pieces", () => {
     expect(map).toMatch(/if \(!driving\) return;[\s\S]{0,120}activateKeepAwakeAsync\(NAV_KEEP_AWAKE_TAG\)[\s\S]{0,200}deactivateKeepAwake\(NAV_KEEP_AWAKE_TAG\)/);
   });
 
-  it("the place page sits on the card / panel", () => {
-    expect(readFileSync("src/screens/PlacePage.tsx", "utf8")).toMatch(/left: panel\.marginLeft, right: panel\.marginRight/);
+  it("the place page (sheet and View routes bar) and the route screen's top card sit on the card / panel", () => {
+    const page = readFileSync("src/screens/PlacePage.tsx", "utf8");
+    expect(page).toMatch(/styles\.sheet, \{ height: sheetHeight, left: panel\.marginLeft, right: panel\.marginRight/);
+    expect(page).toMatch(/styles\.footer, \{[^}]*left: panel\.marginLeft, right: panel\.marginRight/);
+    expect(readFileSync("src/components/RouteSelection.tsx", "utf8")).toMatch(/left: wide \? topPanel\.marginLeft : 12 \* k, right: wide \? topPanel\.marginRight : 12 \* k/);
   });
 
   it("vehicle types: only what routing honours (no truck, bus or van without their restrictions)", () => {
