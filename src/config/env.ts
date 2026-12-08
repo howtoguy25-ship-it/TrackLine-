@@ -43,6 +43,14 @@ export const env = {
       appIdSet: !!(Platform.OS === "android" ? extra.admobAndroidAppIdSet : extra.admobIosAppIdSet),
       unitId: Platform.OS === "android" ? extra.admobBannerAndroidUnitId : extra.admobBannerIosUnitId,
     }),
+    interstitialUnitId:
+      (Platform.OS === "android" ? extra.admobInterstitialAndroidUnitId : extra.admobInterstitialIosUnitId) ||
+      TestIds.INTERSTITIAL,
+    interstitialMode: adsMode({
+      buildProfile: extra.buildProfile,
+      appIdSet: !!(Platform.OS === "android" ? extra.admobAndroidAppIdSet : extra.admobIosAppIdSet),
+      unitId: Platform.OS === "android" ? extra.admobInterstitialAndroidUnitId : extra.admobInterstitialIosUnitId,
+    }),
     appOpenMode: adsMode({
       buildProfile: extra.buildProfile,
       appIdSet: !!(Platform.OS === "android" ? extra.admobAndroidAppIdSet : extra.admobIosAppIdSet),

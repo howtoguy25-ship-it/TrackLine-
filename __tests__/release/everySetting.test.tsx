@@ -38,6 +38,7 @@ import { formatDistance } from "@/utils/navFormat";
 import { notificationPrefs, featureFlags } from "@/services/targeting";
 import { remoteGated } from "@/remote/appConfig";
 import { homeControlFrames } from "@/map/homeMapLogic";
+import { adRequestOptions } from "@/ads/adPolicy";
 
 const D = DEFAULT_SETTINGS;
 const S = (patch: Partial<AppSettings>): AppSettings => ({ ...D, ...patch });
@@ -207,6 +208,12 @@ export const EFFECTS: Record<Exclude<keyof AppSettings, "settingsVersion">, Entr
   visibility: { effect: "Ghost mode / friends / everyone", kind: "wiring", sample: "everyone", check: () => {
     wired(MAP, /visibilityRef\.current = settings\.visibility;/);
     wired("src/map-v2/MapboxLayers.tsx", /visibility/);
+  } },
+  adsPersonalised: { effect: "Off: every ad request is non-personalised", kind: "behaviour", sample: false, check: () => {
+    const base = { canRequestAds: true, consentAllowsPersonalised: true, tracking: "granted" as const, ios: true };
+    expect(adRequestOptions({ ...base, settingPersonalised: true })).toEqual({ requestNonPersonalizedAdsOnly: false });
+    expect(adRequestOptions({ ...base, settingPersonalised: false })).toEqual({ requestNonPersonalizedAdsOnly: true });
+    wired("src/components/BannerAdBar.tsx", /currentAdRequestOptions\(settings\.adsPersonalised\)/);
   } },
   shareArrivals: { effect: "Lets friends know when you arrive", kind: "behaviour", sample: true, check: () => {
     expect(featureFlags(S({ shareArrivals: true })).shareArrivals).toBe(true);

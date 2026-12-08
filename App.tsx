@@ -30,6 +30,7 @@ import { TouchDebugRoot } from "@/debug/TouchDebugRoot";
 import * as SplashScreen from "expo-splash-screen";
 import { env } from "@/config/env";
 import { installNotificationTapRouting } from "@/services/pushNotifications";
+import { countSession } from "@/services/interstitial";
 import { navigationRef, openDeepLink } from "@/navigation/deepLinks";
 // Defines the background navigation location task at load, as expo-task-manager requires.
 import "@/location/navBackgroundLocation";
@@ -105,6 +106,10 @@ function App() {
 
   // Fix pass 9 §1: reports saved while offline are sent as soon as there's a connection.
   useEffect(() => startReportOutbox(), []);
+  // Ads: the first session never sees an interstitial (services/interstitial.ts).
+  useEffect(() => {
+    void countSession();
+  }, []);
   // Tapping a notification opens its screen (Inbox, Plan a drive, a message's link).
   useEffect(() => installNotificationTapRouting(openDeepLink, () => navigationRef.isReady()), []);
 

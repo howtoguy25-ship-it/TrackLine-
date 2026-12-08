@@ -41,6 +41,14 @@ jest.mock("@/context/SettingsContext", () => ({
   }),
 }));
 jest.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
+// Consent granted (the UMP + ATT flow itself is tested in __tests__/release/adPolicy.test.ts).
+jest.mock("@/services/ads", () => ({
+  ensureAdsInitialized: () => Promise.resolve(),
+  currentAdRequestOptions: () => ({ requestNonPersonalizedAdsOnly: false }),
+  subscribeAds: () => () => {},
+  adsSnapshot: () => 0,
+  showAdPrivacyOptions: () => Promise.resolve(),
+}));
 jest.mock("@/context/LocationContext", () => ({
   useLocation: () => ({
     location: { coords: { latitude: -33.8688, longitude: 151.2093, accuracy: 8, heading: 0, speed: 0, altitude: 0, altitudeAccuracy: 0 }, timestamp: 0 },
@@ -130,7 +138,8 @@ jest.mock("@/map-v2/TrackLineMap", () => {
 jest.mock("@/map-v2/MapboxLayers", () => ({ MapboxLayers: () => null }));
 
 import { MapScreen } from "@/screens/MapScreen";
-import { BannerAdBar, BANNER_HEIGHT, shouldShowBanner } from "@/components/BannerAdBar";
+import { BannerAdBar, BANNER_HEIGHT } from "@/components/BannerAdBar";
+import { bannerAllowed, DEFAULT_ADS_CONFIG } from "@/ads/adPolicy";
 import { migrateStoredSettings, SETTINGS_VERSION } from "@/services/settingsMigration";
 
 const { DEFAULT_SETTINGS } = jest.requireActual("@/services/settings") as { DEFAULT_SETTINGS: Record<string, unknown> };
@@ -276,9 +285,11 @@ describe("ad bar", () => {
   });
 
   it("is hidden while navigating, choosing a route, or on the place page", () => {
-    expect(shouldShowBanner({ navigating: false, choosingRoute: false, placePageOpen: false })).toBe(true);
-    expect(shouldShowBanner({ navigating: true, choosingRoute: false, placePageOpen: false })).toBe(false);
-    expect(shouldShowBanner({ navigating: false, choosingRoute: true, placePageOpen: false })).toBe(false);
-    expect(shouldShowBanner({ navigating: false, choosingRoute: false, placePageOpen: true })).toBe(false);
+    const base = { mode: "live" as const, featureOn: true, adFree: false, ghost: false, cfg: DEFAULT_ADS_CONFIG, screen: "home" as const, navigating: false, routePreview: false, placingReport: false, speedKmh: 0 };
+    expect(bannerAllowed(base)).toBe(true);
+    expect(bannerAllowed({ ...base, navigating: true })).toBe(false);
+    expect(bannerAllowed({ ...base, routePreview: true })).toBe(false);
+    // Ads production setup: the place page now has a banner too.
+    expect(bannerAllowed({ ...base, screen: "place" })).toBe(true);
   });
 });

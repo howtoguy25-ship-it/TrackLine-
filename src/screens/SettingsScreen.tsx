@@ -1,4 +1,5 @@
 import { GUEST_WARNING } from "@/guest/savePrompt";
+import { showAdPrivacyOptions } from "@/services/ads";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TEST_DRIVE_LABELS, requestTestDrive, type TestDriveKind } from "@/dev/testDrives";
@@ -570,6 +571,18 @@ export function SettingsScreen() {
         ))}
       </Section>
 
+      {/* Ads production setup: only when this build shows ads (env.ads.bannerMode isn't "off"). */}
+      {env.ads.bannerMode !== "off" ? (
+        <Section title="Ads" visible={shouldShow("Ads")} footer="Personalised ads use what Google knows about you, only if you also allowed tracking and your consent choices permit it. Off: ads still show, but aren't personalised.">
+          <SettingsRow
+            icon="eye"
+            meaning="privacy"
+            title="Personalised ads"
+            toggle={{ value: settings.adsPersonalised, onValueChange: (v: boolean) => updateSettings({ adsPersonalised: v }), testID: "ads-personalised-switch" }}
+          />
+          <SettingsRow icon="lock-closed" meaning="privacy" title="Ad privacy choices" subtitle="Google's consent form (EU and UK)" onPress={() => void showAdPrivacyOptions()} testID="ad-privacy-choices" />
+        </Section>
+      ) : null}
       <Section title="Reports and places" visible={shouldShow("Reports and places")}>
         <SettingsRow
           icon="time"

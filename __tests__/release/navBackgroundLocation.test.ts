@@ -55,7 +55,7 @@ describe("background location for navigation", () => {
 
   it("is wired: MapScreen starts/stops it with the route, the provider listens in the background, App defines it", () => {
     const map = readFileSync("src/screens/MapScreen.tsx", "utf8");
-    expect(map).toMatch(/const driving = !!route;[\s\S]{0,500}startNavBackgroundLocation\(\)[\s\S]{0,250}stopNavBackgroundLocation\(\)/);
+    expect(map).toMatch(/const driving = !!route;[\s\S]{0,1500}startNavBackgroundLocation\(\)[\s\S]{0,600}stopNavBackgroundLocation\(\)/);
     expect(readFileSync("src/context/LocationContext.tsx", "utf8")).toMatch(/if \(foreground\) return;\s*return subscribeNavBackgroundLocation/);
     expect(readFileSync("App.tsx", "utf8")).toMatch(/import "@\/location\/navBackgroundLocation";/);
   });

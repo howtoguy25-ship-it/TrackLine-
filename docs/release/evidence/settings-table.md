@@ -10,6 +10,7 @@
 | `sirenSensitivity` | How sure before a siren alert | ✅ wiring | ✅ | ✅ |
 | `defaultVoiceEnabled` | Voice on or off when the app starts | ✅ wiring | ✅ | ✅ |
 | `largeDrivingMode` | Instruction bar and ETA text 1.3x while driving | ✅ wiring | ✅ | ✅ |
+| `adsPersonalised` | Off: every ad request is non-personalised | ✅ behaviour | ✅ | ✅ |
 | `showTrafficLights` | Traffic light pins + their OSM download | ✅ behaviour | ✅ | ✅ |
 | `showSpeedCameras` | Speed camera pins + their OSM download | ✅ behaviour | ✅ | ✅ |
 | `showLiveCameras` | NSW traffic camera pins | ✅ wiring | ✅ | ✅ |
@@ -60,4 +61,4 @@
 | `notifyTraffic` | Traffic advisories | ✅ behaviour | ✅ | ✅ |
 | `voice` | Sound & voice (on, volume, voice, language) synced to your other phones | ✅ wiring | ✅ | ✅ |
 
-59 of 59 settings pass all three. Evidence: __tests__/release/everySetting.test.tsx.
+60 of 60 settings pass all three. Evidence: __tests__/release/everySetting.test.tsx.

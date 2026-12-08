@@ -1,4 +1,4 @@
-import { useFeature } from "@/remote/useAppConfig";
+import { featureOnNow, useAppConfig, useFeature } from "@/remote/useAppConfig";
 import { calloutStepIndices, showTurnArrow, turnArrowGeometry } from "@/nav/turnArrow";
 import { remoteGated } from "@/remote/appConfig";
 import { recordTripEnd } from "@/guest/savePrompt";
@@ -117,6 +117,7 @@ import { SafetyNoticeModal, hasAcceptedSafetyNotice, markSafetyNoticeAccepted } 
 import { askIfMoving } from "@/safety/passengerCheck";
 import { startNavBackgroundLocation, stopNavBackgroundLocation } from "@/location/navBackgroundLocation";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { maybeShowAfterDrive, prepareInterstitial } from "@/services/interstitial";
 
 import { useAutoGhostMode, autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 import { RouteDirectionsSheet } from "@/screens/RouteDirectionsSheet";
@@ -134,7 +135,8 @@ import { AlertStillHereCard } from "@/components/AlertStillHereCard";
 import { ExitLaneGuidance } from "@/components/ExitLaneGuidance";
 import { AlertBanner } from "@/components/AlertBanner";
 import { NearbyAlertToast, type NearbyAlertNotification } from "@/components/NearbyAlertToast";
-import { BannerAdBar, shouldShowBanner, useBannerHeight } from "@/components/BannerAdBar";
+import { BannerAdBar, useBannerHeight } from "@/components/BannerAdBar";
+import { adsConfigFrom, bannerAllowed } from "@/ads/adPolicy";
 import { AdsErrorBoundary } from "@/components/AdsErrorBoundary";
 import { AlertReportSheet, itemLabel } from "@/screens/AlertReportSheet";
 import { AlertDetailSheet } from "@/screens/AlertDetailSheet";
@@ -549,22 +551,6 @@ export function MapScreen() {
   useEffect(() => {
     routeRef.current = route;
   }, [route]);
-  // Turn-by-turn with the screen locked: background location only while a drive is on
-  // (location/navBackgroundLocation.ts), stopped when it ends or this screen goes away.
-  // The screen stays on while navigating (mounted phones and tablets on external power), and
-  // goes back to the phone's own auto-lock when the drive ends.
-  const driving = !!route;
-  // Driving mode (Settings > Navigation & voice): the instruction bar and ETA bar text 1.3x.
-  const drivingTextBoost = settings.largeDrivingMode ? LARGE_DRIVING_TEXT : 1;
-  useEffect(() => {
-    if (!driving) return;
-    void startNavBackgroundLocation();
-    activateKeepAwakeAsync(NAV_KEEP_AWAKE_TAG).catch(() => {});
-    return () => {
-      void stopNavBackgroundLocation();
-      deactivateKeepAwake(NAV_KEEP_AWAKE_TAG).catch(() => {});
-    };
-  }, [driving]);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   // Real, explicit request: the headline ETA/arrival-time must keep syncing with LIVE traffic
   // for as long as a trip is active, not just reflect whatever Google returned once at route
@@ -1536,7 +1522,16 @@ export function MapScreen() {
   // the bottom safe area -- so the map view is that much shorter than the screen.
   // Hidden on the route-selection screen and during navigation (as asked), and on the place
   // page, whose own sheet and "View routes" button take the whole bottom of the screen.
-  const bannerShown = shouldShowBanner({ navigating: !!route, choosingRoute: !!pendingDestination, placePageOpen: !!placePage, adsOff: env.ads.bannerMode === "off" });
+  // Ads production setup (ads/adPolicy.ts): home map and place page; never navigating, previewing
+  // routes, placing a report or moving over 10 km/h; caps from the dashboard (tunables.ads).
+  const adsFeatureOn = useFeature("ads");
+  const appConfig = useAppConfig();
+  const adsCfg = useMemo(() => adsConfigFrom(appConfig.tunables?.ads), [appConfig.tunables]);
+  const adsConfigRef = useLatest(adsCfg);
+  const adSpeedKmh = location?.coords.speed != null && location.coords.speed >= 0 ? location.coords.speed * 3.6 : null;
+  const adsBase = { mode: env.ads.bannerMode, featureOn: adsFeatureOn, adFree: false, ghost: settings.visibility === "ghost", cfg: adsCfg, navigating: !!route, routePreview: !!pendingDestination && !placePage, placingReport: placingAlert, speedKmh: adSpeedKmh };
+  const bannerShown = bannerAllowed({ ...adsBase, screen: placePage ? "place" : isHomeIdle ? "home" : null });
+  const searchBannerShown = bannerAllowed({ ...adsBase, screen: "search" });
   const bannerHeight = useBannerHeight();
   const bannerAreaHeight = bannerShown ? bannerHeight + insets.bottom : 0;
   const mapAreaHeight = windowHeight - bannerAreaHeight;
@@ -1582,6 +1577,35 @@ export function MapScreen() {
   const currentSpeedKmh =
     location?.coords.speed != null && location.coords.speed >= 0 ? location.coords.speed * 3.6 : null;
   const currentSpeedKmhRef = useLatest(currentSpeedKmh);
+
+  // Turn-by-turn with the screen locked: background location only while a drive is on
+  // (location/navBackgroundLocation.ts), stopped when it ends or this screen goes away.
+  // The screen stays on while navigating (mounted phones and tablets on external power), and
+  // goes back to the phone's own auto-lock when the drive ends.
+  const driving = !!route;
+  // Driving mode (Settings > Navigation & voice): the instruction bar and ETA bar text 1.3x.
+  const drivingTextBoost = settings.largeDrivingMode ? LARGE_DRIVING_TEXT : 1;
+  // Ads: an interstitial is loaded as the drive starts, and may show once it ends -- only if the
+  // car is stopped, the drive was 5+ min, none in 45 min, not the first session (ads/adPolicy.ts).
+  const adsAfterDriveRef = useLatest({ personalised: settings.adsPersonalised, ghost: settings.visibility === "ghost" });
+  // Reads the values as they are when the drive ends (speed then, not at the start).
+  const showAdAfterDrive = useCallback(
+    (startedAtMs: number) =>
+      void maybeShowAfterDrive({ featureOn: featureOnNow("ads", null), ghost: adsAfterDriveRef.current.ghost, cfg: adsConfigRef.current, driveStartedAtMs: startedAtMs, speedKmh: currentSpeedKmhRef.current }),
+    [adsAfterDriveRef, adsConfigRef, currentSpeedKmhRef]
+  );
+  useEffect(() => {
+    if (!driving) return;
+    const startedAtMs = Date.now();
+    void startNavBackgroundLocation();
+    activateKeepAwakeAsync(NAV_KEEP_AWAKE_TAG).catch(() => {});
+    void prepareInterstitial(adsAfterDriveRef.current.personalised);
+    return () => {
+      void stopNavBackgroundLocation();
+      deactivateKeepAwake(NAV_KEEP_AWAKE_TAG).catch(() => {});
+      showAdAfterDrive(startedAtMs);
+    };
+  }, [driving, adsAfterDriveRef, showAdAfterDrive]);
 
   // Real, explicit request -- live speed + speed limit on the Home map view, not just during
   // navigation. Dedicated 1Hz GPS watch, EMA-smoothed, with a real haversine fallback and a
@@ -7373,6 +7397,13 @@ export function MapScreen() {
             onFindNearestStation={onFindNearestStation}
             findingNearestStation={findingNearestStation}
             canType={canTypeWhileMoving}
+            searchBanner={
+              searchBannerShown ? (
+                <AdsErrorBoundary>
+                  <BannerAdBar />
+                </AdsErrorBoundary>
+              ) : null
+            }
             onFindRestaurants={onFindRestaurants}
             onFindHotels={onFindHotels}
             onFindPetrol={onFindPetrol}
@@ -7390,6 +7421,7 @@ export function MapScreen() {
           <PlacePage
             place={placePage}
             origin={currentLatLng}
+            bottomInset={bannerAreaHeight}
             onBack={() => {
               closePlacePage();
               whereToSheetRef.current?.openSearch();

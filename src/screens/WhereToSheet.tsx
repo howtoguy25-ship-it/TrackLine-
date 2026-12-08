@@ -110,6 +110,8 @@ interface Props {
    * they're driving (safety/passengerCheck.ts); voice search isn't gated.
    */
   canType?: () => Promise<boolean>;
+  /** The search screen's ad banner (MapScreen decides; null when no ad may show). */
+  searchBanner?: React.ReactNode;
 }
 
 export interface WhereToSheetRef extends ThreeSnapBottomSheetRef {
@@ -142,6 +144,7 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
     onFindParking,
     onSheetChange,
     canType,
+    searchBanner,
   },
   ref
 ) {
@@ -930,6 +933,8 @@ export const WhereToSheet = forwardRef<WhereToSheetRef, Props>(function WhereToS
             </View>
           </View>
         )}
+        {/* Ads: a banner under the search results when the map says one may show (ads/adPolicy.ts). */}
+        {searchBanner}
       </View>
     </Modal>
 

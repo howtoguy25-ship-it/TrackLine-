@@ -65,6 +65,8 @@ interface Props {
   onSeeMoreParking: (place: PlaceDetails) => void;
   /** Opens Plan a drive with this place already chosen. */
   onPlanDrive: (place: PlaceDetails) => void;
+  /** Space taken under the sheet (the ad banner). */
+  bottomInset?: number;
 }
 
 const REPORT_REASONS: { key: PlaceReportReason; label: string }[] = [
@@ -74,7 +76,7 @@ const REPORT_REASONS: { key: PlaceReportReason; label: string }[] = [
   { key: "other", label: "Something else" },
 ];
 
-export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeMoreParking, onPlanDrive }: Props) {
+export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeMoreParking, onPlanDrive, bottomInset = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const { height, width } = useWindowDimensions();
   const k = scaleFor(width);
@@ -212,7 +214,7 @@ export function PlacePage({ place, origin, onBack, onClose, onViewRoutes, onSeeM
         style={[styles.round, { top: insets.top + spacing.sm, right: spacing.lg }]}
       />
 
-      <View style={[styles.sheet, { height: sheetHeight, left: panel.marginLeft, right: panel.marginRight }]}>
+      <View style={[styles.sheet, { height: sheetHeight, left: panel.marginLeft, right: panel.marginRight, bottom: bottomInset }]}>
         <View style={styles.grabber} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: footerHeight + spacing.lg }}>
           <Text style={[styles.name, { fontSize: 30 * k }]} numberOfLines={3}>

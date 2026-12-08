@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BannerAd, BannerAdSize } from "react-native-google-mobile-ads";
@@ -6,6 +6,8 @@ import { useMapScheme } from "@/components/ui/uiScheme";
 import { SURFACES } from "@/theme/colors";
 import { env } from "@/config/env";
 import { Sentry } from "@/services/sentry";
+import { useSettings } from "@/context/SettingsContext";
+import { adsSnapshot, currentAdRequestOptions, ensureAdsInitialized, subscribeAds } from "@/services/ads";
 
 // The underlying native BannerAd view reports width/height 0 until the ad actually finishes
 // loading (see react-native-google-mobile-ads' BaseAd -- `dimensions` starts at [0, 0] and
@@ -49,14 +51,16 @@ export function useBannerHeight(): number {
  * selection, not on the place page (whose own sheet and "View routes" button fill the bottom).
  * The map screen uses this one rule both to draw the banner and to size the map above it.
  */
-export function shouldShowBanner(state: { navigating: boolean; choosingRoute: boolean; placePageOpen: boolean; adsOff?: boolean }): boolean {
-  // Release gate §6: never in a store build without real ad IDs (no test ads in the store).
-  if (state.adsOff) return false;
-  return !state.navigating && !state.choosingRoute && !state.placePageOpen;
-}
-
-export function BannerAdBar() {
+export function BannerAdBar({ bottomPadding = true }: { bottomPadding?: boolean } = {}) {
   const insets = useSafeAreaInsets();
+  const { settings } = useSettings();
+  // Consent (UMP) + ATT + Settings > Ads personalisation (services/ads.ts). The banner starts them
+  // itself (the App Open ad may be off) and shows nothing until consent allows a request.
+  useSyncExternalStore(subscribeAds, adsSnapshot);
+  useEffect(() => {
+    void ensureAdsInitialized();
+  }, []);
+  const requestOptions = currentAdRequestOptions(settings.adsPersonalised);
   // Same colour as the sheet above it, light or dark, so there's never a band around the ad.
   const sheet = SURFACES[useMapScheme()].sheet;
   const slotHeight = useBannerHeight();
@@ -66,7 +70,8 @@ export function BannerAdBar() {
     // nothing behind the home indicator but white.
     // Sits directly on the bottom safe-area edge: the only space under the 50pt banner is the
     // safe-area inset itself, filled white like the sheet above it (no dark strip).
-    <View testID="ad-bar" style={[styles.container, { paddingBottom: insets.bottom, backgroundColor: sheet }]}>
+    requestOptions ? (
+    <View testID="ad-bar" style={[styles.container, { paddingBottom: bottomPadding ? insets.bottom : 0, backgroundColor: sheet }]}>
       <View style={[styles.slot, { height: slotHeight }]}>
         <BannerAd
           unitId={env.ads.bannerUnitId}
@@ -82,9 +87,11 @@ export function BannerAdBar() {
             Sentry.logger.error("ads: banner failed to load", { error: String(error) });
             console.warn("[ads] banner failed to load", error);
           }}
+          requestOptions={requestOptions}
         />
       </View>
     </View>
+    ) : null
   );
 }
 

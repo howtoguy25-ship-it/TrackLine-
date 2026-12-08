@@ -405,6 +405,8 @@ module.exports = {
       admobBannerIosUnitId: process.env.ADMOB_IOS_BANNER_UNIT_ID,
       admobAppOpenAndroidUnitId: process.env.ADMOB_ANDROID_APP_OPEN_UNIT_ID,
       admobAppOpenIosUnitId: process.env.ADMOB_IOS_APP_OPEN_UNIT_ID,
+      admobInterstitialAndroidUnitId: process.env.ADMOB_ANDROID_INTERSTITIAL_UNIT_ID,
+      admobInterstitialIosUnitId: process.env.ADMOB_IOS_INTERSTITIAL_UNIT_ID,
       // Transport for NSW Open Data (opendata.transport.nsw.gov.au) -- GTFS-realtime vehicle
       // positions for NSW buses/trains/ferries/light rail. Genuinely optional: services/
       // liveVehiclePositions.ts returns an empty result with no error when this is unset, so
