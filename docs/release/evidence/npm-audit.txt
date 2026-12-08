@@ -14,3 +14,12 @@ node_modules/minimatch
 
 To address all issues (including breaking changes), run:
   npm audit fix --force
+
+Assessment (7 findings, 2 chains, unchanged since gate 1 apart from 3 dev-only moderates fixed):
+- HIGH: @react-navigation/native 6 -> core -> query-string -> decode-uri-component
+  (GHSA-vcc3-ghjq-m6fr, DoS on a crafted percent-encoded string). Not reachable: TrackLine sets
+  no React Navigation `linking` config, so the path parser that calls it never runs; incoming
+  trackline:// links are matched by the app's own deepLinkTarget(). Real fix = React Navigation 7
+  (major migration), not in this release.
+- MODERATE: expo -> @expo/fingerprint -> minimatch (glob DoS). Build-time tooling (fingerprint
+  of the project files); never runs in the shipped app. npm's "fix" is downgrading Expo to 52.
