@@ -52,3 +52,36 @@ send me what you saw.
       the check is on sale).
 - [ ] **Offline maps:** downloads the area around you; aeroplane mode, the map still shows there.
 - [ ] **Voice search** (mic in the search box) understands a street name.
+
+## Notifications (needs a real device; the simulator can't receive push)
+
+From the owner dashboard, send yourself a test message with a button link (e.g. Inbox), and plan
+a drive for 35 minutes from now:
+- [ ] **App open:** the banner shows at the top; tapping it opens the right screen.
+- [ ] **App in the background:** it arrives; tapping it opens the right screen.
+- [ ] **App closed (swiped away):** it arrives; tapping it launches the app on the right screen.
+- [ ] **Planned drive reminder** arrives ~30 min before the leave time; tapping it opens Plan a drive.
+
+## iPad (if you have one)
+
+- [ ] **Portrait and landscape:** the map fills the screen; search, routes and the trip sheet sit
+      in a card (iPad mini / 11" portrait) or a left panel (landscape, 13").
+- [ ] **Split View** with another app at 1/3, 1/2 and 2/3, and **Slide Over**: the layout
+      switches with the window (phone layout when narrow); nothing overlaps or cuts off.
+- [ ] **Stage Manager**: resize the window: same.
+- [ ] **Settings / Menu** are a centred column, not stretched edge to edge.
+
+## Mounted use
+
+- [ ] **Large driving mode** (Settings › Navigation & voice): the turn and arrival time are
+      clearly bigger while driving.
+- [ ] **Screen stays on** for a whole drive (no auto-lock), and auto-lock works again after.
+
+## Ads (only once the AdMob IDs are in the production environment)
+
+- [ ] **EU/UK test** (VPN or a test device set in AdMob › Privacy & messaging): Google's consent
+      form appears first, then Apple's "Allow tracking?" prompt.
+- [ ] **Australia:** no consent form; the tracking prompt appears before the first ad.
+- [ ] Banner on the home map, search results and place page; **none** while navigating, on the
+      route choice screen, while placing a report, or while the car is moving.
+- [ ] After a drive of 5+ minutes, parked: at most one full-screen ad, and not again for 45 min.
