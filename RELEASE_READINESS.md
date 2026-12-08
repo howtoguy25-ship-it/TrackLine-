@@ -8,19 +8,20 @@ backed by output in `docs/release/evidence/` or a test named next to it. Nothing
 | | |
 |---|---|
 | **TestFlight** | **GO** — production build from `main` uploaded to TestFlight (build number and commit at the end). |
-| **App Store review** | **NO-GO until the items in "Blockers (yours)" are done.** The code side has no known blocker left; what's missing is business details, live legal pages, App Store Connect forms, and a short drive with the phone checklist. |
+| **App Store review** | **NO-GO until the "Left for you" column below is done.** The code side has no known blocker left. Still open: publishing the legal pages (needs 6 GitHub secrets), the suspended tracklinemaps.com domain, three App Store Connect forms (age rating, App Privacy, review contact), and one drive with the phone checklist. |
 
 Nothing has been submitted for review.
 
-## Blockers (yours, before you press Submit)
+## Blockers — what I did, and what's left for you
 
-| # | What | Why it blocks | How |
+| # | Item | Done here | Left for you |
 |---|---|---|---|
-| 1 | **Business name + ABN** | Apple and Australian law: the privacy policy and the seller must be identifiable. `src/config/business.ts` is empty; the live privacy page names neither. | Fill `BUSINESS_INFO` and add them to `web/public/privacy.html` + `terms.html`. |
-| 2 | **Live legal pages** | `https://<project>.web.app/terms.html` serves the web app's shell, not the terms (the file is in the repo but the last web deploy predates it). The live privacy page still says there's no self-service delete (fixed in the repo). | Run **Actions › Web deploy** (manual), then check both URLs in a browser. |
-| 3 | **App Store Connect forms** | Required to submit. | Privacy Policy URL + Support URL; **App Privacy** answers from `docs/release/app-privacy.md`; **age rating** answers from `docs/release/store-listing.md` (expect 13+). |
-| 4 | **Phone checklist** | Things a simulator can't prove: locked-screen guidance, real motion (passenger check), push in all three app states, Sign in with Apple + delete, OSM cameras (unreachable from my sandbox). | `docs/release/phone-checklist.md` — one short drive. |
-| 5 | **Screenshots** | Required: 6.9" iPhone and 13" iPad. | Pick from `docs/release-screens/` (list in `store-listing.md`); avoid shots with the simulator's test ad. |
+| 1 | **Business name + ABN** | ✅ **TrackLine Maps, ABN 32 866 987 843** (already in the web app and server config since August; ABN passes the ABR checksum). Now in the app (Settings › About), the privacy policy and the terms; a test keeps all copies identical. | Nothing, unless those details are out of date. |
+| 2 | **Live legal pages** | ✅ Privacy policy (deletion is in the app, provider + ABN) and terms (provider + ABN) fixed and merged to `main`. ⛔ Not published: the **Deploy web app** workflow's first-ever run failed: its 6 `WEB_*` secrets were never added, and this environment can't set Actions secrets. | Add `WEB_FIREBASE_API_KEY`, `WEB_FIREBASE_AUTH_DOMAIN`, `WEB_FIREBASE_APP_ID`, `WEB_FIREBASE_STORAGE_BUCKET`, `WEB_FIREBASE_MESSAGING_SENDER_ID`, `WEB_GOOGLE_MAPS_API_KEY` (Firebase console › Project settings › Your apps › Web app; browser-restricted Maps key), then run **Actions › Deploy web app**. Check `…web.app/terms.html` shows the terms. |
+| 2b | **tracklinemaps.com is down** (new) | Found: `www.tracklinemaps.com` is a **suspended Render service** (503, `x-render-routing: suspend`). Share drive, live ETA and Invite-a-friend links all point there, so recipients see "This service has been suspended". The Firebase web app already serves `/drive` and `/live/<id>`. | Re-point the domain (Cloudflare DNS) to Firebase Hosting (Firebase console › Hosting › Add custom domain), or reinstate the Render service. |
+| 3 | **App Store Connect** | ✅ Pushed with EAS Metadata to version **1.3.0**: name *TrackLine: Drive & Road Alerts*, subtitle, keywords, promotional text, description, What's New, privacy + support URLs (Firebase Hosting, since the domain is down), categories Navigation / Travel, copyright *2026 TrackLine Maps*. | **Age rating**: Apple's new `socialMedia` question isn't supported by eas-cli 28.2.0, so the declaration didn't save; answer it in ASC (User-generated content: Yes; Messaging: No; Ads: No → expect 13+). **App Privacy**: no Apple API; enter from `docs/release/app-privacy.md`. **App Review contact** (name, email, phone) + paste the review notes from `store-listing.md`. Check the name was accepted (the old one was a placeholder, "TrackLine (efdbe5)"). |
+| 4 | **The drive** | ✅ Everything a simulator can do: the recorded drive (`docs/release/drive/`), which also caught two bugs (fixed). The simulator can't move, lock or receive push, and can't sign in with a real Apple ID. | One drive with `docs/release/phone-checklist.md` on TestFlight build 239: locked-screen guidance, passenger prompt, push open / background / closed, Sign in with Apple then delete. |
+| 5 | **Screenshots** | Final run from `main` (see below). | Upload 6.9" iPhone and 13" iPad sets. |
 
 **Optional, not blocking:** AdMob IDs + UMP messages + `app-ads.txt` if you want ads at launch
 (without them the store build shows **no ads**, never "Test mode"); Transport for NSW and
@@ -31,7 +32,7 @@ FuelCheck keys on the server (those features stay hidden until then); Sentry sou
 
 | Area | Status | Evidence |
 |---|---|---|
-| 1. Code clean | ✅ tsc 0 errors · lint 0 warnings · Jest **184 suites / 2541 tests pass** · iOS + Android export OK (iOS bundle 14.8 MB) · expo-doctor 20/21 (expo-camera peer of tfjs-react-native: not used, false positive) · emulator suite in CI green | `evidence/tsc.txt`, `lint.txt`, `jest.txt`, `export-*.txt`, `expo-doctor.txt` |
+| 1. Code clean | ✅ tsc 0 errors · lint 0 warnings · Jest **185 suites / 2546 tests pass** · iOS + Android export OK (iOS bundle 14.8 MB) · expo-doctor 20/21 (expo-camera peer of tfjs-react-native: not used, false positive) · emulator suite in CI green | `evidence/tsc.txt`, `lint.txt`, `jest.txt`, `export-*.txt`, `expo-doctor.txt` |
 | npm audit | ⚠️ 7 findings, 2 chains, none reachable in the shipped app (React Navigation 6 URL parser is never used; minimatch is build tooling) | `evidence/npm-audit.txt` |
 | 2. Every screen & button | ✅ 23 screens rendered, **157 buttons pressed**, none empty or throwing; every one has a VoiceOver name | `evidence/press-through.txt` |
 | Settings | ✅ **60 of 60** settings: effect + survives restart + syncs to a 2nd phone; every report type's two toggles too | `evidence/settings-table.md` |
