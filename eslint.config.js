@@ -42,7 +42,7 @@ module.exports = defineConfig([
   expoConfig,
   {
     // Build output (git-ignored) is not source: web/dist alone was 5,399 "problems".
-    ignores: ["dist/*", "admin/**", "web/dist/**", "**/.next/**"],
+    ignores: ["dist/*", "admin/**", "oriel/**", "web/dist/**", "**/.next/**"],
   },
   {
     // This rule only reports "React Compiler would skip optimising this component". The React

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oriel phone</title>
+<meta name="claude:search" content="A cinematic, scroll-driven product site for Oriel, a concept phone. Scrolling brings a live 3D phone up to your face, plays a message on its screen, opens it into six layers and closes it again. Swipe to change finish or screen, build one, use the bag, read the FAQ and policies. Deep garnet, teal, saffron and chalk colour worlds. Also: phone landing page, 3D product showcase.">
+<meta name="description" content="Oriel is a concept phone you can swipe, open and look inside.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#build">Skip to build yours</a>
+
+<header>
+  <a class="logo" href="#top" aria-label="Oriel, back to the top"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M2 29V12a10 10 0 0 1 20 0v17zM8 29V13a4 4 0 0 1 8 0v16" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Oriel</a>
+  <button id="bagBtn" class="ghost">Bag <span id="bagN">0</span></button>
+  <button id="menuBtn" class="ghost" aria-haspopup="dialog"><i aria-hidden="true"></i>Menu</button>
+</header>
+
+<main>
+<section id="top" class="track" aria-label="Oriel, in motion">
+  <div class="stage" id="stage">
+    <canvas id="gl" role="img" aria-label="The Oriel phone in 3D. It turns, opens and closes as you scroll."></canvas>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="scene hero" data-s="hero">
+      <div class="copy">
+        <h1>Oriel</h1>
+        <p>A phone made like a window. Swipe to change its finish, then scroll to step inside.</p>
+        <a class="btn" href="#build">Build yours</a>
+      </div>
+      <div class="pick">
+        <p class="big" id="finName" aria-live="polite">Garnet</p>
+        <div class="row"><button class="arrow" data-fin="-1" aria-label="Previous finish">‹</button><div class="dots" data-dots></div><button class="arrow" data-fin="1" aria-label="Next finish">›</button></div>
+      </div>
+      <button class="hint" data-go="message">Scroll<i aria-hidden="true"></i></button>
+    </div>
+
+    <div class="sr">
+      <h2>A message from Oriel</h2>
+      <p>Hello. I’m Oriel. One pane of glass, one very good lens, and nothing you have to learn. Keep scrolling and I’ll open up.</p>
+    </div>
+
+    <div class="scene left" data-s="inside">
+      <div class="copy"><h2 data-split>Six layers, opened up</h2>
+      <p>Everything inside is held by eight screws. Nothing is glued shut, so every part can come out and go back.</p></div>
+    </div>
+    <div id="labels" aria-hidden="true"></div>
+
+    <div class="scene left" data-s="whole">
+      <div class="copy"><h2 data-split>Then it closes into one</h2>
+      <p>Glass, frame and back meet with a seam you can see but not feel. It keeps water out to six metres.</p></div>
+    </div>
+
+    <div class="scene left" data-s="lens">
+      <div class="copy"><h2 data-split>One lens, on the centre line</h2>
+      <p>A single 26 mm lens over a one-inch sensor. The ring around it is a soft light, so faces are lit evenly from every side.</p></div>
+    </div>
+
+    <div class="scene screens" data-s="screens">
+      <div class="copy"><h2 id="pgT">Weather</h2><p id="pgD"></p></div>
+      <div class="pick">
+        <div class="tabs" id="pgTabs" role="group" aria-label="Choose a screen"></div>
+        <div class="row"><button class="arrow" data-pg="-1" aria-label="Previous screen">‹</button><span class="tip">Swipe the phone</span><button class="arrow" data-pg="1" aria-label="Next screen">›</button></div>
+      </div>
+    </div>
+
+    <div class="scene build" data-s="build">
+      <form id="buildForm">
+        <h2 data-split>Build yours</h2>
+        <fieldset><legend>Finish <b id="finName2"></b></legend><div class="dots" data-dots></div></fieldset>
+        <fieldset><legend>Storage</legend><div class="opts" id="stores"></div></fieldset>
+        <div class="total"><output id="price"></output><button class="btn">Add to bag</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="specs" class="band specs">
+  <h2 data-split>The numbers</h2>
+  <dl id="specList"></dl>
+  <p class="note">Oriel is a concept. Its specifications and prices are sample content, and nothing here is for sale.</p>
+</section>
+
+<section id="faq" class="band faq">
+  <div><h2 data-split>Questions about the phone</h2>
+  <label for="q">Search the answers</label><input id="q" type="search" placeholder="Battery, water, repair" autocomplete="off">
+  <p id="qNone" role="status"></p></div>
+  <div id="faqs"></div>
+</section>
+
+<section id="policies" class="band legal">
+  <h2 data-split>Terms and policies</h2>
+  <div class="tabs" role="tablist" aria-label="Policies" id="lTabs"></div>
+  <div id="lPanels"></div>
+</section>
+</main>
+
+<footer class="band">
+  <p class="word" aria-hidden="true">Oriel</p>
+  <nav aria-label="Footer">
+    <div><a href="#inside">Inside</a><a href="#lens">Lens</a><a href="#screens">Screens</a><a href="#build">Build yours</a></div>
+    <div><a href="#specs">Numbers</a><a href="#faq">Questions</a><button data-open="bag">Bag</button></div>
+    <div><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#returns">Returns and repair</a><a href="#cookies">Storage</a></div>
+  </nav>
+  <a class="btn" href="#top">Back to the top</a>
+</footer>
+
+<dialog id="menu" aria-label="Menu">
+  <svg aria-hidden="true"><path id="wave"/><path id="wline"/></svg>
+  <div class="chat">
+    <button class="ghost close" data-close>Close</button>
+    <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="bub">Hi. Where to?</p>
+    <nav id="menuNav" aria-label="Main"></nav>
+  </div>
+</dialog>
+
+<dialog id="bag" aria-labelledby="bagH">
+  <div class="sheet"><div class="top"><h2 id="bagH">Your bag</h2><button class="ghost close" data-close>Close</button></div>
+  <div id="bagBody"></div></div>
+</dialog>
+
+<script src="data.js"></script>
+<script src="ui.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="screens.js"></script>
+<script src="phone.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
