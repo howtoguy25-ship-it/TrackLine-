@@ -1,0 +1,1 @@
+{ "expo": { "name": "Preview", "slug": "preview", "version": "1.0.0", "orientation": "portrait", "userInterfaceStyle": "light", "platforms": ["ios", "web"], "ios": { "bundleIdentifier": "com.withad.preview", "supportsTablet": true }, "web": { "bundler": "metro", "output": "single" }, "experiments": { "baseUrl": "/app-preview" } } }

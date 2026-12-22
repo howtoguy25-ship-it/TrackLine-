@@ -1,0 +1,20 @@
+# Render blueprint. In Render: New > Blueprint > this repo > blueprint path withad/render.yaml
+services:
+  - type: web
+    name: withad
+    runtime: docker
+    rootDir: withad
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /healthz
+    disk: { name: withad-data, mountPath: /data, sizeGB: 5 }
+    envVars:
+      - { key: ENCRYPTION_KEY, generateValue: true }
+      - { key: APP_URL, sync: false }
+      - { key: OWNER_EMAIL, sync: false }
+      - { key: OWNER_PASSWORD, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: STRIPE_SECRET_KEY, sync: false }
+      - { key: STRIPE_WEBHOOK_SECRET, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: MAIL_FROM, sync: false }

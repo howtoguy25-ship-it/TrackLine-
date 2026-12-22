@@ -1,0 +1,26 @@
+// Pictures bundled into the app.
+import type { ImageSourcePropType } from 'react-native';
+export const ART: Record<string, ImageSourcePropType> = {
+  bag: require('../assets/models/bag.png'),
+  book: require('../assets/models/book.png'),
+  bottle: require('../assets/models/bottle.png'),
+  burger: require('../assets/models/burger.png'),
+  camera: require('../assets/models/camera.png'),
+  can: require('../assets/models/can.png'),
+  candle: require('../assets/models/candle.png'),
+  chair: require('../assets/models/chair.png'),
+  cup: require('../assets/models/cup.png'),
+  dumbbell: require('../assets/models/dumbbell.png'),
+  form: require('../assets/models/form.png'),
+  headphones: require('../assets/models/headphones.png'),
+  house: require('../assets/models/house.png'),
+  jar: require('../assets/models/jar.png'),
+  lamp: require('../assets/models/lamp.png'),
+  phone: require('../assets/models/phone.png'),
+  plant: require('../assets/models/plant.png'),
+  ring: require('../assets/models/ring.png'),
+  shoe: require('../assets/models/shoe.png'),
+  speaker: require('../assets/models/speaker.png'),
+  tee: require('../assets/models/tee.png'),
+  watch: require('../assets/models/watch.png'),
+};

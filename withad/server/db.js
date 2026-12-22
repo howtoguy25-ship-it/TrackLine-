@@ -1,0 +1,16 @@
+import { DatabaseSync } from 'node:sqlite'; import fs from 'node:fs'; import path from 'node:path';
+export const DATA = path.resolve(process.env.DATA_DIR || 'data'); fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
+export const db = new DatabaseSync(path.join(DATA, 'withad.db'));
+db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=4000;
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,pw TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',customer TEXT,created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS resets(token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS builds(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,brief TEXT NOT NULL,kind TEXT NOT NULL,motion INTEGER,status TEXT NOT NULL,error TEXT,spec TEXT,live_spec TEXT,price INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,engine TEXT,version INTEGER NOT NULL DEFAULT 0,slug TEXT UNIQUE,hosting TEXT NOT NULL DEFAULT 'none',subscription TEXT,public INTEGER NOT NULL DEFAULT 0,paykey TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS builds_user ON builds(user_id,updated DESC);
+CREATE TABLE IF NOT EXISTS events(build_id TEXT NOT NULL REFERENCES builds(id) ON DELETE CASCADE,seq INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(build_id,seq));
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,build_id TEXT NOT NULL,user_id TEXT NOT NULL,amount INTEGER NOT NULL,hosting INTEGER NOT NULL,created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY,build_id TEXT NOT NULL REFERENCES builds(id) ON DELETE CASCADE,type TEXT NOT NULL,data TEXT NOT NULL,items TEXT,total INTEGER,status TEXT NOT NULL,ref TEXT,created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS inbox_build ON inbox(build_id,created DESC);`);
+const cache = new Map(), stmt = (q) => { let s = cache.get(q); if (!s) cache.set(q, (s = db.prepare(q))); return s; };
+export const get = (q, ...a) => stmt(q).get(...a), all = (q, ...a) => stmt(q).all(...a), run = (q, ...a) => stmt(q).run(...a);
+export const tx = (f) => { db.exec('BEGIN IMMEDIATE'); try { const r = f(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
