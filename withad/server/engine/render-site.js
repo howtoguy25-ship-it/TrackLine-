@@ -3,6 +3,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { FONTS, isDark, onColor, mix, readable, contrast } from './design.js';
 import { CURRENCIES } from './spec.js';
+import { photoBytes } from './places.js'; import { creditsFor } from './credits.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = (s) => String(s).split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
@@ -29,6 +30,7 @@ function shell(s, { title, desc, body, page, film = false }) {
 <meta name="theme-color" content="${s.design.palette.bg}">
 <link rel="icon" href="assets/icon.png">
 ${FONTS[s.design.font].files.map((f, i) => `<link rel="preload" href="assets/fonts/f${i}.woff2" as="font" type="font/woff2" crossorigin>`).join('')}
+<link rel="license" href="CREDITS.txt">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body class="d-${s.design.direction}${film ? ' has-film' : ''}" data-page="${esc(page)}">
@@ -58,6 +60,7 @@ function card(s, p) {
 }
 const filmAttrs = (s, ch) => `data-film="${s.subject.model}" data-color="${s.subject.color}" data-accent="${s.design.palette.accent}" data-chapters="${ch}" data-dark="${isDark(s.design.palette.bg) ? 1 : 0}"`;
 
+const placeImg = (s) => `<img src="assets/img/${esc(path.basename(s.place))}" alt="" loading="lazy">`;
 function home(s) {
   const col = collectionFile(s), main = s.kind === 'store' || !s.pages.includes('booking') ? (s.products.length ? col : 'contact.html') : 'booking.html', feat = s.products.slice(0, 6);
   const head = s.motion
@@ -71,7 +74,7 @@ ${s.chapters.map((c, i) => `<div class="chap" data-ch="${i + 1}"><h2>${esc(c.tit
     ? `<section class="wrap block"><header class="blockhead"><h2>${esc(s.collection)}</h2><a href="${col}">See all ${s.products.length}</a></header><div class="grid">${feat.map((p) => card(s, p)).join('')}</div></section>`
     : `<section class="wrap block"><header class="blockhead"><h2>${esc(s.collection)}</h2><a href="${col}">See all ${s.products.length}</a></header>${rows(s, feat)}</section>`) : '';
   const f = s.features.length ? `<section class="flood"><div class="wrap feats">${s.features.map((x) => `<div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p></div>`).join('')}</div></section>` : '';
-  const ab = `<section class="wrap block split"><h2>${esc(s.about.title)}</h2><div class="prose">${paras(s.about.body.split(/\n{2,}/)[0])}<a class="text" href="about.html">Read more</a></div></section>`;
+  const ab = `${s.place ? `<figure class="place">${placeImg(s)}</figure>` : ''}<section class="wrap block split"><h2>${esc(s.about.title)}</h2><div class="prose">${paras(s.about.body.split(/\n{2,}/)[0])}<a class="text" href="about.html">Read more</a></div></section>`;
   return shell(s, { title: `${s.name}: ${s.tagline}`, desc: s.hero.body, page: 'index.html', body: head + grid + f + ab, film: s.motion });
 }
 const rows = (s, list) => `<ul class="rows">${list.map((p) => `<li><a href="${productFile(p)}"><span class="mini">${shot(p)}</span><span><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></span><span class="price">${money(p.price, s.currency)}</span></a></li>`).join('')}</ul>`;
@@ -98,7 +101,7 @@ function booking(s) {
   return shell(s, { title: `Book | ${s.name}`, desc: `Book a time with ${s.name}.`, page: 'booking.html', body: `<section class="wrap block split form"><div><h1>Pick a time</h1><p class="lede">Choose what you need, a day and a time. We will confirm by email.</p></div><form data-form="booking">${s.products.length && s.category !== 'food' ? `<div class="field"><label for="service">What for</label><select id="service" name="service">${s.products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.price ? `, ${money(p.price, s.currency)}` : ''}</option>`).join('')}</select></div>` : ''}<fieldset class="opt"><legend>Day <b data-day-label></b></legend><div class="days" data-days></div></fieldset><fieldset class="opt"><legend>Time <b data-time-label></b></legend><div class="chips" data-times></div></fieldset><input type="hidden" name="day"><input type="hidden" name="time">${field('name', 'Your name', 'required autocomplete="name" maxlength="80"')}${field('email', 'Email', 'type="email" required autocomplete="email" maxlength="120"')}${field('phone', 'Phone (optional)', 'type="tel" autocomplete="tel" maxlength="30"')}<button class="btn" type="submit">Request this time</button><p class="msg" role="status"></p></form></section>` });
 }
 const faq = (s) => shell(s, { title: `Questions | ${s.name}`, desc: `Common questions about ${s.name}.`, page: 'faq.html', body: `<section class="wrap block split"><div><h1>Questions</h1><p class="lede">Not here? <a href="contact.html">Ask us</a>.</p></div><div class="faqs">${s.faq.map((q, i) => `<details${i ? '' : ' open'}><summary>${esc(q.q)}</summary>${paras(q.a)}</details>`).join('')}</div></section>` });
-const aboutPage = (s) => shell(s, { title: `About | ${s.name}`, desc: s.tagline, page: 'about.html', body: `<section class="flood aboutflood"><div class="wrap"><h1>${esc(s.about.title)}</h1></div></section><section class="wrap block split"><div class="stage tall"><canvas data-still="${s.subject.model}" data-color="${s.subject.color}" role="img" aria-label="${esc(s.name)}"></canvas></div><div class="prose big">${paras(s.about.body)}<a class="btn" href="contact.html">Get in touch</a></div></section>` });
+const aboutPage = (s) => shell(s, { title: `About | ${s.name}`, desc: s.tagline, page: 'about.html', body: `<section class="flood aboutflood"><div class="wrap"><h1>${esc(s.about.title)}</h1></div></section><section class="wrap block split"><div class="stage tall">${s.place ? placeImg(s) : `<canvas data-still="${s.subject.model}" data-color="${s.subject.color}" role="img" aria-label="${esc(s.name)}"></canvas>`}</div><div class="prose big">${paras(s.about.body)}<a class="btn" href="contact.html">Get in touch</a></div></section>` });
 const gallery = (s) => { const it = s.products.length ? s.products : [{ name: s.name, model: s.subject.model, color: s.subject.color, id: 'x' }]; return shell(s, { title: `Gallery | ${s.name}`, desc: `A closer look at ${s.name}.`, page: 'gallery.html', body: `<section class="wrap block pagehead"><h1>Gallery</h1></section><section class="wrap mosaic">${it.slice(0, 12).map((p, i) => `<figure>${p.image ? shot(p) : `<canvas data-still="${p.model}" data-color="${p.color}" data-yaw="${[-0.3, 0.9, 0.2, 2.4][i % 4]}" data-zoom="${[1, 1.5, 1.15, 1.3][i % 4]}" role="img" aria-label="${esc(p.name)}"></canvas>`}<figcaption>${esc(p.name)}</figcaption></figure>`).join('')}</section>` }); };
 const checkout = (s) => shell(s, { title: `Checkout | ${s.name}`, desc: `Finish your order with ${s.name}.`, page: 'checkout.html', body: `<section class="wrap block split form checkout"><form data-form="order"><h1>Checkout</h1>${field('name', 'Full name', 'required autocomplete="name" maxlength="80"')}${field('email', 'Email', 'type="email" required autocomplete="email" maxlength="120"')}${field('phone', 'Phone (optional)', 'type="tel" autocomplete="tel" maxlength="30"')}${field('address', 'Delivery address', 'required autocomplete="street-address" maxlength="240"')}${area('note', 'Anything we should know? (optional)', 'maxlength="600"')}<button class="btn wide" type="submit" data-pay>Place order</button><p class="msg" role="status"></p></form><aside class="summary"><h2>Your order</h2><div data-lines></div><p class="sum"><span>Total</span><b data-subtotal></b></p><p class="small" data-paynote></p></aside></section>` });
 const notFound = (s) => shell(s, { title: `Not found | ${s.name}`, desc: s.tagline, page: '404.html', body: `<section class="wrap block pagehead"><h1>That page is not here.</h1><p>It may have moved, or the link may be wrong.</p><a class="btn" href="index.html">Back to the start</a></section>` });
@@ -109,6 +112,7 @@ export function css(s) {
   return `/* ${s.name.replace(/[*/\\<>]/g, '')} */\n${fs_}\n:root{color-scheme:${dark ? 'dark' : 'light'};${Object.entries(vars).map(([k, v]) => `--${k}:${v}`).join(';')};--display:${f.display},system-ui,sans-serif;--body:${f.body},system-ui,sans-serif}\nh1,h2,.logo,.mega{font-family:var(--display);${f.css}}\n${read('runtime/site.css').toString()}`;
 }
 
+const NEEDS = { tee: ['jersey'], phone: ['photo'] }; // extra picture files some objects load
 export const HOSTS = { hosted: 'hosted', preview: 'preview', zip: 'static' };
 export function renderSite(s, { mode = 'static', payments = false, uploads = null } = {}) {
   const F = new Map(), store = s.kind === 'store';
@@ -126,8 +130,11 @@ export function renderSite(s, { mode = 'static', payments = false, uploads = nul
   F.set('assets/data.js', `window.SITE_DATA = ${js({ name: s.name, hours: s.contact.hours, accent: s.design.palette.accent, products: s.products.map(({ id, name, price, model, color, image, payLink }) => ({ id, name, price, model, color, image: image ? 'assets/img/' + path.basename(image) : '', payLink })) })};\n`);
   F.set('assets/site.js', read('dist/runtime/site.js')); F.set('assets/studio.js', read('dist/runtime/studio.js'));
   FONTS[s.design.font].files.forEach((f, i) => F.set(`assets/fonts/f${i}.woff2`, read('node_modules/' + f[1])));
-  for (const m of new Set([s.subject.model, ...s.products.filter((p) => !p.image).map((p) => p.model)])) F.set(`assets/models/${m}.png`, read(`assets/models/${m}.png`));
-  if (uploads) for (const p of s.products) if (p.image) { const b = uploads(p.image); if (b) F.set('assets/img/' + path.basename(p.image), b); }
+  const used = [...new Set([s.subject.model, ...s.products.filter((p) => !p.image).map((p) => p.model)])];
+  F.set('assets/models/studio.js', read('dist/runtime/models/studio.js'));
+  for (const m of used) { F.set(`assets/models/${m}.png`, read(`assets/models/${m}.png`)); for (const f of [m, ...(NEEDS[m] || [])]) if (fs.existsSync(path.join(ROOT, `dist/runtime/models/${f}.js`))) F.set(`assets/models/${f}.js`, read(`dist/runtime/models/${f}.js`)); }
+  for (const u of [s.place, ...s.products.map((p) => p.image)]) if (u) { const b = photoBytes(u, uploads); if (b) F.set('assets/img/' + path.basename(u), b); }
+  F.set('CREDITS.txt', creditsFor(used, [s.place, ...s.products.map((p) => p.image)].some((u) => u?.startsWith('/places/'))));
   return F;
 }
 const js = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');

@@ -1,9 +1,10 @@
 // The spec is the single description of a build. Whatever wrote it (the planner, the built-in
 // composer or the owner's own edits), normalizeSpec() is the gate it must pass before anything renders.
+import { isPhoto, placeFor } from './places.js';
 import { PALETTES, PALETTE_KEYS, FONT_KEYS, DIRECTIONS, HEX, contrast, readable, mix, isDark, onColor } from './design.js';
 import { PACKS, APP_WORDS } from './packs.js';
 
-export const MODELS = ['watch', 'bottle', 'jar', 'candle', 'can', 'cup', 'ring', 'headphones', 'speaker', 'phone', 'lamp', 'chair', 'shoe', 'bag', 'burger', 'plant', 'dumbbell', 'house', 'camera', 'book', 'tee', 'form'];
+export const MODELS = ['watch', 'bottle', 'jar', 'candle', 'can', 'cup', 'ring', 'headphones', 'speaker', 'phone', 'lamp', 'chair', 'shoe', 'bag', 'burger', 'plant', 'dumbbell', 'house', 'camera', 'book', 'tee', 'form', 'barber', 'toolbox', 'bust', 'croissant', 'cake'];
 export const PAGES = ['about', 'contact', 'booking', 'faq', 'gallery'];
 export const APP_MODULES = ['catalog', 'booking', 'habits', 'journal', 'timer', 'contact'];
 export const CURRENCIES = { USD: '$', AUD: 'A$', GBP: '£', EUR: '€', CAD: 'C$', NZD: 'NZ$' };
@@ -34,7 +35,7 @@ export function normalizeSpec(raw) {
     let id = slugify(p.id || name); for (let n = 2; used.has(id); n++) id = `${slugify(p.id || name).slice(0, 44)}-${n}`; used.add(id);
     const price = Number(p.price);
     return { id, name, price: Number.isFinite(price) ? Math.min(9_999_999, Math.max(0, Math.round(price * 100) / 100)) : 0, blurb: str(p.blurb, 160), about: str(p.about, 900), group: str(p.group, 30, pack.label), model: pick(p.model, MODELS, pack.model), color: color(p.color, pack.color),
-      image: /^\/uploads\/[a-z0-9-]+\.(png|jpg|webp)$/.test(p.image || '') ? p.image : '', payLink: /^https:\/\/[^\s"'<>]{4,300}$/.test(p.payLink || '') ? p.payLink : '',
+      image: isPhoto(p.image) ? p.image : '', payLink: /^https:\/\/[^\s"'<>]{4,300}$/.test(p.payLink || '') ? p.payLink : '',
       options: arr(p.options, 3).map((o) => ({ name: str(o?.name, 24), values: [...new Set(arr(o?.values, 12).map((v) => str(String(v ?? ''), 24)).filter(Boolean))] })).filter((o) => o.name && o.values.length > 1), specs: arr(p.specs, 8).map((x) => str(x, 80)).filter(Boolean) };
   }).filter(Boolean);
   const pal = fixPalette(s.design?.palette, PALETTES[pack.palettes[0]]);
@@ -47,6 +48,7 @@ export function normalizeSpec(raw) {
     design: { palette: pal, font: pick(s.design?.font, FONT_KEYS, pack.font), direction: pick(s.design?.direction, DIRECTIONS, pack.dir), radius: Math.min(28, Math.max(0, Number(s.design?.radius ?? 4) || 0)) },
     hero: { title: str(s.hero?.title, 90, pack.hero), body: str(s.hero?.body, 220, pack.tag), cta: str(s.hero?.cta, 32, pack.cta) },
     subject: { model: pick(s.subject?.model, MODELS, pack.model), color: color(s.subject?.color, pack.color) },
+    place: s.place === undefined ? placeFor(PACKS[s.category] ? s.category : 'studio') : isPhoto(s.place) ? s.place : '',
     chapters: arr(s.chapters, 4).map((c) => text(c, 60, 200)).filter((c) => c.title),
     collection: str(s.collection, 24, kind === 'site' ? pack.siteLabel || 'Services' : pack.label), products,
     features: arr(s.features, LIMITS.features).map((f) => text(f, 60, 200)).filter((f) => f.title),
@@ -66,7 +68,7 @@ export function normalizeSpec(raw) {
 
 const words = (t) => ` ${t.toLowerCase().replace(/[^a-z0-9é&'\s-]/g, ' ').replace(/\s+/g, ' ')} `;
 export function detectCategory(brief) {
-  const t = words(brief); let best = null, top = 0;
+  const t = words(brief.replace(/\b(?:4k|3d|4d|cinematic|scroll\w*|motion)[\s-]+(?:\w+[\s-]+){0,2}?(?:films?|videos?|photos?)\b/gi, ' ')); let best = null, top = 0;
   for (const p of Object.values(PACKS)) { let n = 0; for (const w of new Set(p.words.split(' '))) { const i = t.indexOf(` ${w} `); if (i >= 0) n += 1 + (i < 160 ? 0.6 : 0) + (w.length > 6 ? 0.2 : 0); } if (n > top) { top = n; best = p.id; } }
   return best;
 }

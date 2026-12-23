@@ -25,3 +25,11 @@ test('hostile text stays text', async () => {
 });
 test('iOS projects are complete for every kind of app', async () => { for (const b of ['An app called Calm with a focus timer, journal and habits', 'An app for a barber called Fade with booking', 'A sneaker shop app called Kick. Runner $99']) { const s = compose(b, { kind: 'app' }), f = await renderIOS(s, {}), v = await verifyIOS(f); assert.deepEqual(v.errors, [], b); const p = priceBuild(s).total; assert.ok(p >= 300 && p <= 1000); } });
 test('house examples price inside their bands', () => { for (const e of EXAMPLES) { const [lo, hi] = e.spec.motion ? [1800, 3000] : [300, 1000]; assert.ok(e.price >= lo && e.price <= hi, e.id); } });
+
+test('asking for a scroll film does not make it a photography business', () => { assert.equal(compose('Website for a barber called Fringe with booking and a scroll film', { kind: 'site', motion: true }).category, 'salon'); assert.equal(compose('A wedding film and photo business called Reel', { kind: 'site' }).category, 'photography'); });
+test('real objects, real photos and their credits ship with the site', () => {
+  const s = compose('A sneaker store called Kerb. Runner $120', { kind: 'store', motion: true }), f = renderSite(s, {});
+  for (const n of ['assets/models/studio.js', 'assets/models/shoe.js', 'assets/img/park.jpg', 'CREDITS.txt']) assert.ok(f.get(n)?.length > 100, n);
+  assert.match(String(f.get('CREDITS.txt')), /Shopify[\s\S]*CC BY 4\.0/); assert.ok(s.starter.some((x) => /stock photos/.test(x)));
+  assert.equal(normalizeSpec({ ...s, place: '/places/../../.env' }).place, ''); assert.equal(normalizeSpec({ ...s, place: '' }).place, '');
+});

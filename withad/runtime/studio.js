@@ -2,7 +2,16 @@
 // Renders at the screen's own pixels, up to 3840 wide, and steps resolution down while moving if
 // a device can't hold the frame rate; as soon as the scroll rests it draws one full-quality frame.
 import * as T from 'three';
-import { buildModel, explode, MODEL_NAMES } from './models.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { buildModel as drawn, explode, MODEL_NAMES as DRAWN } from './models.js';
+import { REAL, buildReal, bytes } from './real.js';
+const MODEL_NAMES = [...new Set([...REAL, ...DRAWN])];
+// Scanned objects load on demand; if one can't load, its drawn stand-in is used instead.
+const load = async (name, o) => { if (REAL.includes(name)) try { return await buildReal(name, o); } catch { /* use the drawn one */ } const g = drawn(DRAWN.includes(name) ? name : 'form', o); await dress(name, g); return g; };
+// Photographed cloth on the T-shirt and a real photo on the phone screen.
+const picture = async (f) => { const t = new T.Texture(await createImageBitmap(new Blob([await bytes(f)]), { imageOrientation: 'flipY' })); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
+async function dress(name, g) { try { if (name === 'tee') { const t = await picture('jersey'); g.traverse((o) => { if (o.isMesh && o.geometry.attributes.uv) { o.material.normalMap = t; o.material.normalScale.set(0.9, 0.9); o.material.sheen = 0.25; } }); } if (name === 'phone') { const t = await picture('photo'); t.colorSpace = T.SRGBColorSpace; g.traverse((o) => { if (o.userData.photo) o.material.map = t; }); } } catch { /* plain is fine */ } }
+let hdr; const studioLight = () => (hdr ||= bytes('studio').then((b) => { const d = new HDRLoader().parse(b), t = new T.DataTexture(d.data, d.width, d.height, T.RGBAFormat, d.type); t.mapping = T.EquirectangularReflectionMapping; t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.flipY = true; t.needsUpdate = true; return t; }).catch(() => null));
 
 let sharedEnv;
 function envScene() {
@@ -11,7 +20,7 @@ function envScene() {
   box(7, 4, 0, 7, 1, 7); box(2.2, 8, -7, 1, 2, 9); box(1.2, 8, 7, 1.5, 0, 6); box(6, 1, 0, 1, -8, 4); box(12, 12, 0, -7, 0, 0.5, '#cfcfcf');
   return s;
 }
-function envMap(r) { const p = new T.PMREMGenerator(r); const t = p.fromScene(envScene(), 0.03).texture; p.dispose(); return t; }
+async function envMap(r) { const h = await studioLight(), p = new T.PMREMGenerator(r), t = (h ? p.fromEquirectangular(h) : p.fromScene(envScene(), 0.03)).texture; p.dispose(); return t; }
 const lum = (c) => { const k = new T.Color(c); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (t) => t * t * (3 - 2 * t);
 
@@ -22,9 +31,9 @@ function makeRenderer(canvas, alpha = true) {
   const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'); r.userSoft = /swiftshader|llvmpipe|software|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; return r;
 }
-function stage(renderer, name, opts) {
-  const scene = new T.Scene(); scene.environment = envMap(renderer); scene.environmentIntensity = 0.82;
-  const g = buildModel(name, opts); const holder = new T.Group(); holder.add(g); scene.add(holder);
+function stage(renderer, g, opts) {
+  const scene = new T.Scene(); scene.environmentIntensity = 0.95;
+  const holder = new T.Group(); holder.add(g); scene.add(holder);
   const key = new T.DirectionalLight('#fff', 1.9); key.position.set(-1.7, 6, 2.6); key.castShadow = true;
   key.shadow.mapSize.setScalar(renderer.userSoft ? 512 : 2048); key.shadow.radius = 9; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 14 });
@@ -47,7 +56,11 @@ const SHOTS = {
 const SEQ = { 1: ['hero'], 2: ['hero', 'final'], 3: ['hero', 'open', 'final'], 4: ['hero', 'macro', 'open', 'final'], 5: ['hero', 'macro', 'open', 'low', 'final'], 6: ['hero', 'macro', 'open', 'low', 'over', 'final'] };
 
 export function createFilm(canvas, { model = 'form', color, accent, dark = false, chapters = 5, side = 0, maxWidth = 3840, idle = true, onFrame } = {}) {
-  const renderer = makeRenderer(canvas); const st = stage(renderer, model, { color, accent, dark });
+  const renderer = makeRenderer(canvas); const blank = new T.Group(); blank.userData = { parts: [], floor: -1 };
+  const st = stage(renderer, blank, { dark }); let dead = false, turn = 0;
+  const show = (g, env) => { if (dead) return; if (env) st.scene.environment = env; st.holder.remove(st.g); st.g = g; st.holder.add(g); st.floor.position.y = g.userData.floor - 0.03; canvas.style.opacity = 1; sharp = false; restAt = performance.now(); draw(performance.now()); kick(); };
+  const put = async (name, o, first) => { const n = ++turn; const [g, env] = await Promise.all([load(name, o), first ? envMap(renderer) : null]); if (first) st.scene.environment = env; if (n === turn) show(g); };
+  canvas.style.opacity = 0; canvas.style.transition ||= 'opacity .5s';
   const seq = (SEQ[clamp(chapters, 1, 6)]).map((k) => SHOTS[k]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let target = 0, p = 0, scale = 1, w = 0, h = 0, raf = 0, last = 0, slow = 0, fast = 0, running = false, visible = true, sharp = false, px = 0, py = 0, tx = 0, ty = 0, drag = 0, dragT = 0, t0 = performance.now();
@@ -56,7 +69,8 @@ export function createFilm(canvas, { model = 'form', color, accent, dark = false
   function pose(time) {
     const f = clamp(p) * (seq.length - 1), i = Math.min(seq.length - 2, Math.floor(f)), A = seq[Math.max(0, i)], Bs = seq[Math.max(0, i) + 1] || A, k = ease(clamp(f - Math.max(0, i)));
     const m = (n) => A[n] + (Bs[n] - A[n]) * k, portrait = clamp(1.15 - w / h, 0, 0.7);
-    const yaw = m('yaw') + tx * 0.18 + drag, pitch = clamp(m('pitch') + ty * 0.1, -0.02, 1.3), d = m('d') * (1 + portrait * (0.9 + 0.5 * m('ex')));
+    const whole = st.g.userData.parts.length < 2 ? m('ex') : 0;
+    const yaw = m('yaw') + tx * 0.18 + drag, pitch = clamp(m('pitch') + ty * 0.1, -0.02, 1.3), d = (m('d') - whole * 3.4) * (1 + portrait * (0.9 + 0.5 * (m('ex') - whole)));
     st.cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); st.cam.lookAt(0, 0, 0);
     const shift = (side * (1 - portrait * 1.4) - m('x')) * w * 0.5;
     st.cam.setViewOffset(w, h, -shift, (m('y') + (portrait ? 0.16 * portrait / 0.7 : 0)) * h * 0.5, w, h);
@@ -86,27 +100,30 @@ export function createFilm(canvas, { model = 'form', color, accent, dark = false
   const ro = new ResizeObserver(() => { resize(sharp ? 1 : scale); draw(performance.now()); kick(); }); ro.observe(canvas.parentElement);
   const move = (e) => { if (e.pointerType === 'touch') return; px = (e.clientX / innerWidth) * 2 - 1; py = (e.clientY / innerHeight) * 2 - 1; kick(); };
   if (!calm) addEventListener('pointermove', move, { passive: true });
-  resize(1); draw(performance.now());
+  resize(1); const ready = put(model, { color, accent }, true);
   return {
+    ready,
     set(v) { target = clamp(v); restAt = performance.now(); kick(); },
     rotate(v) { dragT += v; restAt = performance.now(); kick(); },
-    swap(name, o) { const n = buildModel(name, o); st.holder.remove(st.g); st.g = n; st.holder.add(n); st.floor.position.y = n.userData.floor - 0.03; restAt = performance.now(); kick(); draw(performance.now()); },
+    swap: (name, o) => put(name, o),
     size: () => [canvas.width, canvas.height],
-    destroy() { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); removeEventListener('pointermove', move); renderer.dispose(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); removeEventListener('pointermove', move); renderer.dispose(); },
   };
 }
 
 // One hidden renderer draws every product still on the page, then copies into plain 2D canvases,
 // so a shop with 40 products still uses a single WebGL context.
 let still;
-export function renderStill(canvas, { model, color, accent, yaw = 0, zoom = 1, size }) {
+export async function renderStill(canvas, { model, color, accent, yaw = 0, zoom = 1, size }) {
   if (!still) { const c = document.createElement('canvas'); still = makeRenderer(c); still.shadowMap.autoUpdate = true; sharedEnv = envMap(still); }
+  const env = await sharedEnv, g = await load(model, { color, accent });
   const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(size || Math.max(1, r.width) * dpr), H = Math.round(size || Math.max(1, r.height) * dpr);
   still.setPixelRatio(1); still.setSize(W, H, false);
-  const st = stage.call(null, still, model, { color, accent }); st.scene.environment?.dispose?.(); st.scene.environment = sharedEnv; st.scene.environmentIntensity = 0.82;
+  const st = stage(still, g, {}); st.scene.environment = env;
   st.cam.aspect = W / H; const d = 6.1 / zoom * (W < H ? 1 + (H / W - 1) * 0.55 : 1); st.cam.position.set(Math.sin(yaw) * d, 0.9, Math.cos(yaw) * d); st.cam.lookAt(0, -0.02, 0); st.cam.updateProjectionMatrix();
   still.render(st.scene, st.cam); canvas.width = W; canvas.height = H; canvas.getContext('2d').drawImage(still.domElement, 0, 0);
-  st.scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); st.key.shadow.map?.dispose();
+  if (!g.userData.shared) st.scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); st.key.shadow.map?.dispose();
 }
+export const preload = (names) => names.forEach((n) => REAL.includes(n) && bytes(n).catch(() => {}));
 export const hasWebGL = () => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; } };
 export { MODEL_NAMES, lum };

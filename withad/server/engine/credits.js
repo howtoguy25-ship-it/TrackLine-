@@ -1,0 +1,8 @@
+// Credit lines that travel with every build using a scanned object. CC BY 4.0 needs them kept.
+const PH = (n) => [n, 'Poly Haven', 'https://polyhaven.com/a/' + n, 'CC0 1.0'], ABO = (n) => [n, 'Amazon.com, Amazon Berkeley Objects dataset', 'https://amazon-berkeley-objects.s3.amazonaws.com/index.html', 'CC BY 4.0'], KH = 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/';
+export const SOURCES = {
+  watch: ['Chronograph Watch', 'Eric Chadwick, Darmstadt Graphics Group GmbH', KH + 'ChronographWatch', 'CC BY 4.0'], shoe: ['Materials Variants Shoe', 'Shopify', KH + 'MaterialsVariantsShoe', 'CC BY 4.0'],
+  jar: ABO('Stoneware canister B07MF1NJ7Q'), dumbbell: ABO('Hex dumbbell B074DYLY5V'), book: ABO('Notebook B01DN8TCEU'),
+  candle: PH('wooden_candlestick'), cup: PH('tea_set_01'), speaker: PH('boombox'), lamp: PH('desk_lamp_arm_01'), chair: PH('mid_century_lounge_chair'), bag: PH('vintage_suitcase'), plant: PH('potted_plant_04'), camera: PH('Camera_01'), barber: PH('BarberShopChair_01'), toolbox: PH('metal_toolbox'), bust: PH('marble_bust_01'), croissant: PH('croissant'), cake: PH('strawberry_chocolate_cake'), burger: PH('hamburger_buns'),
+};
+export const creditsFor = (models, photos) => `CREDITS\n\n${[...new Set(models)].filter((m) => SOURCES[m]).map((m) => { const [n, by, url, lic] = SOURCES[m]; return `3D object "${n}" by ${by}\n${url}\nLicence: ${lic}${lic.includes('BY') ? ' https://creativecommons.org/licenses/by/4.0/' : ''}\nChanged: resized, separated into parts, some colours and logos altered.\n`; }).join('\n')}${photos ? '\nStarter photographs: Poly Haven, https://polyhaven.com, CC0 1.0. Cropped.\n' : ''}\nStudio light: Poly Haven studio_small_09, CC0 1.0.\nKeep this file with the site: the CC BY items require it.\n`;

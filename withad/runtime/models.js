@@ -205,6 +205,7 @@ B.phone = (m, g) => {
   a(slab(0.34, 0.3, 0.006, 0.05, 0.002), m.white, [-0.19, 0.12, 0.06], [0, 0, 1.12]);
   a(slab(0.34, 0.3, 0.006, 0.05, 0.002), m.main, [0.19, 0.12, 0.06], [0, 0, 1.18]);
   a(slab(0.72, 0.62, 0.006, 0.06, 0.002), m.white, [0, -0.42, 0.06], [0, 0, 1.24]);
+  a(new T.PlaneGeometry(0.72, 0.62), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 }), [0, -0.42, 0.066], [0, 0, 1.24]).userData.photo = true;
   a(slab(0.24, 0.06, 0.006, 0.028, 0.002), m.dark, [0, 0.86, 0.06], [0, 0, 1.0]);
   a(slab(0.92, 1.92, 0.012, 0.13, 0.004), m.glass, [0, 0, 0.07], [0, 0, 1.5]).renderOrder = 5;
   g.rotation.set(-0.1, -0.5, 0.05);
@@ -344,10 +345,9 @@ B.tee = (m, g) => {
   const a = kit(g), s = new T.Shape();
   s.moveTo(-0.52, -0.92); s.lineTo(0.52, -0.92); s.quadraticCurveTo(0.5, -0.2, 0.54, 0.3); s.lineTo(0.82, 0.1); s.lineTo(1.04, 0.42); s.lineTo(0.62, 0.78);
   s.quadraticCurveTo(0.46, 0.88, 0.25, 0.9); s.quadraticCurveTo(0, 0.62, -0.25, 0.9); s.quadraticCurveTo(-0.46, 0.88, -0.62, 0.78); s.lineTo(-1.04, 0.42); s.lineTo(-0.82, 0.1); s.lineTo(-0.54, 0.3); s.quadraticCurveTo(-0.5, -0.2, -0.52, -0.92);
-  const soft = (d) => { const q = dense(extrude(s, d, 0.05)), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, p.getZ(i) * (1.7 - x * x * 1.3) + Math.sin(x * 9 + y * 3) * 0.018 + Math.sin(y * 11 - x * 4) * 0.012); } q.computeVertexNormals(); return q; };
+  const soft = (d) => { const q = dense(extrude(s, d, 0.05)), p = q.attributes.position, uv = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); uv.push(x * 2.2, y * 2.2); p.setZ(i, p.getZ(i) * (1.7 - x * x * 1.3) + Math.sin(x * 9 + y * 3) * 0.018 + Math.sin(y * 11 - x * 4) * 0.012); } q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.computeVertexNormals(); return q; };
   a(soft(0.09), m.fabric, [0, 0, 0.0], [0, 0, 0.0]);
   a(tor(0.27, 0.028, 12, 60, Math.PI), m.fabric, [0, 0.88, 0.11], [0, 0.16, 0.5], [0.2, 0, Math.PI]);
-  a(slab(0.24, 0.24, 0.012, 0.03, 0.004), m.accent, [0.24, 0.36, 0.165], [0.06, 0.04, 0.55]);
   g.rotation.set(0, -0.4, 0);
 };
 
