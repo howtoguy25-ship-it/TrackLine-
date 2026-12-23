@@ -1,0 +1,81 @@
+name: Put WithAd online
+
+# Needs one repository secret to do anything: FLY_API_TOKEN. Setup steps are in withad/README.md.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/amazing-wozniak-po3rr1]
+    paths: ['withad/**', '.github/workflows/withad-deploy.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: withad-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: withad } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: withad/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: withad } }
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: ${{ vars.WITHAD_APP || 'aiandcodewithad' }}
+      ORG: ${{ vars.WITHAD_FLY_ORG || 'personal' }}
+      URL: ${{ vars.WITHAD_URL }}
+      OWNER_EMAIL: ${{ secrets.WITHAD_OWNER_EMAIL }}
+      OWNER_PASSWORD: ${{ secrets.WITHAD_OWNER_PASSWORD }}
+      ANTHROPIC_API_KEY: ${{ secrets.WITHAD_AI_KEY }}
+      STRIPE_SECRET_KEY: ${{ secrets.WITHAD_STRIPE_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.WITHAD_STRIPE_WEBHOOK_SECRET }}
+      RESEND_API_KEY: ${{ secrets.WITHAD_RESEND_KEY }}
+      MAIL_FROM: ${{ vars.WITHAD_MAIL_FROM }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Fly token is there
+        id: ready
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "Tests passed. Not deployed: add the FLY_API_TOKEN secret, then re-run this job." >> "$GITHUB_STEP_SUMMARY"
+          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.ready.outputs.go
+        uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Create the app and its disk the first time
+        if: steps.ready.outputs.go
+        run: |
+          flyctl status --app "$APP" >/dev/null 2>&1 || flyctl apps create "$APP" --org "$ORG"
+          if [ "$(flyctl volumes list --app "$APP" --json | jq length)" = "0" ]; then
+            flyctl volumes create withad_data --app "$APP" --region syd --size 3 --yes
+          fi
+      - name: Pass the settings on
+        if: steps.ready.outputs.go
+        run: |
+          have=$(flyctl secrets list --app "$APP" --json | jq -r '.[] | (.name // .Name)')
+          {
+            echo "APP_URL=${URL:-https://$APP.fly.dev}"
+            # Made once and never replaced: it locks shop owners' payment keys.
+            grep -qx ENCRYPTION_KEY <<<"$have" || echo "ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            for k in OWNER_EMAIL OWNER_PASSWORD ANTHROPIC_API_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_API_KEY MAIL_FROM; do
+              if [ -n "${!k}" ]; then printf '%s=%s\n' "$k" "${!k}"; fi
+            done
+          } | flyctl secrets import --stage --app "$APP"
+      - name: Build and deploy
+        if: steps.ready.outputs.go
+        run: flyctl deploy --app "$APP" --local-only --ha=false
+      - name: Check it answers
+        if: steps.ready.outputs.go
+        run: |
+          curl -fsS --retry 10 --retry-delay 5 --retry-all-errors "https://$APP.fly.dev/healthz"
+          echo "WithAd is live: ${URL:-https://$APP.fly.dev}" >> "$GITHUB_STEP_SUMMARY"

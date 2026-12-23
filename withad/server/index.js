@@ -50,7 +50,7 @@ if (SITES) app.use((q, r, n) => { const h = (q.hostname || '').toLowerCase(); if
 app.post('/api/stripe/webhook', express.raw({ type: '*/*', limit: '1mb' }), (q, r) => { const s = P.stripe(); if (!s || !process.env.STRIPE_WEBHOOK_SECRET) return r.status(503).end(); let e; try { e = s.webhooks.constructEvent(q.body, q.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET); } catch { return r.status(400).end(); } P.onEvent(e); r.json({ received: true }); });
 
 /* ---------- static ---------- */
-const fonts = { 'archivo.woff2': '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2', 'mono.woff2': '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2' };
+const fonts = { 'inter.woff2': '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'mono.woff2': '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2' };
 app.get('/fonts/:f', (q, r) => { const f = fonts[q.params.f]; f ? r.set('cache-control', 'public, max-age=31536000, immutable').sendFile(path.join(ROOT, 'node_modules', f)) : r.status(404).end(); });
 const st = (d, age = PROD ? '1h' : 0) => express.static(path.join(ROOT, d), { maxAge: age, index: false });
 app.use('/static', st('dist/client'), st('dist/runtime'), st('client/public')); app.use('/models', st('assets/models', '1d')); app.use('/app-preview', st('dist/app-preview', '1d'));

@@ -18,11 +18,19 @@ Open http://localhost:4000. `npm test` runs every check with stand-ins for payme
 
 ## Put it online
 
-1. Use a host that runs a server and has a persistent disk. `Dockerfile` works anywhere; `render.yaml` sets it up on Render. A static host will not work.
-2. Fill in the settings listed in `.env.example`. `APP_URL` must be your real https address.
-3. In Stripe, add a webhook to `https://your-domain/api/stripe/webhook` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`. Turn on the Customer Portal so people can cancel hosting.
-4. Buy a build yourself with a test key and card 4242 4242 4242 4242. Then switch to the live key.
-5. Log in as the owner. `/admin` shows members, sales, and which services are switched on.
+It runs on [Fly.io](https://fly.io/pricing): one small machine with a permanent disk. GitHub does the deploying, so nothing is installed on your phone or computer.
+
+1. Make a Fly.io account and add a card. In the Fly dashboard, open Tokens and create an organization token.
+2. In this GitHub repository: Settings > Secrets and variables > Actions > New repository secret. Add:
+   - `FLY_API_TOKEN`: the token
+   - `WITHAD_OWNER_EMAIL` and `WITHAD_OWNER_PASSWORD`: your login (12+ characters)
+3. Actions > Put WithAd online > latest run > Re-run all jobs. It goes live at `https://aiandcodewithad.fly.dev`. If that name is taken, add a repository variable `WITHAD_APP` with another one.
+4. When you have them, add these secrets and re-run: `WITHAD_AI_KEY` (writes better builds), `WITHAD_STRIPE_KEY` and `WITHAD_STRIPE_WEBHOOK_SECRET` (taking payments), `WITHAD_RESEND_KEY` plus the variable `WITHAD_MAIL_FROM` (emails).
+5. In Stripe, add a webhook to `https://your-address/api/stripe/webhook` with: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`. Turn on the Customer Portal so people can cancel hosting.
+6. Start with a Stripe test key and card 4242 4242 4242 4242. Switch to the live key after a test purchase works.
+7. Your own domain, later: add it under Certificates in the Fly dashboard, then set the variable `WITHAD_URL` to it and re-run.
+
+`/admin` shows members, sales and which services are switched on. The `Dockerfile` also runs on any other server with a disk; the settings are in `.env.example`.
 
 Run one copy of the server. Its database is a single file in `DATA_DIR`; back that folder up.
 
