@@ -9,5 +9,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "web", "admin", "modules/**/android", "modules/**/ios", "legacy", "withad"]
+  "exclude": ["node_modules", "web", "admin", "modules/**/android", "modules/**/ios", "legacy"]
 }

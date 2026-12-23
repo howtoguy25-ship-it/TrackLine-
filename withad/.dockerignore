@@ -1,6 +1,0 @@
-node_modules
-ios-template/node_modules
-ios-template/dist
-dist
-data
-.env
