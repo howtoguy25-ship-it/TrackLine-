@@ -21,3 +21,11 @@
 Tests:       21 skipped, 18 passed, 39 total
 
 Rules tests (firestore.rules.test.js incl. presenceVisibility): passed in the combined run; that run's only 2 failures were the persona-voice tests, which expect no ElevenLabs key and fail because this machine's local functions secrets file has one (unrelated to presence).
+
+# Production check after deploy (run a55e935 deploy job: success), temporary guest, nothing published
+guest sign-in 200
+Ghost mode update -> 200 {"outcome":"hidden"}
+stale "visible" update sent before the switch -> 200 {"outcome":"hidden"}
+Friends only update -> 200 {"outcome":"hidden"}
+clearPresence -> 200 {"outcome":"success"}
+temporary guest deleted 200

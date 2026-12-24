@@ -20,7 +20,7 @@ Nothing has been submitted for review.
 | 2 | **Live legal pages** | ✅ Privacy policy (deletion is in the app, provider + ABN) and terms (provider + ABN) fixed and merged to `main`. ⛔ Not published: the **Deploy web app** workflow's first-ever run failed: its 6 `WEB_*` secrets were never added, and this environment can't set Actions secrets. | Add `WEB_FIREBASE_API_KEY`, `WEB_FIREBASE_AUTH_DOMAIN`, `WEB_FIREBASE_APP_ID`, `WEB_FIREBASE_STORAGE_BUCKET`, `WEB_FIREBASE_MESSAGING_SENDER_ID`, `WEB_GOOGLE_MAPS_API_KEY` (Firebase console › Project settings › Your apps › Web app; browser-restricted Maps key), then run **Actions › Deploy web app**. Check `…web.app/terms.html` shows the terms. |
 | 2b | **tracklinemaps.com is down** (new) | Found: `www.tracklinemaps.com` is a **suspended Render service** (503, `x-render-routing: suspend`). Share drive, live ETA and Invite-a-friend links all point there, so recipients see "This service has been suspended". The Firebase web app already serves `/drive` and `/live/<id>`. | Re-point the domain (Cloudflare DNS) to Firebase Hosting (Firebase console › Hosting › Add custom domain), or reinstate the Render service. |
 | 3 | **App Store Connect** | ✅ Pushed with EAS Metadata to version **1.3.0**: name *TrackLine: Drive & Road Alerts*, subtitle, keywords, promotional text, description, What's New, privacy + support URLs (Firebase Hosting, since the domain is down), categories Navigation / Travel, copyright *2026 TrackLine Maps*. | **Age rating**: Apple's new `socialMedia` question isn't supported by eas-cli 28.2.0, so the declaration didn't save; answer it in ASC (User-generated content: Yes; Messaging: No; Ads: No → expect 13+). **App Privacy**: no Apple API; enter from `docs/release/app-privacy.md`. **App Review contact** (name, email, phone) + paste the review notes from `store-listing.md`. Check the name was accepted (the old one was a placeholder, "TrackLine (efdbe5)"). |
-| 4 | **The drive** | ✅ Everything a simulator can do: the recorded drive (`docs/release/drive/`), which also caught two bugs (fixed). The simulator can't move, lock or receive push, and can't sign in with a real Apple ID. | One drive with `docs/release/phone-checklist.md` on TestFlight build 239: locked-screen guidance, passenger prompt, push open / background / closed, Sign in with Apple then delete. |
+| 4 | **The drive** | ✅ Everything a simulator can do: the recorded drive (`docs/release/drive/`), which also caught two bugs (fixed). The simulator can't move, lock or receive push, and can't sign in with a real Apple ID. | One drive with `docs/release/phone-checklist.md` on TestFlight build 243: locked-screen guidance, passenger prompt, push open / background / closed, Sign in with Apple then delete. |
 | 5 | **Screenshots** | ✅ Final run from `main` (`5d98c34`): iPhone SE all 33 (light / dark / largest text), the drive, iPad Air 11" portrait (card layout), plus full-size 6.9" store candidates (`docs/release-screens/store/iphone-6.9/`). ⚠️ Pro Max, iPad Pro 13" and iPad mini stopped after 6 screens on Maestro problems (keyboard dismiss, driver timeout), not app errors; iPad landscape beyond home can't be driven by Maestro. | Upload the 6.9" set; take the **13" iPad** set (2064 × 2752) on an iPad, or ask me to re-run the iPad Pro job alone. |
 
 **Optional, not blocking:** AdMob IDs + UMP messages + `app-ads.txt` if you want ads at launch
@@ -72,6 +72,13 @@ FuelCheck keys on the server (those features stay hidden until then); Sentry sou
 11. **First-launch safety notice** and the **passenger check** for typing/reporting while moving.
 12. Smaller: two different background-location permission texts (unified); attributions out of
     date; "Leave later" cut off on the SE at the largest text.
+13. **Ghost mode** (24 Dec): "Friends only" showed you to everyone (no friends list exists) —
+    removed, a saved one becomes Ghost mode; the server didn't know your choice, so an update in
+    flight when you switched to Ghost mode could show you again — the server now keeps your
+    newest choice and refuses to publish anyone not "Visible to everyone"; "Visible" only worked
+    on a route — now on any drive; auto-ghost flipped you back after every trip with no way to
+    stop it — new toggle *Back to Ghost mode automatically*. Deployed and checked live in
+    production (`evidence/ghost-mode-emulator.txt`), `__tests__/presence/ghostMode.test.ts`.
 
 ## Known gaps (honest)
 
@@ -92,6 +99,11 @@ FuelCheck keys on the server (those features stay hidden until then); Sentry sou
 - **Live Traffic NSW, FuelCheck, live transit:** code ready, hidden until keys are on the server.
 - **OpenStreetMap (Overpass)**: main server unreachable from my sandbox, backup mirror broken on
   the day — needs the phone check.
+- **Expo account is on the Free plan** (24 Dec): EAS refuses the "large" build machine (builds
+  now use "medium") and refuses Maestro simulator runs, so no new simulator recording of the
+  Ghost mode screens could be made. The flow is ready: `.eas/workflows/proof-ghost.yml`.
+- **Apple Distribution certificate** expired 12 Dec 2026; a new one (valid to 24 Dec 2027) was
+  created with the App Store Connect key and stored in EAS for the app and its widget.
 
 ## Performance (iPhone 16 Pro Max simulator, real data)
 
@@ -103,10 +115,11 @@ differ; nothing here is slow enough to flag.
 
 | | |
 |---|---|
-| Version | **1.3.0 (build 239)** |
-| Commit | **`5d98c34`** on `main` (Merge PR #2) |
-| EAS build | `345c5fe4-1756-4556-8629-b741401c01ab` — finished 8 Dec 2026, 9:48 pm UTC |
-| TestFlight | Uploaded to App Store Connect (EAS submission `ae76ddc0…`, status FINISHED, no error). TestFlight only. |
+| Version | **1.3.0 (build 243)** — the build to test (Ghost mode fixes) |
+| Commit | **`a474721`** on `claude/go-session-0d5bup` (main + the Ghost mode fixes; not merged to main yet) |
+| EAS build | `af0f2064-3ab7-4673-aebc-4f8d183926ae` — finished 24 Dec 2026 |
+| TestFlight | Uploaded (EAS submission `ee7d8c3f…`, FINISHED); Apple processing **VALID**, internal testing. TestFlight only. |
 | App Store review | **Not submitted.** |
+| Previous | 1.3.0 (239), `5d98c34` on `main`, 8 Dec — processed, installed once from TestFlight. |
 
-Settings › About on this build shows `v1.3.0 (239) · 5d98c34`.
+Settings › About on this build shows `v1.3.0 (243) · a474721`.
