@@ -35,7 +35,6 @@ export type ChoiceListId =
 
 export const VISIBILITY_OPTIONS: { key: VisibilityMode; label: string; hint: string }[] = [
   { key: "everyone", label: "Visible to everyone", hint: "Drivers nearby see your Tracky while you drive" },
-  { key: "friendsOnly", label: "Friends only", hint: "Only drivers you've added as friends see you" },
   { key: "ghost", label: "Ghost mode", hint: "Nobody sees you. You can still see and report alerts" },
 ];
 

@@ -22,6 +22,7 @@ import { geohashCellAndNeighbours, viewportGeohashPrecision } from "@/utils/geo"
 import type { TrackyMoodKey } from "@/components/trackys/moods";
 import type { TrackyCustomization } from "@/components/trackys/customization";
 import type { PathPoint } from "@/services/presencePlayback";
+import type { VisibilityChoice } from "@/services/presenceRules";
 
 // Real, explicit request (Ghost mode + visibility control, Part 3 client) -- the client half of
 // the presence system. The server (firebase/functions/index.js's updatePresence/clearPresence,
@@ -205,37 +206,33 @@ export interface PresenceSample {
 export interface UpdatePresenceResult {
   // "buffering" is the real, expected first-minute state: the server is holding this driver's
   // points back behind its 60s privacy delay and has nothing old enough to publish yet.
-  outcome: "success" | "buffering" | "not_driving" | "suppressed_near_sensitive_location";
+  // "hidden": the server's newest saved choice for this driver is Ghost mode.
+  outcome: "success" | "buffering" | "not_driving" | "suppressed_near_sensitive_location" | "hidden";
 }
 
-const updatePresenceCallable = httpsCallable<
-  {
-    samples: PresenceSample[];
-    speedKmh: number;
-    mood: TrackyMoodKey;
-    look?: TrackyCustomization;
-    allowName: boolean;
-    tripContext?: { sourceLat?: number; sourceLng?: number; destLat?: number; destLng?: number };
-  },
-  UpdatePresenceResult
->(functions, "updatePresence");
+export { PRESENCE_MIN_SPEED_KMH, isShownToOthers, shouldSendPresence, type VisibilityChoice } from "@/services/presenceRules";
 
-export async function callUpdatePresence(args: {
+interface UpdatePresenceArgs extends VisibilityChoice {
   samples: PresenceSample[];
   speedKmh: number;
   mood: TrackyMoodKey;
   look?: TrackyCustomization;
   allowName: boolean;
   tripContext?: { sourceLat?: number; sourceLng?: number; destLat?: number; destLng?: number };
-}): Promise<UpdatePresenceResult> {
+}
+
+const updatePresenceCallable = httpsCallable<UpdatePresenceArgs, UpdatePresenceResult>(functions, "updatePresence", { timeout: 20000 });
+
+export async function callUpdatePresence(args: UpdatePresenceArgs): Promise<UpdatePresenceResult> {
   const res = await updatePresenceCallable(args);
   return res.data;
 }
 
-const clearPresenceCallable = httpsCallable<Record<string, never>, { outcome: "success" }>(functions, "clearPresence");
+const clearPresenceCallable = httpsCallable<Partial<VisibilityChoice>, { outcome: "success" }>(functions, "clearPresence", { timeout: 20000 });
 
-export async function callClearPresence(): Promise<void> {
-  await clearPresenceCallable({}).catch(() => {});
+/** Takes the driver off other drivers' maps now; with a choice, the server keeps it too. */
+export async function callClearPresence(choice?: VisibilityChoice): Promise<void> {
+  await clearPresenceCallable(choice ?? {}).catch(() => {});
 }
 
 // Real, explicit request -- "[Wave 👋] rate-limited 1/10min/blockable." Server-enforced (see

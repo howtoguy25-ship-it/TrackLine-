@@ -11,6 +11,7 @@ const AUTO_GHOST_BACKGROUND_MS = 30 * 60 * 1000;
 // auto-clears it). A ref (not AsyncStorage) is enough for the background timer -- MapScreen,
 // this hook's one real call site, stays mounted for the app's whole lifetime as the root screen
 // of the stack, so a cold relaunch after being force-quit is a fresh background duration anyway.
+// Settings › Who can see you › "Back to Ghost mode automatically" turns both triggers off.
 export function useAutoGhostMode() {
   const { settings, updateSettings, loaded } = useSettings();
   const backgroundedAtRef = useRef<number | null>(null);
@@ -26,18 +27,18 @@ export function useAutoGhostMode() {
       backgroundedAtRef.current = null;
       if (!backgroundedAt || !loaded) return;
       if (Date.now() - backgroundedAt < AUTO_GHOST_BACKGROUND_MS) return;
-      if (settings.visibility !== "ghost") updateSettings({ visibility: "ghost" });
+      if (settings.autoGhost && settings.visibility !== "ghost") updateSettings({ visibility: "ghost" });
     });
     return () => subscription.remove();
-  }, [loaded, settings.visibility, updateSettings]);
+  }, [loaded, settings.autoGhost, settings.visibility, updateSettings]);
 }
 
 // Real, explicit request -- the other auto-ghost trigger, "on arrival". Called directly from
 // MapScreen's own exitNavigation (the real, single place a trip ends, whether via the manual
 // Exit button or any future automatic arrival detection) rather than duplicating that logic here.
 export function autoGhostOnArrival(
-  currentVisibility: VisibilityMode,
+  current: { visibility: VisibilityMode; autoGhost: boolean },
   updateSettings: (patch: { visibility: VisibilityMode }) => void
 ) {
-  if (currentVisibility !== "ghost") updateSettings({ visibility: "ghost" });
+  if (current.autoGhost && current.visibility !== "ghost") updateSettings({ visibility: "ghost" });
 }

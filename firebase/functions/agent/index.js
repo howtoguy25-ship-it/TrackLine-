@@ -27,7 +27,7 @@ function tilesAround(lat, lng) {
   return out;
 }
 
-const roadItem = (id, d) => ({ id, source: "road", kind: d.kind, lat: d.lat, lng: d.lng, postedKmh: d.postedKmh ?? null, shownKmh: d.shownKmh ?? null, speed: d.speed ?? null, unit: d.unit ?? null, windows: d.windows ?? null, reason: d.reason ?? null, reportedBy: d.reportedBy, confirmCount: d.confirmCount || 0, status: d.status, createdAtMs: ms(d.createdAt) || Date.now() });
+const roadItem = (id, d, nowMs = Date.now()) => ({ id, source: "road", kind: d.kind, lat: d.lat, lng: d.lng, postedKmh: d.postedKmh ?? null, shownKmh: d.shownKmh ?? null, speed: d.speed ?? null, unit: d.unit ?? null, windows: d.windows ?? null, reason: d.reason ?? null, reportedBy: d.reportedBy, confirmCount: d.confirmCount || 0, status: d.status, createdAtMs: ms(d.createdAt) || nowMs });
 
 function agentStore(db, { FieldValue }) {
   const itemRef = (id) => db.collection(ITEMS).doc(id);
@@ -106,7 +106,8 @@ function agentStore(db, { FieldValue }) {
 
 /** Triage + route + act for one new road report. Exported for the emulator tests. */
 async function handleRoadReport({ store, reportId, data, ai, nowMs }) {
-  const item = roadItem(reportId, data);
+  // A report not yet stamped by the server is "now" -- the pipeline's clock, not the wall clock.
+  const item = roadItem(reportId, data, nowMs);
   const id = `road_${reportId}`;
   const enabled = await store.enabled();
   const recent = await store.recentRoad(item);

@@ -107,6 +107,15 @@ describe("presencePending/{uid} (the server-side privacy-delay buffer)", () => {
   });
 });
 
+describe("presenceVisibility/{uid} (the server's copy of each driver's Ghost mode choice)", () => {
+  test("no client can read or write it, not even its own driver", async () => {
+    const self = testEnv.authenticatedContext("driver-a").firestore();
+    await assertFails(getDoc(doc(self, "presenceVisibility/driver-a")));
+    await assertFails(setDoc(doc(self, "presenceVisibility/driver-a"), { mode: "everyone", setAt: 1 }));
+    await assertFails(getDocs(collection(testEnv.authenticatedContext("driver-b").firestore(), "presenceVisibility")));
+  });
+});
+
 describe("blocks/{uid}", () => {
   test("a driver CAN write their own block list", async () => {
     const self = testEnv.authenticatedContext("driver-a").firestore();

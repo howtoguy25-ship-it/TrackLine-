@@ -121,7 +121,7 @@ export function categorySummary(
     case "account":
       return ctx.isGuest ? "Guest. Create an account to keep your data" : ctx.signedInEmail ?? "Signed in";
     case "privacy":
-      return s.visibility === "ghost" ? "Ghost mode on" : s.visibility === "friendsOnly" ? "Friends only" : "Visible to everyone";
+      return s.visibility === "everyone" ? "Visible to everyone" : "Ghost mode on";
     case "mapDisplay": {
       const theme = MAP_THEME_LABELS[s.mapTheme] ?? s.mapTheme;
       return `TrackLine ${theme} · ${VIEW_SHORT[s.defaultMapViewStyle] ?? ""}`.trim();

@@ -45,7 +45,8 @@
 | `appearance` | Settings and full screens: light / dark / automatic | ✅ behaviour | ✅ | ✅ |
 | `distanceUnit` | Kilometres or miles everywhere | ✅ behaviour | ✅ | ✅ |
 | `preferredFuelType` | Fuel type for nearby prices | ✅ wiring | ✅ | ✅ |
-| `visibility` | Ghost mode / friends / everyone | ✅ wiring | ✅ | ✅ |
+| `visibility` | Ghost mode hides you from every other driver; Visible shows your Tracky while driving | ✅ behaviour | ✅ | ✅ |
+| `autoGhost` | On: back to Ghost mode after each trip and 30 min away. Off: stays as set | ✅ behaviour | ✅ | ✅ |
 | `showNameOnReports` | Your name on reports you file (or anonymous) | ✅ wiring | ✅ | ✅ |
 | `showTrackysOnMap` | Other drivers' Trackys on the map (and dashboard targeting) | ✅ behaviour | ✅ | ✅ |
 | `reportPrefs` | Per-item Show on map / Alert me toggles | ✅ behaviour | ✅ | ✅ |
@@ -61,4 +62,4 @@
 | `notifyTraffic` | Traffic advisories | ✅ behaviour | ✅ | ✅ |
 | `voice` | Sound & voice (on, volume, voice, language) synced to your other phones | ✅ wiring | ✅ | ✅ |
 
-60 of 60 settings pass all three. Evidence: __tests__/release/everySetting.test.tsx.
+61 of 61 settings pass all three. Evidence: __tests__/release/everySetting.test.tsx.

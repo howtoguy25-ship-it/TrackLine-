@@ -191,6 +191,8 @@ export interface AppSettings {
   // in to being shown either) per the explicit "default for new users: GHOST MODE -- opt-in to
   // be visible" requirement -- see VisibilitySheet.tsx/SettingsScreen.tsx's own Privacy section.
   visibility: VisibilityMode;
+  /** Settings › Who can see you: go back to Ghost mode after each trip and after 30 min away. */
+  autoGhost: boolean;
   // Real, explicit request -- when a report (alert) is attributed to this driver's presence
   // card, whether their real display name is shown instead of "A Tracky". Off by default --
   // reporting itself never requires giving up anonymity.
@@ -281,6 +283,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   distanceUnit: "km",
   preferredFuelType: "91",
   visibility: "ghost",
+  autoGhost: true,
   showNameOnReports: false,
   showTrackysOnMap: true,
   reportPrefs: {},
@@ -314,6 +317,9 @@ export async function loadSettings(): Promise<AppSettings> {
     if (RETIRED_NAV_CARD_THEME_KEYS.has(parsed.navCardTheme)) {
       delete parsed.navCardTheme;
     }
+    // "Friends only" is no longer offered: there is no friends list, and choosing it used to
+    // show the driver to everyone. Anyone who picked it is hidden (Ghost mode) instead.
+    if (parsed.visibility === "friendsOnly") parsed.visibility = "ghost";
     const migrated = migrateStoredSettings(
       { ...DEFAULT_SETTINGS, ...parsed, routeAvoid: normalizeRouteAvoid(parsed.routeAvoid) },
       parsed.settingsVersion

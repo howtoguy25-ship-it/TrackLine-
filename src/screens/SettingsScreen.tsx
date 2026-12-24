@@ -569,6 +569,13 @@ export function SettingsScreen() {
             testID={`visibility-${o.key}`}
           />
         ))}
+        <SettingsRow
+          icon="eye-off"
+          meaning="privacy"
+          title="Back to Ghost mode automatically"
+          subtitle={settings.autoGhost ? "After each trip, and after 30 min away from the app" : "Stays as you set it"}
+          toggle={{ value: settings.autoGhost, onValueChange: (v: boolean) => updateSettings({ autoGhost: v }), testID: "settings-auto-ghost" }}
+        />
       </Section>
 
       {/* Ads production setup: only when this build shows ads (env.ads.bannerMode isn't "off"). */}

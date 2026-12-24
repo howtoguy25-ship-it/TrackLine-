@@ -1,0 +1,23 @@
+# Ghost mode server tests (Firebase emulators: auth + firestore + functions), 2026-12-24
+
+    ✓ rejects an unauthenticated call (541 ms)
+    ✓ rejects a batch with fewer than 2 samples (30 ms)
+    ✓ withdraws presence AND the pending buffer, and returns not_driving, below 15km/h (483 ms)
+    ✓ PRIVACY DELAY: fresh samples are buffered privately and NOT published (59 ms)
+    ✓ PRIVACY DELAY: only points at least 60s old are ever published (110 ms)
+    ✓ a second call a moment later extends the published path instead of replacing it (234 ms)
+    ✓ an unknown mood key is replaced with 'happy' (74 ms)
+    ✓ a custom Tracky look is whitelisted field by field before other drivers can see it (91 ms)
+    ✓ a look with an invalid core field is dropped entirely (62 ms)
+    ✓ suppresses presence (and withdraws doc + pending buffer) within 400m of the trip destination (55 ms)
+    ✓ points that passed through an exclusion zone earlier in the batch are never published (81 ms)
+    ✓ a driver in Ghost mode is never published, and any old position is withdrawn (67 ms)
+    ✓ Friends only hides the driver too (there is no friends list, so nobody may see them) (57 ms)
+    ✓ Visible to everyone is published (73 ms)
+    ✓ an update sent BEFORE switching to Ghost mode that arrives AFTER it can't put the driver back (682 ms)
+    ✓ switching back to visible later shows the driver again (57 ms)
+    ✓ rejects an unauthenticated call (4 ms)
+    ✓ deletes the caller's own presence doc and private pending buffer (29 ms)
+Tests:       21 skipped, 18 passed, 39 total
+
+Rules tests (firestore.rules.test.js incl. presenceVisibility): passed in the combined run; that run's only 2 failures were the persona-voice tests, which expect no ElevenLabs key and fail because this machine's local functions secrets file has one (unrelated to presence).

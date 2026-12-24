@@ -17,6 +17,7 @@ const {
 } = require("./presencePath");
 const personaCore = require("./personaSpeechCore");
 const trackysCore = require("./trackysCore");
+const presenceVisibility = require("./presenceVisibility");
 const trafficCore = require("./trafficNswCore");
 const schoolZonesCore = require("./schoolZonesCore");
 const roadReportsCore = require("./roadReportsCore");
@@ -837,6 +838,18 @@ exports.updatePresence = onCall({ secrets: [MAPBOX_SERVER_TOKEN] }, async (reque
     })
     .sort((a, b) => a.t - b.t);
 
+  // Ghost mode / Friends only, enforced here (presenceVisibility.js): the newest choice wins.
+  const visibilityRef = db.doc(`presenceVisibility/${uid}`);
+  const visibility = presenceVisibility.resolveVisibility(
+    (await visibilityRef.get()).data() || null,
+    presenceVisibility.incomingChoice(data)
+  );
+  if (visibility.save) await visibilityRef.set(visibility.save);
+  if (!presenceVisibility.isShownToOthers(visibility.mode)) {
+    await deletePresenceDoc(db, uid);
+    return { outcome: "hidden" };
+  }
+
   const speedKmh = typeof data.speedKmh === "number" ? data.speedKmh : 0;
   if (speedKmh < PRESENCE_MIN_SPEED_KMH) {
     // Not currently "driving" per the spec's own threshold -- withdraw any stale presence
@@ -978,7 +991,18 @@ exports.updatePresence = onCall({ secrets: [MAPBOX_SERVER_TOKEN] }, async (reque
     presenceDoc.displayName = request.auth.token.name.trim();
   }
 
-  await presenceRef.set(presenceDoc);
+  // Re-read the choice in the same transaction as the write: a switch to Ghost mode that lands
+  // while this call was working must win, not be overwritten by it.
+  const shown = await db.runTransaction(async (tx) => {
+    const latest = (await tx.get(visibilityRef)).data() || null;
+    if (!presenceVisibility.isShownToOthers(presenceVisibility.resolveVisibility(latest, visibility.save).mode)) return false;
+    tx.set(presenceRef, presenceDoc);
+    return true;
+  });
+  if (!shown) {
+    await deletePresenceDoc(db, uid);
+    return { outcome: "hidden" };
+  }
   return { outcome: "success" };
 });
 
@@ -990,7 +1014,19 @@ exports.clearPresence = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in required.");
   }
-  await deletePresenceDoc(getFirestore(), request.auth.uid);
+  const db = getFirestore();
+  const uid = request.auth.uid;
+  // The app sends the new choice (Ghost mode) and when it was made, so a later in-flight
+  // updatePresence from before the switch is refused (presenceVisibility.js).
+  const incoming = presenceVisibility.incomingChoice(request.data || {});
+  if (incoming) {
+    const ref = db.doc(`presenceVisibility/${uid}`);
+    await db.runTransaction(async (tx) => {
+      const { save } = presenceVisibility.resolveVisibility((await tx.get(ref)).data() || null, incoming);
+      if (save) tx.set(ref, save);
+    });
+  }
+  await deletePresenceDoc(db, uid);
   return { outcome: "success" };
 });
 

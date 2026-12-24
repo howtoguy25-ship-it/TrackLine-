@@ -355,6 +355,7 @@ function userDataPaths(uid) {
       `vehicleCheckCredits/${uid}`,
       `presence/${uid}`,
       `presencePending/${uid}`,
+      `presenceVisibility/${uid}`,
       `userData/${uid}`,
       `scores/${uid}`,
       `privateZones/${uid}`,

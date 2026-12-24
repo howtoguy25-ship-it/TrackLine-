@@ -174,7 +174,10 @@ import {
   callClearPresence,
   callSendWave,
   getBlockedUids,
+  isShownToOthers,
+  shouldSendPresence,
   type PresenceDoc,
+  type VisibilityChoice,
 } from "@/services/presence";
 import type { SimpleBottomSheetRef } from "@/components/SimpleBottomSheet";
 import { fetchLiveTrafficCameras, type LiveTrafficCamera } from "@/services/liveTrafficCameras";
@@ -2447,6 +2450,7 @@ export function MapScreen() {
   useEffect(() => {
     visibilityRef.current = settings.visibility;
   }, [settings.visibility]);
+  const autoGhostRef = useLatest(settings.autoGhost);
   const updateSettingsRef = useRef(updateSettings);
   useEffect(() => {
     updateSettingsRef.current = updateSettings;
@@ -2572,12 +2576,24 @@ export function MapScreen() {
   // Keyed on plain booleans/ids, not the `route`/`user` OBJECTS: a reroute replaces the route
   // object, and restarting these timers every time that happened would keep resetting the
   // once-a-minute send clock -- on a trip with frequent reroutes an update might never go out.
+  //
+  // Visible drivers are shown whenever they're driving with the app open, not only on a route
+  // (the server's own 15 km/h gate decides "driving"). Ghost mode -- and an old "Friends only"
+  // -- never sends; the server refuses them too (presenceVisibility.js).
   const presenceUid = user?.uid ?? null;
-  const presenceRouteActive = !!route;
+  const shownToOthers = isShownToOthers(settings.visibility);
+  // When the driver last changed who can see them (this phone's clock). Sent with every call so
+  // the server can tell an update from before a switch to Ghost mode from one after it.
+  // Declared before the two effects that read it, so it's already up to date when they run.
+  const visibilityChoiceRef = useRef<VisibilityChoice>({ visibility: settings.visibility, visibilitySetAt: 0 });
   useEffect(() => {
-    if (!presenceUid || !presenceRouteActive) return;
-    if (settings.visibility === "ghost") return;
+    visibilityChoiceRef.current = { visibility: settings.visibility, visibilitySetAt: Date.now() };
+  }, [settings.visibility]);
+  useEffect(() => {
+    if (!presenceUid || !shownToOthers) return;
     let samples: { lat: number; lng: number; at: number }[] = [];
+    // Whether the server last said this driver's Tracky is showing (or about to).
+    let showing = false;
     // "Never within 500m of... trip start" -- for an ordinary trip (no custom starting point
     // picked) the start is simply wherever the driver was when this began, which nothing else
     // would otherwise tell the server.
@@ -2601,15 +2617,15 @@ export function MapScreen() {
       recentSpeeds = recentSpeeds.filter((entry) => now - entry.at <= DRIVING_WINDOW_MS);
     };
     const send = () => {
-      if (samples.length < 2) return;
       const inputs = presenceInputsRef.current;
       const sentAt = Date.now();
       // The fastest this driver has gone in the window. If that's under 15km/h they've been
-      // stopped for five minutes: still sent, so the server withdraws them right away rather
-      // than leaving their last position to linger until it expires.
+      // stopped for five minutes: still sent while their Tracky is showing, so the server
+      // withdraws them right away rather than leaving their last position to linger.
       const recentMaxKmh = recentSpeeds
         .filter((entry) => sentAt - entry.at <= DRIVING_WINDOW_MS)
         .reduce((max, entry) => Math.max(max, entry.kmh), inputs.speedKmh);
+      if (!shouldSendPresence({ samples: samples.length, recentMaxKmh, showing })) return;
       const batch = samples.map((sample) => ({ lat: sample.lat, lng: sample.lng, ageMs: sentAt - sample.at }));
       // Keep the newest sample as the start of the next batch so consecutive map-matches join
       // up into one continuous road path instead of leaving a gap between minutes.
@@ -2621,13 +2637,18 @@ export function MapScreen() {
         mood: inputs.mood,
         look: inputs.look,
         allowName: inputs.allowName,
+        ...visibilityChoiceRef.current,
         tripContext: {
           sourceLat: source?.latitude ?? undefined,
           sourceLng: source?.longitude ?? undefined,
           destLat: inputs.dest?.latitude ?? undefined,
           destLng: inputs.dest?.longitude ?? undefined,
         },
-      }).catch((err) => Sentry.logger.warn("map: updatePresence failed", { error: String(err) }));
+      })
+        .then((res) => {
+          showing = res.outcome === "success" || res.outcome === "buffering";
+        })
+        .catch((err) => Sentry.logger.warn("map: updatePresence failed", { error: String(err) }));
     };
 
     takeSample();
@@ -2637,16 +2658,18 @@ export function MapScreen() {
       clearInterval(sampleInterval);
       clearInterval(sendInterval);
     };
-  }, [presenceUid, presenceRouteActive, settings.visibility]);
+  }, [presenceUid, shownToOthers]);
 
   // Real, explicit request -- "Auto-deletes... immediately on arrival/ghost mode." Reacts to
   // EVERY transition into ghost mode, whichever of the several real triggers caused it (a
   // manual Settings/VisibilitySheet toggle, useAutoGhostMode's own >30min-background timer, or
   // autoGhostOnArrival inside exitNavigation below) -- this is the one real place that covers
   // all of them, rather than duplicating a clearPresence call at each separate trigger site.
+  // The choice goes with it, so the server keeps refusing this driver until they switch back.
   useEffect(() => {
-    if (settings.visibility === "ghost") callClearPresence();
-  }, [settings.visibility]);
+    if (!presenceUid || shownToOthers) return;
+    callClearPresence(visibilityChoiceRef.current);
+  }, [presenceUid, shownToOthers]);
 
   // Subscribe to alerts in every toggled-on region (Phase 3 + Phase 5), real Australian state/
   // territory selection instead of a distance radius. Fully off (and cleared) when the user has
@@ -6506,9 +6529,9 @@ export function MapScreen() {
     // ends (the manual Exit button today; any future automatic arrival detection would call
     // this same function), so it's the real, single hook point for that trigger -- see
     // useAutoGhostMode.ts's own comment.
-    autoGhostOnArrival(visibilityRef.current, updateSettingsRef.current);
+    autoGhostOnArrival({ visibility: visibilityRef.current, autoGhost: autoGhostRef.current }, updateSettingsRef.current);
     },
-    [currentLatLngRef, mapBearing, navDestinationPlaceRef, autoParkingOnRef, travelModeRef, navMatchRef, savedPlacesRef, saveAutoParking, camera]
+    [currentLatLngRef, mapBearing, navDestinationPlaceRef, autoParkingOnRef, travelModeRef, navMatchRef, savedPlacesRef, saveAutoParking, camera, autoGhostRef]
   );
   // No fix when the drive ended: snap home to the first one that arrives.
   useEffect(() => {

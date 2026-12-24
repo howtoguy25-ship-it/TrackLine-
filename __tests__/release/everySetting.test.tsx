@@ -39,6 +39,8 @@ import { notificationPrefs, featureFlags } from "@/services/targeting";
 import { remoteGated } from "@/remote/appConfig";
 import { homeControlFrames } from "@/map/homeMapLogic";
 import { adRequestOptions } from "@/ads/adPolicy";
+import { isShownToOthers } from "@/services/presenceRules";
+import { autoGhostOnArrival } from "@/hooks/useAutoGhostMode";
 
 const D = DEFAULT_SETTINGS;
 const S = (patch: Partial<AppSettings>): AppSettings => ({ ...D, ...patch });
@@ -205,9 +207,24 @@ export const EFFECTS: Record<Exclude<keyof AppSettings, "settingsVersion">, Entr
   sirenSensitivity: { effect: "How sure before a siren alert", kind: "wiring", sample: 0.8, check: () => wired(MAP, /sirenDetection\.setSensitivity\(settings\.sirenSensitivity\);/) },
   nightModePreference: { effect: "Dashcam night mode on / off / automatic", kind: "wiring", sample: "on", check: () => wired("src/screens/VehicleDetectionScreen.tsx", /settings\.nightModePreference === "on"/) },
   // ---- Privacy ----
-  visibility: { effect: "Ghost mode / friends / everyone", kind: "wiring", sample: "everyone", check: () => {
-    wired(MAP, /visibilityRef\.current = settings\.visibility;/);
-    wired("src/map-v2/MapboxLayers.tsx", /visibility/);
+  visibility: { effect: "Ghost mode hides you from every other driver; Visible shows your Tracky while driving", kind: "behaviour", sample: "everyone", check: () => {
+    expect(isShownToOthers("everyone")).toBe(true);
+    expect(isShownToOthers("ghost")).toBe(false);
+    // An old saved "Friends only" (there's no friends list) hides you too.
+    expect(isShownToOthers("friendsOnly")).toBe(false);
+    wired(MAP, /const shownToOthers = isShownToOthers\(settings\.visibility\);/);
+    wired(MAP, /if \(!presenceUid \|\| !shownToOthers\) return;/);
+    wired(MAP, /callClearPresence\(visibilityChoiceRef\.current\);/);
+    wired(MAP, /\.\.\.visibilityChoiceRef\.current,/);
+  } },
+  autoGhost: { effect: "On: back to Ghost mode after each trip and 30 min away. Off: stays as set", kind: "behaviour", sample: false, check: () => {
+    const calls: unknown[] = [];
+    autoGhostOnArrival({ visibility: "everyone", autoGhost: true }, (p) => calls.push(p));
+    expect(calls).toEqual([{ visibility: "ghost" }]);
+    autoGhostOnArrival({ visibility: "everyone", autoGhost: false }, (p) => calls.push(p));
+    expect(calls).toHaveLength(1);
+    wired(MAP, /autoGhostOnArrival\(\{ visibility: visibilityRef\.current, autoGhost: autoGhostRef\.current \}/);
+    wired("src/hooks/useAutoGhostMode.ts", /if \(settings\.autoGhost && settings\.visibility !== "ghost"\)/);
   } },
   adsPersonalised: { effect: "Off: every ad request is non-personalised", kind: "behaviour", sample: false, check: () => {
     const base = { canRequestAds: true, consentAllowsPersonalised: true, tracking: "granted" as const, ios: true };

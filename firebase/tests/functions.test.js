@@ -232,6 +232,61 @@ describe("updatePresence", () => {
   });
 });
 
+describe("Ghost mode is enforced by the server", () => {
+  const drive = (extra) => ({ samples: samplesAged(90000, 75000), speedKmh: 42, mood: "happy", allowName: false, ...extra });
+
+  test("a driver in Ghost mode is never published, and any old position is withdrawn", async () => {
+    const uid = await signInNewAnonymousUser();
+    await adminDb.doc(`presence/${uid}`).set({ lat: -33.87, lng: 151.21, headingDeg: 0, mood: "happy", updatedAt: new Date() });
+    const res = await httpsCallable(functions, "updatePresence")(drive({ visibility: "ghost", visibilitySetAt: Date.now() }));
+    expect(res.data.outcome).toBe("hidden");
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(false);
+    expect((await adminDb.doc(`presencePending/${uid}`).get()).exists).toBe(false);
+  });
+
+  test("Friends only hides the driver too (there is no friends list, so nobody may see them)", async () => {
+    const uid = await signInNewAnonymousUser();
+    const res = await httpsCallable(functions, "updatePresence")(drive({ visibility: "friendsOnly", visibilitySetAt: Date.now() }));
+    expect(res.data.outcome).toBe("hidden");
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(false);
+  });
+
+  test("Visible to everyone is published", async () => {
+    const uid = await signInNewAnonymousUser();
+    const res = await httpsCallable(functions, "updatePresence")(drive({ visibility: "everyone", visibilitySetAt: Date.now() }));
+    expect(res.data.outcome).toBe("success");
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(true);
+  });
+
+  test("an update sent BEFORE switching to Ghost mode that arrives AFTER it can't put the driver back", async () => {
+    const uid = await signInNewAnonymousUser();
+    const before = Date.now();
+    await httpsCallable(functions, "updatePresence")(drive({ visibility: "everyone", visibilitySetAt: before }));
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(true);
+    // The driver switches to Ghost mode...
+    await httpsCallable(functions, "clearPresence")({ visibility: "ghost", visibilitySetAt: before + 5000 });
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(false);
+    // ...then the update that was already on its way lands.
+    const late = await httpsCallable(functions, "updatePresence")(
+      { samples: samplesAged(70000, 65000, { lat: -33.8694, lng: 151.2105 }), speedKmh: 42, mood: "happy", allowName: false, visibility: "everyone", visibilitySetAt: before }
+    );
+    expect(late.data.outcome).toBe("hidden");
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(false);
+    // An older app (sends no choice) is held to the saved Ghost choice as well.
+    const legacy = await httpsCallable(functions, "updatePresence")(drive());
+    expect(legacy.data.outcome).toBe("hidden");
+  });
+
+  test("switching back to visible later shows the driver again", async () => {
+    const uid = await signInNewAnonymousUser();
+    const t = Date.now();
+    await httpsCallable(functions, "clearPresence")({ visibility: "ghost", visibilitySetAt: t });
+    const res = await httpsCallable(functions, "updatePresence")(drive({ visibility: "everyone", visibilitySetAt: t + 1000 }));
+    expect(res.data.outcome).toBe("success");
+    expect((await adminDb.doc(`presence/${uid}`).get()).exists).toBe(true);
+  });
+});
+
 describe("clearPresence", () => {
   test("rejects an unauthenticated call", async () => {
     await auth.signOut();

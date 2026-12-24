@@ -346,6 +346,11 @@ service cloud.firestore {
     match /presencePending/{uid} {
       allow read, write: if false;
     }
+    // Each driver's latest "who can see me" choice (Ghost mode), kept by updatePresence /
+    // clearPresence so the server can refuse to show a driver who chose Ghost mode. Server-only.
+    match /presenceVisibility/{uid} {
+      allow read, write: if false;
+    }
 
     // "Trackys around you" (startup §2): who's using the app, for counting only -- position rounded
     // to ~1 km, written and read only by noteActive / trackysAround (Admin SDK). No client can read
