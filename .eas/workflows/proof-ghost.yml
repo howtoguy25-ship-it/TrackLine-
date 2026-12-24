@@ -1,0 +1,34 @@
+# Ghost mode proof on the iOS simulator (iPhone 16), plus the SE screenshot pass on the same build.
+# Run: npx eas-cli workflow:run .eas/workflows/proof-ghost.yml
+name: Ghost mode proof
+
+jobs:
+  build_sim:
+    name: Build for the iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: simulator
+
+  ghost:
+    name: Ghost mode (iPhone 16)
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/ghost-mode.yml']
+      record_screen: true
+      device_identifier:
+        ios: 'iPhone 16'
+
+  se:
+    name: Screens (iPhone SE)
+    needs: [build_sim]
+    type: maestro
+    environment: production
+    params:
+      build_id: ${{ needs.build_sim.outputs.build_id }}
+      flow_path: ['.maestro/release-screens.yml']
+      device_identifier:
+        ios: 'iPhone SE (3rd generation)'

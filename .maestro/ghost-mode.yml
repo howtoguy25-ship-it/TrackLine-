@@ -1,0 +1,65 @@
+# Ghost mode proof: the Menu chip shows your visibility, opens Who can see you, and switching
+# to Visible and back to Ghost mode updates the chip. Also shows the auto-ghost toggle.
+appId: com.trackline.navigate
+---
+- setLocation:
+    latitude: -33.91284
+    longitude: 151.0426
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    file: rs-launch.yml
+    env:
+      CSIZE: UICTContentSizeCategoryL
+- tapOn: "Menu.*"
+- waitForAnimationToEnd:
+    timeout: 2000
+# New installs start in Ghost mode.
+- assertVisible: "Ghost mode. Tap to change"
+- takeScreenshot: ghost-01-menu-ghost
+- tapOn: "Ghost mode. Tap to change"
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible: "Visible to everyone.*"
+- assertNotVisible: "Friends only.*"
+- scrollUntilVisible:
+    element:
+      id: "settings-auto-ghost"
+    direction: DOWN
+- takeScreenshot: ghost-02-who-can-see-you
+- tapOn:
+    id: "visibility-everyone"
+- waitForAnimationToEnd:
+    timeout: 1000
+- takeScreenshot: ghost-03-visible-selected
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      notVisible: "Visible to other drivers. Tap to change"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- assertVisible: "Visible to other drivers. Tap to change"
+- takeScreenshot: ghost-04-menu-visible
+- tapOn: "Visible to other drivers. Tap to change"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "visibility-ghost"
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      notVisible: "Ghost mode. Tap to change"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- assertVisible: "Ghost mode. Tap to change"
+- takeScreenshot: ghost-05-menu-ghost-again
