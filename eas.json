@@ -31,7 +31,7 @@
       "channel": "production",
       "ios": {
         "image": "latest",
-        "resourceClass": "large"
+        "resourceClass": "medium"
       },
       "env": {
         "RCT_USE_PREBUILT_RNCORE": "0"
@@ -49,7 +49,7 @@
       "ios": {
         "simulator": true,
         "image": "latest",
-        "resourceClass": "large"
+        "resourceClass": "medium"
       },
       "environment": "production",
       "channel": "production",
