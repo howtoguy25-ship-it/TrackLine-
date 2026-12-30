@@ -225,7 +225,7 @@ describe("app config validation", () => {
     // Surface swaps (src/ui/swap-registry.ts) are OFF unless explicitly enabled -- a missing or
     // partial entry never turns one on, while the older features stay on by default.
     const d = validateConfig({});
-    for (const k of ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "funnels"]) expect(d.flags[k]).toEqual({ enabled: false, percent: 0, countries: [] });
+    for (const k of ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "exitCameraRig", "funnels"]) expect(d.flags[k]).toEqual({ enabled: false, percent: 0, countries: [] });
     expect(d.flags.ads).toEqual({ enabled: true, percent: 100, countries: [] });
     expect(validateConfig({ flags: { roadQuality: {} } }).flags.roadQuality).toEqual({ enabled: false, percent: 0, countries: [] });
     expect(validateConfig({ flags: { roadQuality: { enabled: true, percent: 10 } } }).flags.roadQuality).toEqual({ enabled: true, percent: 10, countries: [] });

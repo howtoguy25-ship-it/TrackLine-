@@ -56,3 +56,8 @@ components (`*.swap.tsx`) must import from the tokens, and the test refuses a mo
    LiveSpeedometer, the Tracky presence layer and MapScreen's camera (`hooks/useReduceMotion.ts`),
    and not in the banners, cards or sheets. Swaps must do at least what the
    component they replace does.
+
+## Added since the audit
+
+- `camera.recover` = 3000 ms (M2-C exit camera rig). Specified for the rig, not taken from an
+  existing component. Mapbox camera moves ease rather than spring, so it's an eased 3 s move.

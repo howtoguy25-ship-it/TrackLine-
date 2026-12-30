@@ -3,6 +3,9 @@ import { calloutStepIndices, showTurnArrow, turnArrowGeometry } from "@/nav/turn
 import { remoteGated } from "@/remote/appConfig";
 import { recordTripEnd } from "@/guest/savePrompt";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { INITIAL_RIG, reduceRig, rigCamera, rigLateralPadding, rigNext, rigPose, type RigEvent, type RigMemory, type RigPose } from "@/nav/cameraRig";
+import { useSwapFlag } from "@/ui/SwapGate";
+import { funnelStep } from "@/analytics/funnel";
 import { useLatest } from "@/hooks/useLatest";
 import { compassAllowed, initialHeadingState, shortestDelta, stepCompass, stepHeading, type HeadingState } from "@/nav/headingFilter";
 import { MapSurface } from "@/components/ui/Surface";
@@ -1552,8 +1555,17 @@ export function MapScreen() {
   const liveViewOn = liveViewShown(settings.liveRoadView, !!route, travelMode === "driving") && !detectionOpen;
   const liveViewH = liveViewHeight(windowHeight);
   const liveViewReserved = liveViewOn ? liveViewH + 8 + bottomBarHeight + insets.bottom : 0;
+  // M2-C exit camera rig (nav/cameraRig.ts), behind the `exitCameraRig` flag (off: the legacy
+  // approach zoom, unchanged). Approaching / on an exit it pads the turn side (rigLateral).
+  const rigOn = useSwapFlag("exitCameraRig");
+  const rigOnRef = useLatest(rigOn);
+  const rigRef = useRef<RigMemory>(INITIAL_RIG);
+  const rigPoseRef = useRef<RigPose>(rigPose("cruise", null));
+  const [rigLateral, setRigLateral] = useState({ left: 0, right: 0 });
+  const windowWidthRef = useLatest(windowWidth);
+  const reduceMotionRef = useLatest(reduceMotion);
   const mapPadding = withPanelPadding(isNavChaseView
-    ? navFollowPadding(windowHeight, liveViewReserved)
+    ? { ...navFollowPadding(windowHeight, liveViewReserved), ...(rigOn ? rigLateral : {}) }
     : placePage
       ? // The place sits in the middle of the 40% above the place page's sheet.
         { top: insets.top, right: 0, bottom: windowHeight * PLACE_PAGE_SHEET_FRACTION, left: 0 }
@@ -1819,9 +1831,12 @@ export function MapScreen() {
     // During the approach view the camera sits a little ahead, so the split and the lanes show.
     const approaching = approachRef.current.phase === "approach" && approachRef.current.zoomed && approachRef.current.stepIndex !== null;
     const split = approaching ? route.steps[approachRef.current.stepIndex!]?.endLocation : null;
+    // With the exit camera rig on, the camera looks toward the turn (its yaw) and stays on the car.
+    const rig = rigOnRef.current;
     const bearing = navBearingRef.current;
-    if (camera.move("navFollow", { center: split ? approachCenter(currentLatLng, split) : currentLatLng, heading: bearing }, { duration: 600 })) mapBearing.set(bearing);
-  }, [route, followTilt, currentLatLng, heading, detectionOpen, placingAlert, navNorthUp, mapBearing, camera, navBearingRef]);
+    const camHeading = (((bearing + (rig ? rigPoseRef.current.yaw : 0)) % 360) + 360) % 360;
+    if (camera.move("navFollow", { center: split && !rig ? approachCenter(currentLatLng, split) : currentLatLng, heading: camHeading }, { duration: 600 })) mapBearing.set(camHeading);
+  }, [route, followTilt, currentLatLng, heading, detectionOpen, placingAlert, navNorthUp, mapBearing, camera, navBearingRef, rigOnRef]);
 
   // Actually applies the "tilted, zoomed in" chase cam the comment above promises -- followTilt
   // defaulting to true was previously the *only* thing that happened on nav start; the per-tick
@@ -1881,11 +1896,13 @@ export function MapScreen() {
       "navFollow",
       overviewMode
         ? { center: currentLatLng, heading: bearing, pitch: isFlatViewStyle ? 0 : 45, zoom: isFlatViewStyle ? 17 : 15 }
-        : navFollowPose(currentLatLng, bearing, currentSpeedKmhRef.current, isFlatViewStyle, windowHeight),
+        : rigOnRef.current && !isFlatViewStyle
+          ? rigCamera(rigPoseRef.current, currentLatLng, bearing)
+          : navFollowPose(currentLatLng, bearing, currentSpeedKmhRef.current, isFlatViewStyle, windowHeight),
       // Fix pass 5 §4: back to the default view over 600 ms (also after Re-centre).
       { duration: RECENTRE_MS }
     );
-  }, [route, followTilt, detectionOpen, currentLatLng, heading, overviewMode, placingAlert, settings.defaultMapViewStyle, currentSpeedKmhRef, camera, navBearingRef, windowHeight]);
+  }, [route, followTilt, detectionOpen, currentLatLng, heading, overviewMode, placingAlert, settings.defaultMapViewStyle, currentSpeedKmhRef, camera, navBearingRef, windowHeight, rigOnRef]);
 
   // The approach view around exits, merges, splits, roundabouts, lane changes and complex turns
   // (nav/approach.ts): zoom in 200 m out (400 m above 90 km/h), confirm the manoeuvre with a
@@ -1925,7 +1942,7 @@ export function MapScreen() {
         if (effect.kind === "zoomIn") {
           const routeItem = routeItemFor(approachStepsRef.current?.[effect.stepIndex]?.maneuverKind);
           const zoomAllowed = !routeItem || alertsWhileDriving(routeItemSettingsRef.current, routeItem);
-          if (cam.followTilt && zoomAllowed) {
+          if (cam.followTilt && zoomAllowed && !rigOnRef.current) {
             camera.move(
               "navFollow",
               { center: effect.center, heading: effect.heading, pitch: APPROACH_CAMERA.pitch, zoom: APPROACH_CAMERA.zoom },
@@ -1935,7 +1952,7 @@ export function MapScreen() {
         } else if (effect.kind === "restore") {
           // Back to the normal follow pose (the same one the chase cam uses), unless the driver
           // is looking around the map themselves.
-          if (cam.followTilt && cam.currentLatLng) {
+          if (cam.followTilt && cam.currentLatLng && !rigOnRef.current) {
             camera.move(
               "navFollow",
               cam.flat
@@ -1962,9 +1979,39 @@ export function MapScreen() {
           showManoeuvreChip("Rerouting…", "neutral", null);
         }
       }
+      // M2-C: the exit camera rig rides on the same events (distance to the manoeuvre from the
+      // route matcher). Pans, reroutes, a new route and arrival reset it; coming back recovers.
+      if (rigOnRef.current) {
+        const nowMs = Date.now();
+        const rigEvent: RigEvent =
+          event.type === "tick"
+            ? { type: "tick", nowMs: event.nowMs, speedKmh: event.speedKmh, next: rigNext(event.steps, event.activeStepIndex, event.alongMeters, event.stepEndsAlong) }
+            : event.type === "resumed"
+              ? { type: "resumed", nowMs }
+              : { type: "reset", nowMs };
+        const from = rigRef.current.state;
+        const out = reduceRig(rigRef.current, rigEvent, reduceMotionRef.current);
+        rigRef.current = out.mem;
+        if (out.mem.state !== from) funnelStep("exitCameraRig", "camera_state_changed", { from, to: out.mem.state });
+        if (!out.move && out.mem.state === "cruise" && from !== "cruise") {
+          rigPoseRef.current = rigPose("cruise", null, reduceMotionRef.current);
+          setRigLateral({ left: 0, right: 0 });
+        }
+        if (out.move) {
+          rigPoseRef.current = out.move.pose;
+          setRigLateral(rigLateralPadding(out.move.pose, windowWidthRef.current));
+          if (cam.followTilt && !cam.overviewMode && !cam.flat && cam.currentLatLng) {
+            camera.move("navFollow", rigCamera(out.move.pose, cam.currentLatLng, navBearingRef.current), { duration: out.move.durationMs });
+          }
+        }
+      }
     },
-    [chimePlayer, showManoeuvreChip, approachStepsRef, routeItemSettingsRef, currentSpeedKmhRef, camera, windowHeight]
+    [chimePlayer, showManoeuvreChip, approachStepsRef, routeItemSettingsRef, currentSpeedKmhRef, camera, windowHeight, rigOnRef, reduceMotionRef, windowWidthRef, navBearingRef]
   );
+  // The default view (Go now, Re-centre, view change) uses the rig's current pose while it's on.
+  useEffect(() => {
+    camera.setNavPoseOverride(rigOn ? (ctx) => (ctx.viewMode === "headingUp3d" ? rigCamera(rigPoseRef.current, ctx.at, ctx.heading) : null) : null);
+  }, [rigOn, camera]);
   const dispatchApproachRef = useRef(dispatchApproach);
   useEffect(() => {
     dispatchApproachRef.current = dispatchApproach;
@@ -2275,7 +2322,9 @@ export function MapScreen() {
       placingAlert ||
       exitZoomActive ||
       overviewMode ||
-      isFlatViewStyle
+      isFlatViewStyle ||
+      // The exit camera rig sets its own zoom per state.
+      rigOn
     ) {
       appliedSpeedZoomRef.current = null;
       return;
@@ -2293,6 +2342,7 @@ export function MapScreen() {
     overviewMode,
     settings.defaultMapViewStyle,
     speedZoom,
+    rigOn,
     camera,
   ]);
 

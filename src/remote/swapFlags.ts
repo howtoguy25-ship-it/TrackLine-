@@ -4,7 +4,7 @@
 // Keep in sync with SWAP_FLAGS in firebase/functions/admin/appConfig.js.
 import { bucket, type RemoteConfig } from "@/remote/appConfig";
 
-export const SWAP_FLAGS = ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "funnels"] as const;
+export const SWAP_FLAGS = ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "exitCameraRig", "funnels"] as const;
 export type SwapFlag = (typeof SWAP_FLAGS)[number];
 
 /** Is a swap flag on for this user? Missing, partial or 0% means off. */

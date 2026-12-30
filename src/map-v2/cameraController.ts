@@ -102,6 +102,8 @@ export class CameraController {
   private gestureCount = 0;
   private listeners = new Set<(m: CameraMode) => void>();
   private defaultContext: (() => DefaultContext) | null = null;
+  /** M2-C exit camera rig: replaces the driving default pose while its flag is on (null = use the default). */
+  private navPoseOverride: ((ctx: DefaultContext & { at: LatLng }) => CameraLike | null) | null = null;
   /** The last default view applied, and why (tests and diagnostics). */
   lastDefault: { reason: DefaultReason; pose: CameraLike } | null = null;
   /** `target`: the map's ref (read at move time, so it's fine before the map mounts). */
@@ -169,6 +171,10 @@ export class CameraController {
     this.defaultContext = fn;
   }
 
+  setNavPoseOverride(fn: ((ctx: DefaultContext & { at: LatLng }) => CameraLike | null) | null): void {
+    this.navPoseOverride = fn;
+  }
+
   /**
    * THE default view. Launch / resume / follow re-apply it only while following (a pan stays
    * put); every other reason is a request to see it, so it also returns to following
@@ -182,7 +188,8 @@ export class CameraController {
     if (!ctx.at) return null;
     const followOnly = FOLLOW_ONLY.has(reason);
     if (!followOnly) this.set(this.navigating ? "NAV_FOLLOW" : "FOLLOW");
-    const pose = defaultCameraPose({ ...ctx, at: ctx.at }, this.navigating);
+    const withAt = { ...ctx, at: ctx.at };
+    const pose = (this.navigating && this.navPoseOverride?.(withAt)) || defaultCameraPose(withAt, this.navigating);
     const source: MoveSource = followOnly ? (this.navigating ? "navFollow" : "follow") : "transition";
     if (!this.move(source, pose, { duration: opts.duration ?? 600 })) return null;
     this.lastDefault = { reason, pose };

@@ -22,6 +22,7 @@ manifest. They're committed, so a restore works from any checkout.
 | Snapshot | Taken | Contents |
 |---|---|---|
 | `20261230T100047Z-m1-baseline` | M1, before any swap | 154 files, the UI as it is in build 243 |
+| `20261230T103834Z-m2-start` | Start of M2, before M2-C | 154 files |
 
 ## Swaps
 
@@ -44,6 +45,12 @@ original component.
 
 When a swap goes live its row gets its snapshot id and the exact command, e.g.
 `npm run ui:restore -- roadQuality.segmentCard`.
+
+## Flag-only features (no component swapped)
+
+| Feature | Flag | What it changes | Undo |
+|---|---|---|---|
+| Exit camera rig (M2-C, `src/nav/cameraRig.ts`) | `exitCameraRig` | The driving camera's pitch / zoom / heading / side padding around exits; off = the legacy approach zoom and speed zoom | Switch `exitCameraRig` off. In code: the rig only runs where `rigOn` is true in MapScreen; with it false every legacy path runs unchanged (`__tests__/nav/cameraRigWiring.test.ts`). |
 
 The `funnels` flag (also off by default) is the kill switch for all funnel analytics; a feature's
 own flag being off also stops its funnel.

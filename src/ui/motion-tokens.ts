@@ -136,6 +136,12 @@ export const camera = {
   speedZoom: 700,
   /** Start navigation, return home after a drive (nav/navCamera NAV_START_MS, nav/endDrive HOME_RESET_MS). */
   long: 1200,
+  /**
+   * Exit camera rig recover (M2-C): back to cruise over 3 s. The one motion value NOT taken from an
+   * existing component -- it was specified for the rig. Mapbox camera moves ease (they can't
+   * spring), so this is an eased move, not a spring.
+   */
+  recover: 3000,
 } as const;
 
 /**

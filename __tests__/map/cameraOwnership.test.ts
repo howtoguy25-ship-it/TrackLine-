@@ -193,6 +193,7 @@ describe("navigation camera (§4)", () => {
     const src = readFileSync("src/screens/MapScreen.tsx", "utf8");
     expect(src).toMatch(/camera\.setMode\("NAV_FOLLOW", true\);/);
     expect(src).toMatch(/roadBearing: navStartBearing\(chosen\.polyline, currentLatLng\)/);
-    expect(src).toMatch(/const bearing = navBearingRef\.current;\s*if \(camera\.move\("navFollow"/);
+    // The per-tick chase move faces navBearing (plus the exit camera rig's yaw while its flag is on).
+    expect(src).toMatch(/const bearing = navBearingRef\.current;\s*const camHeading = \(\(\(bearing \+ \(rig \? rigPoseRef\.current\.yaw : 0\)\) % 360\) \+ 360\) % 360;\s*if \(camera\.move\("navFollow", \{[^}]*heading: camHeading \}/);
   });
 });
