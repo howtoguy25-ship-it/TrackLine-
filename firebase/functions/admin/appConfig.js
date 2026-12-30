@@ -6,10 +6,17 @@ const { compareVersions } = require("./messages");
 
 // Features the app checks with isFeatureOn() (src/services/appConfig.ts).
 const FEATURES = ["vehicleCheck", "trackys", "travelModes", "laneGuidance", "schoolZones", "brandBadges", "ads", "voiceSearch", "characterVoices", "liveTraffic"];
+// New features that swap the content of an existing surface (src/ui/swap-registry.ts). Unlike
+// FEATURES these are OFF until someone turns them on: a missing or partial entry is off, and the
+// app shows the legacy component. Keep in sync with src/remote/swapFlags.ts.
+const SWAP_FLAGS = ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "funnels"];
 
 const DEFAULT_CONFIG = Object.freeze({
   version: 0,
-  flags: Object.fromEntries(FEATURES.map((f) => [f, { enabled: true, percent: 100, countries: [] }])),
+  flags: Object.fromEntries([
+    ...FEATURES.map((f) => [f, { enabled: true, percent: 100, countries: [] }]),
+    ...SWAP_FLAGS.map((f) => [f, { enabled: false, percent: 0, countries: [] }]),
+  ]),
   minVersion: { ios: { soft: null, force: null }, android: { soft: null, force: null } },
   maintenance: { mode: "off", message: "" }, // off | banner | block
   tunables: {
@@ -33,10 +40,13 @@ function validateConfig(input = {}) {
   const out = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
   const flags = input.flags || {};
   for (const [key, f] of Object.entries(flags)) {
-    if (!FEATURES.includes(key)) throw new BadInput(`Unknown feature: ${key}.`);
+    const offByDefault = SWAP_FLAGS.includes(key);
+    if (!FEATURES.includes(key) && !offByDefault) throw new BadInput(`Unknown feature: ${key}.`);
     const countries = Array.isArray(f.countries) ? f.countries.map((c) => String(c).toUpperCase()) : [];
     if (countries.some((c) => !/^[A-Z]{2}$/.test(c))) throw new BadInput("Countries are 2-letter codes, like AU.");
-    out.flags[key] = { enabled: f.enabled !== false, percent: int(f.percent ?? 100, 0, 100, `${key} rollout %`), countries };
+    out.flags[key] = offByDefault
+      ? { enabled: f.enabled === true, percent: int(f.percent ?? 0, 0, 100, `${key} rollout %`), countries }
+      : { enabled: f.enabled !== false, percent: int(f.percent ?? 100, 0, 100, `${key} rollout %`), countries };
   }
   for (const p of ["ios", "android"]) {
     const mv = (input.minVersion || {})[p] || {};
@@ -93,7 +103,7 @@ function configOps() {
       perm: "config.read",
       run: async (ctx) => {
         const history = await ctx.db.collection("appConfigHistory").orderBy("atMs", "desc").limit(30).get();
-        return { config: await read(ctx.db), features: FEATURES, history: history.docs.map((d) => ({ id: d.id, atMs: d.data().atMs, by: d.data().by, reason: d.data().reason, version: d.data().config.version })) };
+        return { config: await read(ctx.db), features: [...FEATURES, ...SWAP_FLAGS], offByDefault: SWAP_FLAGS, history: history.docs.map((d) => ({ id: d.id, atMs: d.data().atMs, by: d.data().by, reason: d.data().reason, version: d.data().config.version })) };
       },
     },
     set: {
@@ -118,4 +128,4 @@ function configOps() {
   };
 }
 
-module.exports = { FEATURES, DEFAULT_CONFIG, validateConfig, configOps };
+module.exports = { FEATURES, SWAP_FLAGS, DEFAULT_CONFIG, validateConfig, configOps };

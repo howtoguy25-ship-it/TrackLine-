@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .ts,.tsx",
     "postinstall": "patch-package",
-    "test": "jest"
+    "test": "jest",
+    "ui:snapshot": "node scripts/ui-snapshot.mjs",
+    "ui:restore": "node --experimental-strip-types --no-warnings scripts/ui-restore.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/rubik": "^0.4.2",

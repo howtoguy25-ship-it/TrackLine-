@@ -30,6 +30,9 @@ import { TouchDebugRoot } from "@/debug/TouchDebugRoot";
 import * as SplashScreen from "expo-splash-screen";
 import { env } from "@/config/env";
 import { installNotificationTapRouting } from "@/services/pushNotifications";
+import { setFunnelFlagSource } from "@/analytics/funnel";
+import { swapOnNow } from "@/remote/useAppConfig";
+import { auth } from "@/services/firebase";
 import { countSession } from "@/services/interstitial";
 import { navigationRef, openDeepLink } from "@/navigation/deepLinks";
 // Defines the background navigation location task at load, as expo-task-manager requires.
@@ -112,6 +115,8 @@ function App() {
   }, []);
   // Tapping a notification opens its screen (Inbox, Plan a drive, a message's link).
   useEffect(() => installNotificationTapRouting(openDeepLink, () => navigationRef.isReady()), []);
+  // Funnel analytics (src/analytics/funnel.ts) follow the dashboard's swap flags, off by default.
+  useEffect(() => setFunnelFlagSource((flag) => swapOnNow(flag, auth.currentUser?.uid ?? null)), []);
 
   // Real, confirmed gap: expo-updates' own default behavior only ever fetches a newly
   // published OTA update in the background on a cold launch -- it does NOT apply it to the

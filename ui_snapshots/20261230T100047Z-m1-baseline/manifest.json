@@ -1,0 +1,629 @@
+{
+  "id": "20261230T100047Z-m1-baseline",
+  "name": "m1-baseline",
+  "createdAt": "2026-12-30T10:00:47.007Z",
+  "dirs": [
+    "src/ui",
+    "src/screens",
+    "src/components",
+    "src/map-v2/layers"
+  ],
+  "files": [
+    {
+      "path": "src/ui/SwapGate.tsx",
+      "sha256": "d9effc7452e1e3e123ee744b0fbb90ca9f9eb698080dcfea2482128620d5f821"
+    },
+    {
+      "path": "src/ui/motion-tokens.ts",
+      "sha256": "b0b3a1240badc9c5671668501a635bb0c0451e0de5373032a15fca911ea71024"
+    },
+    {
+      "path": "src/ui/swap-overrides.json",
+      "sha256": "2e036d1a79e4593f5204cc490c998c15c0a5f130bd4a077206613c128504c8e8"
+    },
+    {
+      "path": "src/ui/swap-registry.ts",
+      "sha256": "fd766f181331eff9e6f8564a459897c79f8f02c628d294170a1adf001988c2cf"
+    },
+    {
+      "path": "src/screens/AccountRecoveryScreen.tsx",
+      "sha256": "1c82d5c042ce6622ffded00d7cd08bf5441e9bfd7498e7f2a1a4e6024257a17e"
+    },
+    {
+      "path": "src/screens/AlertDetailSheet.tsx",
+      "sha256": "f0cc921525f90e78e6309524626dabeb254a56367155285e4dc034dd95b2a765"
+    },
+    {
+      "path": "src/screens/AlertReportSheet.tsx",
+      "sha256": "864f31881c5722ecaee9121a74c5c2a63d5e8b321dd6904c09d4ff3805729745"
+    },
+    {
+      "path": "src/screens/DiagnosticsScreen.tsx",
+      "sha256": "2e7dbf68407564cd3ba192117024f065d9c020cf895f2086de383e8ce0920b07"
+    },
+    {
+      "path": "src/screens/DocumentScanScreen.tsx",
+      "sha256": "9a66e95460277e8ac4cd2996529fc486da409a457f952c63bf72863f31c43a5c"
+    },
+    {
+      "path": "src/screens/FuelStationsSheet.tsx",
+      "sha256": "cd880239a933c5ddea3f7996a760b53a11565e7bc531a213285230da22578bd7"
+    },
+    {
+      "path": "src/screens/HelpScreen.tsx",
+      "sha256": "1f76154b44593aa932dcb52b90625f7c91ea42dd548048d71f7884e9a278ade2"
+    },
+    {
+      "path": "src/screens/HotelsSheet.tsx",
+      "sha256": "8d47e607487fa245daa30e58d845cef48916c2b7533554931d386fe3e0b8e42b"
+    },
+    {
+      "path": "src/screens/InboxScreen.tsx",
+      "sha256": "fbc4e20ec75e310a38a839cce23b78c1c69a2d72282de77de466cfaa1af85567"
+    },
+    {
+      "path": "src/screens/LicensesScreen.tsx",
+      "sha256": "645fa2f71cb14fbf80696a5250dcf001bb5d3f2741ca5337d7b9ba04e18abd17"
+    },
+    {
+      "path": "src/screens/LiveCameraSheet.tsx",
+      "sha256": "8401e58dfac91cd5e24bb9a9350006b92fac7c1988c42c5648b0be6f4492115f"
+    },
+    {
+      "path": "src/screens/MainMenuScreen.tsx",
+      "sha256": "60fd65d59c3933495b9c16706279c7df33ce14d4b0419afeb7db6aaae60b5b65"
+    },
+    {
+      "path": "src/screens/MapScreen.tsx",
+      "sha256": "324070011321f11292d9edd219bc6381143b7f2ce76fa524caeb48e232f22272"
+    },
+    {
+      "path": "src/screens/MapToolsSheet.tsx",
+      "sha256": "a6851db0f0f34983ffd10f6f829431ddb43b5cdf961ae47861aa51b6fbea84d2"
+    },
+    {
+      "path": "src/screens/ModerationScreen.tsx",
+      "sha256": "0390a4d9a13ad674af8699e97aa470c1e5b3bbd0a48f4319b8093ac1c8fe370c"
+    },
+    {
+      "path": "src/screens/MyReportsScreen.tsx",
+      "sha256": "19ab168fe99bd973586a66940d9505b4f84061c428e3a4639cc1262c3aa4533e"
+    },
+    {
+      "path": "src/screens/NavOptionsSheet.tsx",
+      "sha256": "e9c71fc10528d1e2ed23137917a40211d16f93cef64738020b49a5e6e4e4f781"
+    },
+    {
+      "path": "src/screens/OfflineMapsScreen.tsx",
+      "sha256": "f4e5a7339360e6c0c48fd514fbad58203753239ebdc0741a7de66241d1cf0f67"
+    },
+    {
+      "path": "src/screens/OsmMarkerSheet.tsx",
+      "sha256": "b9f03cb1c9c2e71fee5dbc069c5932bcea0757e8d18acaf70ae4cf24e97f29e5"
+    },
+    {
+      "path": "src/screens/OwnerDashboardScreen.tsx",
+      "sha256": "bf1527ca85ae72ecab2e9bf68810ea3256c95cb64d2b71bee055d1ef749d885f"
+    },
+    {
+      "path": "src/screens/ParkingSheet.tsx",
+      "sha256": "17fd719247d42119237e5321740c4227bf6c43f86a7d9a1e8cbde6ef8dde97bf"
+    },
+    {
+      "path": "src/screens/PhoneSignInScreen.tsx",
+      "sha256": "272f981663f6d0c3aeb66c69c8311aa426fc0efd02747ce3013e88244822d486"
+    },
+    {
+      "path": "src/screens/PlaceInfoSheet.tsx",
+      "sha256": "bed6678d043b194b657a490a301a3b2825156f74f9ef7455a6851a36d9f2f92f"
+    },
+    {
+      "path": "src/screens/PlacePage.tsx",
+      "sha256": "bb13390f3624980d967ee7c314215eb815bfb5bcdc7e70d545558f1fc5778912"
+    },
+    {
+      "path": "src/screens/PlanADriveScreen.tsx",
+      "sha256": "aaa6cff6713d897b6fad830fe67f61daf13d6b72707cd23cc34e6f1d21553178"
+    },
+    {
+      "path": "src/screens/PointsScreen.tsx",
+      "sha256": "ff5d04c231b6056626acc56a78aa071f41e6efc76f80e9efc47b8586c8cec198"
+    },
+    {
+      "path": "src/screens/PresenceCard.tsx",
+      "sha256": "a0aac2d59f40bb08d6dfbcda3d4c1bc69390a95ce2aece6d70e5afe386a2dd26"
+    },
+    {
+      "path": "src/screens/RecordVoiceScreen.tsx",
+      "sha256": "f6569624587fe161e6b48acac92d55243825b0892ff0f506be0ed528cd89b683"
+    },
+    {
+      "path": "src/screens/ReportsSettingsScreen.tsx",
+      "sha256": "79ed6916aca2386e8cadd10006bd308631dd67dcca83b41a1dfa6f95f6bb0c4f"
+    },
+    {
+      "path": "src/screens/RestaurantsSheet.tsx",
+      "sha256": "8a74c9f02c8229afd86e4d235aa6d9a7e90f48356a8f003fe20acce418c8841b"
+    },
+    {
+      "path": "src/screens/RevCheckScreen.tsx",
+      "sha256": "e3fe4ce3baf506a8a9c4bad7140e3d253c06e420396e5f84b6eac3308e5bf0a0"
+    },
+    {
+      "path": "src/screens/RouteDirectionsSheet.tsx",
+      "sha256": "3e1f250bf56df4e34f83c4e0c8fcf64bff0072d2906f49e0fe7b1e72fafe185f"
+    },
+    {
+      "path": "src/screens/SettingsCategoriesScreen.tsx",
+      "sha256": "0cc50c09bc813e7dbef4df05bc1383684935645534c6be61ec865adf484e06d6"
+    },
+    {
+      "path": "src/screens/SettingsChoiceScreen.tsx",
+      "sha256": "b501e5bfd357d2b00db2730c97e6e4a1897d548ca5c0a1dfdc4520ea09fd307f"
+    },
+    {
+      "path": "src/screens/SettingsScreen.tsx",
+      "sha256": "77178cb87c3193f02144615b8d17cd0f038874693f76aaa487eb4f41e8790a42"
+    },
+    {
+      "path": "src/screens/SignInScreen.tsx",
+      "sha256": "061b09b3bb33d277b72a10af0458a335234dd6f19f7e0a813899d03bd6ace338"
+    },
+    {
+      "path": "src/screens/SmokeTestScreen.tsx",
+      "sha256": "e25fbcc3c048cc8ca859ebfbf3dcf158196356eafb1c02bcd57889e90a253930"
+    },
+    {
+      "path": "src/screens/SoundSheet.tsx",
+      "sha256": "6040df2313ef94985a5fde7ebbfcce839249ed46a4ad0ba1920783289d1868f0"
+    },
+    {
+      "path": "src/screens/SupportRequestsScreen.tsx",
+      "sha256": "824db4566d263205a1651f767cd897a06c50c3493f25d905d555066627e97c72"
+    },
+    {
+      "path": "src/screens/TrackyCustomizerScreen.tsx",
+      "sha256": "f41088fbbdf27e4ec7ce55f5e85ae0c8b708c46ab526cc91c6c5e0b6c9b1a444"
+    },
+    {
+      "path": "src/screens/TrackyProfileScreen.tsx",
+      "sha256": "b9cf9087458533105fe494010c496eae1a8e6b93a4f561bb19a0d10f9a30540a"
+    },
+    {
+      "path": "src/screens/TrafficIncidentCard.tsx",
+      "sha256": "9cdeb7c07ab7575b47522cb70d168cdab397f7ec7af584a45fa5fa53e09bcba9"
+    },
+    {
+      "path": "src/screens/TripHistoryScreen.tsx",
+      "sha256": "19c62b239f760032ec128632190f6a557fc115e8f34ee743ac67380dd5be1e24"
+    },
+    {
+      "path": "src/screens/VehicleCheckScreen.tsx",
+      "sha256": "27fbc8575d86e9312afff40e1ff3657279f5b6035db97a8c6cd59db642bc6617"
+    },
+    {
+      "path": "src/screens/VehicleDetectionScreen.tsx",
+      "sha256": "f3d09f05ed44321293c30b3ead3810a2b4a81c23492afe45d0bd07789079affd"
+    },
+    {
+      "path": "src/screens/VehicleHistoryScreen.tsx",
+      "sha256": "c2c2e01f98875dc11c9f3c48cbf797d16eed69391697f8a1ccfa3c085e237879"
+    },
+    {
+      "path": "src/screens/VisibilitySheet.tsx",
+      "sha256": "d737ac05328a648c70a1f0e40d4add91c5881eb1c1be3a977741c2b7a2d722b2"
+    },
+    {
+      "path": "src/screens/VoicePickerScreen.tsx",
+      "sha256": "ac2184f4c6242fa90315178f605a7aaa4b3fb78216791e581f7d539f3dcb1709"
+    },
+    {
+      "path": "src/screens/WhereToSheet.tsx",
+      "sha256": "727a0657ccda636a1dbb04db1f69bb8a62cdf975e40c42e7f8602393ca83cd3f"
+    },
+    {
+      "path": "src/screens/settingsCategories.ts",
+      "sha256": "2819a672fcc17868f8d53c21dfd60da5ec8135d247d8638a3366325a6147cf49"
+    },
+    {
+      "path": "src/components/AddressKeypadAccessory.tsx",
+      "sha256": "88a716fd978e2231633229d68781c85b58fd9434b7de570c2948005cb4c71959"
+    },
+    {
+      "path": "src/components/AdsErrorBoundary.tsx",
+      "sha256": "beee38293f825322adaa192087b772053a774a18f80a030a7647e496d00f756a"
+    },
+    {
+      "path": "src/components/AheadBanner.tsx",
+      "sha256": "9a17872fbd152aad71cbfafe24af8439e9c9609b4d56d5a9b6bb4d364c1e4a4d"
+    },
+    {
+      "path": "src/components/AlertBanner.tsx",
+      "sha256": "a6b828fb01511db673101fe090025de90d393d0ceafa47afea5183ad2ce1e71d"
+    },
+    {
+      "path": "src/components/AlertCard.tsx",
+      "sha256": "99bae67d1cbae81b6f753ab8dd2a278c6529d3c68ecf8c10ea7e2c133c50213e"
+    },
+    {
+      "path": "src/components/AlertStillHereCard.tsx",
+      "sha256": "aac53c9ec33879543ac2bcc990ac21d97a1408132896f4ae62b0a8b1ebab5edc"
+    },
+    {
+      "path": "src/components/AlertTypeGlyph.tsx",
+      "sha256": "2a0a30ddffddd828e04470226b614a574634e18303303c177dc2c85a1cb93f89"
+    },
+    {
+      "path": "src/components/AppGates.tsx",
+      "sha256": "d7f6c98dd1f4e139312ef78d9aac6daa8ca513bab7cd8b1f9dea29c1fd54443b"
+    },
+    {
+      "path": "src/components/AppOpenAdManager.tsx",
+      "sha256": "4552bc0453211fbfda7a074b2f50e51e8cef04549e6aa110028c25b3581a9485"
+    },
+    {
+      "path": "src/components/AppText.tsx",
+      "sha256": "93109eda252128a72eecbd25baf4f80f4acb40f40389a66ab7be26158201432b"
+    },
+    {
+      "path": "src/components/ArrivedCard.tsx",
+      "sha256": "6053dce66197ab03db80182a3a211ed337947fc1353cb80eda00ea4e29077d22"
+    },
+    {
+      "path": "src/components/AverageSpeedZoneCard.tsx",
+      "sha256": "ca6b99cdebfb424824e4b3701e5f879d31c1d7737ee75df89bb1f60e2284fe4b"
+    },
+    {
+      "path": "src/components/BackgroundSync.tsx",
+      "sha256": "1da83f5923b2f7a5f329bb85368a5bc8c3a697b6f0a933c9db2fb6b9dfb286b8"
+    },
+    {
+      "path": "src/components/BannerAdBar.tsx",
+      "sha256": "ce1d20ce82873ee6c9bc46c9a29d84b91b53f2bf9419539cc022c44c8fe9491c"
+    },
+    {
+      "path": "src/components/ClosureDetailsPicker.tsx",
+      "sha256": "ceb7584edb42ce6e36d821ccef3d1fd3023c9c55cba9770d62a083ee8ec96e51"
+    },
+    {
+      "path": "src/components/DestinationSearchBar.tsx",
+      "sha256": "a14f734959b564aa4159c26f68330b28ee9308cca71f5adac994e6099516153d"
+    },
+    {
+      "path": "src/components/EmergencyVehicleBanner.tsx",
+      "sha256": "7907fa90b5f338b179e9eb3e2e513b78bf71074d1cf5e18f079b0ad4b99e4ed4"
+    },
+    {
+      "path": "src/components/ExitGateCard.tsx",
+      "sha256": "4ba01a51231312357547ba58596bf140409e81a28d6035bd7e9e1ba401417de1"
+    },
+    {
+      "path": "src/components/ExitLaneGuidance.tsx",
+      "sha256": "36473df7492b1d6cd12520ecf56d5dc4d7432b9c503953c15341f6064d9ad6f6"
+    },
+    {
+      "path": "src/components/GhostModeExplainerModal.tsx",
+      "sha256": "be6b8844f41266167d83c05577e372845ba4ccf89f2a1e61912e8dc019bc05be"
+    },
+    {
+      "path": "src/components/HomeInfoPill.tsx",
+      "sha256": "fa4d9085c0a415fb64b5e9d203e3bbae6dc79bd5829090a9d68a6d692c0669e5"
+    },
+    {
+      "path": "src/components/HomeMapControls.tsx",
+      "sha256": "b7421b791aab703bf6a2cde8a373b819fa59026adf28c04e14f7a01960a68325"
+    },
+    {
+      "path": "src/components/HomeWidgetSync.tsx",
+      "sha256": "c238e946d4962ab0bba6b9abec1ca40038f8409a0e0562c527d070a1c0afcb67"
+    },
+    {
+      "path": "src/components/InboxMessagesList.tsx",
+      "sha256": "eb1e09ffb7b0a0124d7446e85a5da362b33a5377eea64abac09546de15d36d7c"
+    },
+    {
+      "path": "src/components/LegalGate.tsx",
+      "sha256": "7210fa0ac66298608c560c880aec89478165f96d504dbd7506355db96ef938fe"
+    },
+    {
+      "path": "src/components/LiveCameraSlot.tsx",
+      "sha256": "69a58a0a6b7a12028467b326fb8fba756d8b57ee3b2dc8044521ec4c32bd108e"
+    },
+    {
+      "path": "src/components/LiveRoadView.tsx",
+      "sha256": "63fa5f69b9c0d3ca4caa9e90f26fa51272e26c770fef9d86b9165c4c41c8096f"
+    },
+    {
+      "path": "src/components/LiveSpeedometer.tsx",
+      "sha256": "359feb0890a454f37adb3cb386613c81e52945c807187b163b7399e903e3ad71"
+    },
+    {
+      "path": "src/components/LiveVehicleCamera.tsx",
+      "sha256": "e852c4e72fad56696b49a07694ef8da49e2dec412acc3edfb9c917603f7da25d"
+    },
+    {
+      "path": "src/components/LocationMarkers.tsx",
+      "sha256": "3ad70f23410bd70cf6b7782481a0492d491a6f8c2a0df36d9b8af556958ee997"
+    },
+    {
+      "path": "src/components/MapSheet.tsx",
+      "sha256": "82a255bb84a333bf7a990b54bcd2ea0a95491cdb61e535c66b00ccc629f3439f"
+    },
+    {
+      "path": "src/components/MapSpotlight.tsx",
+      "sha256": "951a7d7dfdf4bf5c7fd47c057c242e6a35d6bf24781ed5c8faf72e3f6df16921"
+    },
+    {
+      "path": "src/components/NavBottomBar.tsx",
+      "sha256": "f0083cfa2ea136a84afaa28b23b7f6ff228258980b5c19c538ad3f0e79c3ca47"
+    },
+    {
+      "path": "src/components/NavMapControls.tsx",
+      "sha256": "49ba502ad59ed922e33f978fec508095641240d117536d2a750aa14bd562bc02"
+    },
+    {
+      "path": "src/components/NavigationInstructionCard.tsx",
+      "sha256": "26cc3414e9e3aca300644e9c11846e32ac878eb40424acf701e6a8a4a5ddb5f2"
+    },
+    {
+      "path": "src/components/NearbyAlertToast.tsx",
+      "sha256": "5c42068c8beff96111402b86164999b5d05f28ff0d933d19adbd3ab6d8a237eb"
+    },
+    {
+      "path": "src/components/ReportPlacementPin.tsx",
+      "sha256": "52a94468c6bd82fe7bd2b339393f0b699920f83b49dae2d356c991cc765b1d29"
+    },
+    {
+      "path": "src/components/ReportUndoBar.tsx",
+      "sha256": "860cccf43f748b9f663f09e7a780a2fd1a4975de3b3e1a71f30f72cf532a43be"
+    },
+    {
+      "path": "src/components/ReportingCards.tsx",
+      "sha256": "4ace48f8cfd0fef689e89d4b8209995cc40fbab7a6af15db74649887b2260695"
+    },
+    {
+      "path": "src/components/RoadReportSheet.tsx",
+      "sha256": "0395d6b4919c9b01fc7dced6bebfce65fd9685e707a144ad0f169705e9133d13"
+    },
+    {
+      "path": "src/components/RouteSelection.tsx",
+      "sha256": "4d4bba9d03c4cbeb4394bb5e7e9378072557a79ddec3798520bc64db4147f89f"
+    },
+    {
+      "path": "src/components/SafetyNoticeModal.tsx",
+      "sha256": "ce091da6583374e9ba6e7fc364c77d0bac3f4b12988955a29c5c5762319236d8"
+    },
+    {
+      "path": "src/components/SavedPlacePopup.tsx",
+      "sha256": "3874a968f069b3c0c40a8e19f97cb4da1179504a27bafbbcdea5a9f41c5545ef"
+    },
+    {
+      "path": "src/components/SearchAlongRouteSheet.tsx",
+      "sha256": "a48fb9f82620406a057d2b26b19bb77e12e0a1b9ed4d89cb44d96e717b0fa6fe"
+    },
+    {
+      "path": "src/components/SimpleBottomSheet.tsx",
+      "sha256": "b8b81414fcda7801b257aa9ca5bfcae708e4bcf6311d7cc0458b4e1c1ac20f42"
+    },
+    {
+      "path": "src/components/SirenQuestionCard.tsx",
+      "sha256": "a752e44d2cb8e1b3f1e0c4fb58c31c311854a06d3bc6f83ffe2446cc3ebeebf7"
+    },
+    {
+      "path": "src/components/SirenReportPicker.tsx",
+      "sha256": "a727849f40ba49343f9feb968a6f1a78c0bae5d903ca2907cb2cf6352b65c87a"
+    },
+    {
+      "path": "src/components/SpeedLimitSign.tsx",
+      "sha256": "c62c5ae9fc2ed55211765aaa434b77335c5daaa3eb52e1950ffe71da43d151b9"
+    },
+    {
+      "path": "src/components/StreetPill.tsx",
+      "sha256": "1f54a9d1c353e52c0973596750d5c6192f78eadcaf20c07c7d06d996b4125b54"
+    },
+    {
+      "path": "src/components/ThreeSnapBottomSheet.tsx",
+      "sha256": "63394656002abcca8698e657566d7d11c3bd7a5ee943edf199ee17bb72b59274"
+    },
+    {
+      "path": "src/components/TrackyBubble.tsx",
+      "sha256": "9c8684d102a329dc2a1c7ce5c0339215187fc49485381b906ee1c3b5830d1fae"
+    },
+    {
+      "path": "src/components/TripDetailsSheet.tsx",
+      "sha256": "f335b494f23805263abff810bace3019ca0cec17ec893ec0b75f66f73d98bc98"
+    },
+    {
+      "path": "src/components/VehicleDetectionErrorBoundary.tsx",
+      "sha256": "77ba796fbd333863bc458a2bb86c4f784336e4aeaa974fa9654a5bd3e0cca65f"
+    },
+    {
+      "path": "src/components/VehiclePicker.tsx",
+      "sha256": "ded110e5241b244f67bb37c18ff7e0fbbca218a1ad17d74253efbd74158b403e"
+    },
+    {
+      "path": "src/components/art/AheadGlyph.tsx",
+      "sha256": "c7180a36f71231b018f667f73961d2f9d7348ab251e662c699d5b97004d5d4b8"
+    },
+    {
+      "path": "src/components/art/ArriveOnTimeArt.tsx",
+      "sha256": "83b33f15a707e2482710bc9bd14bd3a7908db94b1dfa0c9c14a80a5f92c9f14d"
+    },
+    {
+      "path": "src/components/art/ChequeredFlag.tsx",
+      "sha256": "8e5071ad2d59fc78b3ef5c62b18b62e8e4764584c01cee3a7093ba22d39ba05a"
+    },
+    {
+      "path": "src/components/art/RoadSignArt.tsx",
+      "sha256": "606f24cf8450071f4994f4f1fd14fae8d00f51ef90c55092c630c548cd5cea58"
+    },
+    {
+      "path": "src/components/art/SirenArt.tsx",
+      "sha256": "251674e9ca5727901d1f3ddd4aa5c9d665adde5d0fe54cf1d3228799535376fd"
+    },
+    {
+      "path": "src/components/bannerSlot.ts",
+      "sha256": "f0617219620599c26f385f0319a2397eba9911a3fccf08a187754f7aeb3c975a"
+    },
+    {
+      "path": "src/components/icons/MapControlIcons.tsx",
+      "sha256": "90c33bb37dce106d580e2e62378ec3690b5f8a324260e54bfe5bb396af138322"
+    },
+    {
+      "path": "src/components/icons/RoundaboutIcon.tsx",
+      "sha256": "11914780fee12b203c44af05af8abbddd0fc5d39a30e7d8262108d7469e9638a"
+    },
+    {
+      "path": "src/components/nav/JunctionViewCard.tsx",
+      "sha256": "6a1b3697f55972753253d60b7e288fe7013b26dc6a341fdb11c71b05bc2118c9"
+    },
+    {
+      "path": "src/components/nav/LaneArrow.tsx",
+      "sha256": "be9d27f3fb83a98ab4878ec957e8c48f64cf714aa8997470669686fb66bc6e86"
+    },
+    {
+      "path": "src/components/nav/LaneStrip.tsx",
+      "sha256": "8b6514755883329b595cf473cd06fa5291b42176014215acd157f77a13349776"
+    },
+    {
+      "path": "src/components/nav/ManoeuvreChip.tsx",
+      "sha256": "5c03457399e5a51d7b64ff39040c66567dd04176bbe16bad1352ae4caf972c4a"
+    },
+    {
+      "path": "src/components/navBarText.ts",
+      "sha256": "09988e2879f5bccbbce2f8e68d4a9d8a101c14445edf60c01d8961cfba0dd936"
+    },
+    {
+      "path": "src/components/places/FuelPriceReport.tsx",
+      "sha256": "219d377aa284be15081a7c6f87293d99ffb8c269b059cbb607c8451f8e295d33"
+    },
+    {
+      "path": "src/components/places/NearbyPlacesSheet.tsx",
+      "sha256": "57da03a1f1c32d383cd770aed1f840f30c40c522efa7096e8c19cf77ff18e7ab"
+    },
+    {
+      "path": "src/components/settings/LiveMapPreview.tsx",
+      "sha256": "0428818738bc8e9cb5877beeb38c8baf2beda785fe6dba72bb9e4b225be9de85"
+    },
+    {
+      "path": "src/components/settings/ReportItemIcon.tsx",
+      "sha256": "b60e95f27dcdb2bb0550335277e3f198960d3f872c8e3b1bca76f84abea0755d"
+    },
+    {
+      "path": "src/components/settings/SettingsKit.tsx",
+      "sha256": "edc1855101abeeb5df28ddb1dc34c9f537942c7a8b941d2c9850c5a5e4a484c0"
+    },
+    {
+      "path": "src/components/settings/SettingsPreviews.tsx",
+      "sha256": "7fa0d1c5f458dfc8927a53bbef484d27f2bf1bf875df5c4da3f161790893d10a"
+    },
+    {
+      "path": "src/components/settings/settingsScheme.ts",
+      "sha256": "939b907f179fbb57e6a99662d0e1cfd7f55d5a1ea256b9f64021c89d2b327ea2"
+    },
+    {
+      "path": "src/components/trackys/Tracky.tsx",
+      "sha256": "1b76413ccf9c00f816dfd962fea425ea2183e4e91cd398f66dfbbcbcc2dd4eb9"
+    },
+    {
+      "path": "src/components/trackys/TrackyBody.tsx",
+      "sha256": "1ea19e79a06b13fef388fc69a41bf5e1c42bdfdd09577e5b664e887f94a15e62"
+    },
+    {
+      "path": "src/components/trackys/accessories.tsx",
+      "sha256": "011ea8ed0f89b7c500826a0d5ac261988ea2febbab563da65e0e0cc1234441be"
+    },
+    {
+      "path": "src/components/trackys/customization.ts",
+      "sha256": "70605c861b387f9e3baac5ee2a7fbe1d93f24f49cddf4464dcfbda4639f1449a"
+    },
+    {
+      "path": "src/components/trackys/moods.ts",
+      "sha256": "e8a0e89b09a585b7dfda9f9b9c6fc306f51babd8cae845f990bf99ae1d818e2b"
+    },
+    {
+      "path": "src/components/trackys/parts.tsx",
+      "sha256": "a509cb608bb186e550ea8553f85ce0d0a4809342be0e0f97ee84949dfe72f153"
+    },
+    {
+      "path": "src/components/ui/Appear.tsx",
+      "sha256": "ba22982132c4ce55f292bcceb0aa6d7eb23a04d666f98a1944642b301b47eb3e"
+    },
+    {
+      "path": "src/components/ui/Button.tsx",
+      "sha256": "c1f18f43c73e380a958a3f3298f38bb04819b18cdbc6879adf40af6c1eacaff6"
+    },
+    {
+      "path": "src/components/ui/DriveTile.tsx",
+      "sha256": "e25260f49d7aef550a9a4532ddfdaa90dbc7cba6d1b4c0784645f6e61de290b2"
+    },
+    {
+      "path": "src/components/ui/Icon.tsx",
+      "sha256": "a974b69105de1345b3e9077df4a32a815c51db038afd9b79e9c46a61c081ddaf"
+    },
+    {
+      "path": "src/components/ui/PressableScale.tsx",
+      "sha256": "40538bac6eafb996a79c80bac782618b8d185b521cc14b2b11345fad62ecf4a0"
+    },
+    {
+      "path": "src/components/ui/Segmented.tsx",
+      "sha256": "2d6de3281a51f036f54d7201154579fd11bfd777e3c8b03a0281f38cec340912"
+    },
+    {
+      "path": "src/components/ui/Surface.tsx",
+      "sha256": "7b45b7163d471dd71b3f90a2b092eb2f8eb72bbdf99430c057540793efa6a93d"
+    },
+    {
+      "path": "src/components/ui/surfaceScheme.ts",
+      "sha256": "6a42641a2341b5a1fb53daa31eb7b428245a6202d65ed3e8adf326ad01cda79e"
+    },
+    {
+      "path": "src/components/ui/uiScheme.ts",
+      "sha256": "eaaa080241d4c53bc7fa428d19bc885f439773c6c7032c4f24f90371999fdd6e"
+    },
+    {
+      "path": "src/components/vehicleCheck/OdometerChart.tsx",
+      "sha256": "df24c52352399eb03224d0ba652f60a196c8cf2a5986e042ef8b120126d25862"
+    },
+    {
+      "path": "src/components/vehicleCheck/VehicleReportView.tsx",
+      "sha256": "1c3d757b7daee87484334c561b16d535cbcc9ad119dd264cd0c2d61f0fe4cc0a"
+    },
+    {
+      "path": "src/map-v2/layers/AreaHighlightLayer.tsx",
+      "sha256": "9d9e7c9d7251d957091f80b307197181df698ac4d84f4081576abedec4d59968"
+    },
+    {
+      "path": "src/map-v2/layers/MapIcons.tsx",
+      "sha256": "50c7d9f0e9e07e06bb21c44edeaf9361e183e2fe3aaf54d8716d57acf0d05d88"
+    },
+    {
+      "path": "src/map-v2/layers/MarkerPin.tsx",
+      "sha256": "552ef8159986ad4ac82ab69729893cd549e8dfc1f26d298ae868fd1e143aef0b"
+    },
+    {
+      "path": "src/map-v2/layers/PinLayer.tsx",
+      "sha256": "a6443f3d37e26503ec67ae3eeed5de3bdf04fb88e0851c8aac178af0375440ff"
+    },
+    {
+      "path": "src/map-v2/layers/PresenceLayerV2.tsx",
+      "sha256": "6beb3bc34d649d446681534ab1d8732fc8d9bbd08a48e9e0e10bf3bec6723dcc"
+    },
+    {
+      "path": "src/map-v2/layers/RouteLine.tsx",
+      "sha256": "e53ba7452d9a7d341191a29792856c8e1ca8bf03ebac675720852c4ef7542896"
+    },
+    {
+      "path": "src/map-v2/layers/SchoolZoneLayer.tsx",
+      "sha256": "57af5ad0318843a36d7854ff753f197b239883a380da0c59bfda07855075960b"
+    },
+    {
+      "path": "src/map-v2/layers/UserArrow.tsx",
+      "sha256": "138c300219d2549134eaeecf45f36ebd51b1e62f0e43ca7d4b464e742808309e"
+    },
+    {
+      "path": "src/map-v2/layers/userHalo.ts",
+      "sha256": "ca0a8d64e7a2b01a33e4e285c8df29da818690fbcd6e059969a84372b52baa89"
+    }
+  ]
+}

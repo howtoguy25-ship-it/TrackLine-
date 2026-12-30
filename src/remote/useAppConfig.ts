@@ -5,6 +5,7 @@ import { db } from "@/services/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { deviceRegion } from "@/schoolZones/regions";
 import { EMPTY_CONFIG, isFeatureOn, normalise, type FeatureKey, type RemoteConfig } from "@/remote/appConfig";
+import { isSwapOn, type SwapFlag } from "@/remote/swapFlags";
 
 const CACHE_KEY = "@trackline/appConfig";
 let current: RemoteConfig = EMPTY_CONFIG;
@@ -58,4 +59,10 @@ export function useFeature(key: FeatureKey): boolean {
 export function featureOnNow(key: FeatureKey, uid: string | null): boolean {
   start();
   return isFeatureOn(current, key, { uid, country: deviceRegion() });
+}
+
+/** Swap flags (src/remote/swapFlags.ts, off by default), for non-React code such as the funnel. */
+export function swapOnNow(key: SwapFlag, uid: string | null): boolean {
+  start();
+  return isSwapOn(current, key, { uid, country: deviceRegion() });
 }

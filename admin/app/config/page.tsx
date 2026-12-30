@@ -20,7 +20,7 @@ type Config = {
 export default function ConfigPage() {
   const role = useStaff()?.role ?? null;
   const editable = canDo(role, "config.write");
-  const { data, error, busy, reload } = useData(() => api<{ config: Config; features: string[]; history: { id: string; atMs: number; by: string; reason: string; version: number }[] }>("adminConfig", "get"));
+  const { data, error, busy, reload } = useData(() => api<{ config: Config; features: string[]; offByDefault?: string[]; history: { id: string; atMs: number; by: string; reason: string; version: number }[] }>("adminConfig", "get"));
   const [c, setC] = useState<Config | null>(null);
   const { act, dialog, banner } = useAction();
   useEffect(() => {
@@ -43,7 +43,9 @@ export default function ConfigPage() {
           <thead><tr><th>Feature</th><th>On</th><th>% of users</th><th>Only in countries (blank = all)</th></tr></thead>
           <tbody>
             {data.features.map((k) => {
-              const f = c.flags[k] ?? { enabled: true, percent: 100, countries: [] };
+              // New surface swaps are off until turned on (never "on" just because they're missing).
+              const off = (data.offByDefault ?? []).includes(k);
+              const f = c.flags[k] ?? (off ? { enabled: false, percent: 0, countries: [] } : { enabled: true, percent: 100, countries: [] });
               return (
                 <tr key={k}>
                   <td>{k}</td>
