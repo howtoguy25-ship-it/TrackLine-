@@ -51,6 +51,7 @@ When a swap goes live its row gets its snapshot id and the exact command, e.g.
 | Feature | Flag | What it changes | Undo |
 |---|---|---|---|
 | Exit camera rig (M2-C, `src/nav/cameraRig.ts`) | `exitCameraRig` | The driving camera's pitch / zoom / heading / side padding around exits; off = the legacy approach zoom and speed zoom | Switch `exitCameraRig` off. In code: the rig only runs where `rigOn` is true in MapScreen; with it false every legacy path runs unchanged (`__tests__/nav/cameraRigWiring.test.ts`). |
+| Surface materials (M2-D, `src/map-v2/styles/materials.ts`) | `surfaceMaterials` | Worn motorway lane paint (A15+), wet road colours while raining (not in Low Power Mode). No lights, no shadows. | Switch `surfaceMaterials` off: `applyMaterials(style, null)` returns the style untouched (`__tests__/map/materials.test.ts`). |
 
 The `funnels` flag (also off by default) is the kill switch for all funnel analytics; a feature's
 own flag being off also stops its funnel.

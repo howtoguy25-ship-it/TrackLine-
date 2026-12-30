@@ -3,6 +3,8 @@ import { calloutStepIndices, showTurnArrow, turnArrowGeometry } from "@/nav/turn
 import { remoteGated } from "@/remote/appConfig";
 import { recordTripEnd } from "@/guest/savePrompt";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
+import * as Device from "expo-device";
+import { materialTier, surfaceMaterials } from "@/map-v2/styles/materials";
 import { INITIAL_RIG, reduceRig, rigCamera, rigLateralPadding, rigNext, rigPose, type RigEvent, type RigMemory, type RigPose } from "@/nav/cameraRig";
 import { useSwapFlag } from "@/ui/SwapGate";
 import { funnelStep } from "@/analytics/funnel";
@@ -60,6 +62,7 @@ import {
   useWindowDimensions,
   Linking,
   Alert,
+  Platform,
 } from "react-native";
 import { Text, TextBoost, TextInput } from "@/components/AppText";
 import { MapErrorBanner, TrackLineMap, type MapHandle } from "@/map-v2/TrackLineMap";
@@ -364,7 +367,7 @@ import { createLiveShare, updateLiveShare, endLiveShare } from "@/services/liveS
 import { setNavigationActive } from "@/services/navState";
 import { startLiveActivity, updateLiveActivity, endLiveActivity, maneuverToSfSymbol } from "live-activity";
 import { endNavNotification, startNavNotification, updateNavNotification } from "@/services/navNotification";
-import { recordDriveToday } from "@/services/trackyMood";
+import { isRainingAt, recordDriveToday } from "@/services/trackyMood";
 import { ALERT_LABELS, type AlertDoc, type AlertType } from "@/types/alert";
 import { UNDO_MS } from "@/types/alertPolicy";
 import { stillThereCandidate } from "@/alerts/stillThere";
@@ -422,6 +425,8 @@ const TRAFFIC_CHECK_INTERVAL_MS = 90_000;
 const AHEAD_TRAFFIC_REFRESH_MS = 30_000;
 /** The camera eases to a tapped pin, and back, over this long. */
 const ALERT_CARD_CAMERA_MS = 600;
+/** M2-D: how often the wet-roads check asks the weather. */
+const RAIN_CHECK_MS = 10 * 60_000;
 // Permanent fix §6: the map is never tilted past 45° -- the home map, 3D on, and placing a report.
 const HOME_3D_PITCH = 45;
 // Fix pass 9 §6: a driver's-eye lean (~40°) at street zoom (17), so the road and lanes are clear.
@@ -979,7 +984,11 @@ export function MapScreen() {
   // itself), a session already open when battery crosses under 50% is completely unaffected --
   // the badge only ever shows on the closed-screen entry points, never interrupts a session
   // already running.
-  const { batteryLevel: detectionBatteryLevel } = usePowerState();
+  const { batteryLevel: detectionBatteryLevel, lowPowerMode } = usePowerState();
+  // M2-D surface materials (map-v2/styles/materials.ts), behind `surfaceMaterials` (off = none):
+  // worn lane paint on A15+ devices, wet roads while it's raining here (not in Low Power Mode).
+  const materialsOn = useSwapFlag("surfaceMaterials");
+  const [rainingHere, setRainingHere] = useState(false);
   const detectionBatteryLow = detectionBatteryLevel >= 0 && detectionBatteryLevel * 100 < 50;
   // Starts loading the vehicle-detection model (the native TFLite model a Frame Processor calls
   // into -- see tfliteVehicleModel.ts) in the background the moment the map screen is up,
@@ -3078,6 +3087,27 @@ export function MapScreen() {
   // inside the onDetection callback, which is why refs (updated every render, not causing a
   // re-run) are enough here -- there's no need for the effect itself to see fresh values.
   const currentLatLngRef = useLatest(currentLatLng);
+  // M2-D wet roads: is it raining here? Checked every 10 min, only while surface materials are on
+  // and there's a fix. Without a weather key (OPENWEATHER_API_KEY) this is always "no".
+  const hasFixForRain = !!currentLatLng;
+  const surfaceMaterialsNow = useMemo(
+    () => surfaceMaterials({ on: materialsOn, tier: materialTier(Device.modelId, Platform.OS), lowPowerMode: !!lowPowerMode, raining: rainingHere && hasFixForRain }),
+    [materialsOn, lowPowerMode, rainingHere, hasFixForRain]
+  );
+  useEffect(() => {
+    if (!materialsOn || !hasFixForRain) return;
+    let cancelled = false;
+    const check = () => {
+      const at = currentLatLngRef.current;
+      if (at) isRainingAt(at).then((r) => !cancelled && setRainingHere(r)).catch(() => {});
+    };
+    check();
+    const t = setInterval(check, RAIN_CHECK_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, [materialsOn, hasFixForRain, currentLatLngRef]);
   // Waze-match 4 §1: where THE default view is, read when it's applied (CameraController.default).
   const windowHeightRef = useLatest(windowHeight);
   useLayoutEffect(() => {
@@ -7228,6 +7258,7 @@ export function MapScreen() {
           roadThickness={settings.roadThickness}
           satellite={mapType === "hybrid"}
           dimmed={isPickingRoute}
+          materials={surfaceMaterialsNow}
           // Map styles §2: no raised buildings over satellite imagery.
           show3DBuildings={settings.show3DBuildings && !inRouteSelection && mapType !== "hybrid"}
           routeShown={!!route || inRouteSelection}

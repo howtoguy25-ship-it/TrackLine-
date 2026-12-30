@@ -9,7 +9,7 @@ const FEATURES = ["vehicleCheck", "trackys", "travelModes", "laneGuidance", "sch
 // New features that swap the content of an existing surface (src/ui/swap-registry.ts). Unlike
 // FEATURES these are OFF until someone turns them on: a missing or partial entry is off, and the
 // app shows the legacy component. Keep in sync with src/remote/swapFlags.ts.
-const SWAP_FLAGS = ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "exitCameraRig", "funnels"];
+const SWAP_FLAGS = ["commercialMode", "roadQuality", "departureWindow", "convoyMode", "exitCameraRig", "surfaceMaterials", "funnels"];
 
 const DEFAULT_CONFIG = Object.freeze({
   version: 0,

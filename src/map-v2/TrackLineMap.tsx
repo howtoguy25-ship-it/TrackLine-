@@ -1,4 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { applyMaterials, type SurfaceMaterials } from "@/map-v2/styles/materials";
 import { AutoTilt, TILT_SETTLE_MS, tiltWritePolicy } from "@/map/tiltCurve";
 import { clampPitch, clampZoom } from "@/map/viewMode";
 
@@ -94,6 +95,8 @@ interface Props {
   satellite: boolean;
   /** Fades the base map while routes are being chosen. */
   dimmed: boolean;
+  /** M2-D surface materials (worn lane paint, wet roads); null / missing = none (flag off). */
+  materials?: SurfaceMaterials | null;
   show3DBuildings: boolean;
   /** A route is drawn (preview or driving): raised buildings get more see-through (§6). */
   routeShown?: boolean;
@@ -132,12 +135,13 @@ interface CameraRef {
   setCamera(stop: CameraStop): void;
 }
 
-export function styleFor(theme: ThemeKey, roadThickness: keyof typeof ROAD_SCALES, satellite: boolean, dimmed: boolean, labels: LabelLanguage = "local", locale: string | null = deviceLocale()): string {
+export function styleFor(theme: ThemeKey, roadThickness: keyof typeof ROAD_SCALES, satellite: boolean, dimmed: boolean, labels: LabelLanguage = "local", locale: string | null = deviceLocale(), materials: SurfaceMaterials | null = null): string {
   const local = labels === "local";
   const labelOpt = local ? undefined : { mode: labels, field: mapboxNameField(locale) };
   // Brand / popular-place badges are ranked and drawn by the app (map/poiRanking.ts), so every
   // style gets the invisible candidate layer in place of the native badge layers.
-  const out = (style: unknown) => JSON.stringify(withRankedBadges(style as { layers: { id: string }[] }));
+  // M2-D surface materials (styles/materials.ts) apply last; null (flag off) leaves the style as is.
+  const out = (style: unknown) => JSON.stringify(withRankedBadges(applyMaterials(style as { layers: { id: string; type: string }[] }, materials)));
   if (satellite) return out(local ? trackLineSatellite : buildStyle(SATELLITE_LABEL_PALETTE, { satellite: true, labels: labelOpt }));
   const scale = ROAD_SCALES[roadThickness] ?? 1;
   if (local && !dimmed && scale === 1 && (theme === "light" || theme === "normal")) return out(trackLineLight);
@@ -186,9 +190,12 @@ export const TrackLineMap = forwardRef<MapHandle, Props>(function TrackLineMap(p
     setLoadError(null);
   }, []);
 
+  const materialsKey = props.materials ? `${props.materials.tier}|${props.materials.wornMarkings}|${props.materials.wet}` : "off";
   const styleJSON = useMemo(
-    () => styleFor(props.theme, props.roadThickness, props.satellite, props.dimmed, props.labelLanguage ?? "local"),
-    [props.theme, props.roadThickness, props.satellite, props.dimmed, props.labelLanguage]
+    () => styleFor(props.theme, props.roadThickness, props.satellite, props.dimmed, props.labelLanguage ?? "local", deviceLocale(), props.materials ?? null),
+    // Keyed on the materials' values, not the object, so an unchanged state never reloads the style.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [props.theme, props.roadThickness, props.satellite, props.dimmed, props.labelLanguage, materialsKey]
   );
 
   // Fix pass 8 (simulator recording: "Add this stop?" showed an empty street at close zoom): while
